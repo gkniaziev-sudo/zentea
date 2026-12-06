@@ -2,5 +2,5 @@
 export const config = {
   // The Mini App's own link, once it's set up in BotFather, e.g. 'https://t.me/YourBot/tea'.
   // Shares use it so friends land in the game. Empty: the page's own address is used.
-  miniAppLink: '',
+  miniAppLink: 'https://t.me/ZenBunGame/tea',
 };
