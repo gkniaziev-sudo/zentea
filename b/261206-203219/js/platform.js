@@ -12,6 +12,15 @@ export function setup() {
   try { if (has('6.1')) { tg.setHeaderColor('#2B2420'); tg.setBackgroundColor('#2B2420'); } } catch (_) {}
   try { if (has('7.7')) tg.disableVerticalSwipes(); } catch (_) {}   // tapping the toad must not close the app
   try { if (has('7.10')) tg.setBottomBarColor('#2B2420'); } catch (_) {}
+  // Fullscreen, without Telegram's header (Bot API 8.0): the terrace reaches the top of the phone;
+  // Telegram's close and menu buttons float over it, and the HUD sits below them
+  // (--tg-content-safe-area-inset-top in css/app.css). Phones only: on a computer it would cover the screen.
+  try {
+    if (has('8.0') && ['ios', 'android'].includes(tg.platform)) {
+      tg.requestFullscreen();
+      tg.lockOrientation();
+    }
+  } catch (_) {}
 }
 
 /** Telegram's own "the Mini App went to the background / came back" (Bot API 8.0). */

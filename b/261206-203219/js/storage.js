@@ -133,7 +133,7 @@ export function syncedStore(local, cloud) {
       schedule();
     },
     /** Write the cloud copy now (the app is going to the background). */
-    flush() { if (pending !== undefined) pushCloud(); },
+    flush() { return pending !== undefined ? pushCloud() : Promise.resolve(); },
   };
 }
 

@@ -7,6 +7,7 @@ import * as A from './art/art.js';
 import * as SC from './scene.js';
 import { t, tc, lang, apply as applyI18n, zen as fmtZen, rate as fmtRate } from './i18n.js';
 import { store } from './storage.js';
+import { BUILD } from './build.js';
 import * as P from './platform.js';
 import * as S from './sound.js';
 import * as SS from './soundscape.js';
@@ -393,9 +394,27 @@ function everySecond() {
 function onHide() { G.tick(state, now()); save(); store.flush(); S.pause(true); }
 function onShow() {
   S.pause(false);
+  checkForUpdate();
   const r = G.tick(state, now());
   if (r.away) showAway(r.gain);
   render();
+}
+
+// ---------------------------------------------------------------- new versions
+
+// Telegram keeps the page's files for a while. version.txt (never cached) names the newest
+// published version; if this page is older it reloads itself once onto that version.
+async function checkForUpdate() {
+  if (BUILD === 'dev') return;
+  try {
+    const v = (await (await fetch(`version.txt?t=${Date.now()}`, { cache: 'no-store' })).text()).trim();
+    if (!/^[0-9-]+$/.test(v) || v === BUILD || sessionStorage.getItem('zentea.reloadedFor') === v) return;
+    sessionStorage.setItem('zentea.reloadedFor', v);
+    save(); await store.flush();
+    const q = new URLSearchParams(location.search);
+    q.set('v', v);
+    location.replace(`${location.pathname}?${q}${location.hash}`);
+  } catch (_) { /* offline: play on */ }
 }
 
 // ---------------------------------------------------------------- boot
@@ -411,8 +430,7 @@ function loadBrushFont() {
 async function boot() {
   P.setup();
   loadBrushFont();
-  S.setMuted(localStorage.getItem('zentea.muted') === '1');
-  S.setMusicOff(localStorage.getItem('zentea.musicOff') === '1');
+  S.loadVolumes();
   // Browsers start audio only from a tap: the first touch anywhere starts the soundscape.
   SS.start(isNight());
   document.addEventListener('pointerdown', () => S.unlock(), { capture: true });
@@ -420,7 +438,7 @@ async function boot() {
   SC.buildStage(stage);
   scaleStage();
   addEventListener('resize', scaleStage);
-  window.Telegram?.WebApp?.onEvent?.('viewportChanged', scaleStage);
+  for (const ev of ['viewportChanged', 'fullscreenChanged', 'safeAreaChanged', 'contentSafeAreaChanged']) window.Telegram?.WebApp?.onEvent?.(ev, scaleStage);
 
   const saved = await store.load();
   state = G.migrate(saved, now());
@@ -431,6 +449,7 @@ async function boot() {
   if (state.flags.altarOpened) app.classList.add('altar-opened');
   render();
   requestAnimationFrame(() => stage.classList.add('ready'));
+  checkForUpdate();
 
   if (!state.flags.introSeen) showWelcome();
   else {

@@ -1,7 +1,9 @@
 // What plays in the background, after the iOS game's Soundscape: always far away, felt more
-// than heard. By day: a dark, soft breath of air, birds now and then, a wind chime, and the music
-// (a soft drone with sparse plucked notes on a D major pentatonic scale). At night (22:00–6:00):
-// only the still night air and, rarely, a single cricket. Everything is synthesised, no files.
+// than heard. The music (a soft drone with sparse plucked notes on a D major pentatonic scale)
+// plays whenever its slider is up, whatever the time (the user's call: no silence by the clock).
+// The ambience follows the scene: by day a dark, soft breath of air, birds now and then and a
+// wind chime; on the night terrace the still night air and, rarely, a single cricket.
+// Everything is synthesised, no files.
 import { audio, onReady } from './sound.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -203,10 +205,9 @@ function startEvents() {
     if (Math.random() < 0.2) setTimeout(() => cricket(ctx, sfx, LEVEL.cricket * rand(0.35, 0.5)), rand(700, 1400));
     return rand(12, 25);
   });
-  // Plucked notes, few and far apart, wandering the scale over the drone; by day only.
+  // Plucked notes, few and far apart, wandering the scale over the drone.
   let index = 4;
   every('music', 3, () => {
-    if (night) return 5;
     index = Math.min(9, Math.max(2, index + Math.floor(rand(-2, 3))));
     pluck(ctx, music, index, rand(0.35, 0.6));
     if (Math.random() < 0.25) setTimeout(() => pluck(ctx, music, Math.min(10, index + 2), rand(0.2, 0.35)), rand(300, 500));
@@ -221,7 +222,7 @@ function applyTime(fade = 3) {
   // Day air is a little brighter than the night's low hush.
   airNode.lp.frequency.setTargetAtTime(night ? 320 : 420, now, fade / 3);
   airGain.gain.setTargetAtTime(night ? LEVEL.nightAir : LEVEL.air, now, fade / 3);
-  droneGain.gain.setTargetAtTime(night ? 0 : LEVEL.drone, now, fade / 3);
+  droneGain.gain.setTargetAtTime(LEVEL.drone, now, fade / 3);
 }
 
 /** Day or night: the app calls this whenever the scene changes. */

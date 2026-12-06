@@ -6,6 +6,7 @@ import { t, lang, zen, plural, isRu } from '../i18n.js';
 import * as S from '../sound.js';
 import * as P from '../platform.js';
 import { LOCK } from './shop.js';
+import { BUILD } from '../build.js';
 
 const days = (n) => plural(n, ['day', 'days'], ['день', 'дня', 'дней']);
 const MILESTONES = [7, 14, 19, 23, 30, 36, 38, 48, 62, 76, 89, 90];
@@ -99,38 +100,40 @@ export function journalSheet(el, ctx) {
 
 // ------------------------------------------------------------------ settings
 
+const SPEAKER_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+const SPEAKER_ON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+
 export function settingsSheet(el, ctx) {
-  const muted = localStorage.getItem('zentea.muted') === '1';
-  const musicOff = localStorage.getItem('zentea.musicOff') === '1';
+  const vol = S.volumes();
+  const slider = (which, label, v) => `<div class="set-row vol"><span>${t(label)}</span>
+      <div class="vol-row"><button class="vol-end" data-vol="${which}" data-to="0" aria-label="${t('Off')}">${SPEAKER_OFF}</button>
+      <input type="range" min="0" max="100" step="1" value="${Math.round(v * 100)}" data-vol-slider="${which}" aria-label="${t(label)}">
+      <button class="vol-end" data-vol="${which}" data-to="100" aria-label="${t('Full')}">${SPEAKER_ON}</button></div></div>`;
   el.innerHTML = `
     <div class="a-head"><div class="a-title">${t('Settings')}</div><button class="sh-close" data-close aria-label="${t('Close')}">×</button></div>
     <div class="set-row"><span>${t('Language')}</span><div class="seg">
       <button data-lang="ru" aria-pressed="${lang === 'ru'}">Русский</button><button data-lang="en" aria-pressed="${lang === 'en'}">English</button></div></div>
-    <div class="set-row"><span>${t('Sounds')}</span><div class="seg">
-      <button data-sound="on" aria-pressed="${!muted}">${t('On')}</button><button data-sound="off" aria-pressed="${muted}">${t('Off')}</button></div></div>
-    <div class="set-row"><span>${t('Music')}</span><div class="seg">
-      <button data-music="on" aria-pressed="${!musicOff}">${t('On')}</button><button data-music="off" aria-pressed="${musicOff}">${t('Off')}</button></div></div>
+    ${slider('sound', 'Sounds', vol.sound)}
+    ${slider('music', 'Music', vol.music)}
     <p class="set-small">${t('Sound follows the silent switch, like other games.')}</p>
     <p class="a-caption">${t('You can buy tea. You can’t buy enlightenment.')}</p>
     <button class="secondary danger" data-reset>${t('Reset all progress…')}</button>
-    <p class="set-small">Zen Tea · ${isRu ? 'шрифты' : 'fonts'}: Fredoka, Ma Shan Zheng (OFL)</p>`;
+    <p class="set-small">Zen Tea ${BUILD === 'dev' ? '' : BUILD} · ${isRu ? 'шрифты' : 'fonts'}: Fredoka, Ma Shan Zheng (OFL)</p>`;
+  el.oninput = (e) => {
+    const r = e.target.closest('[data-vol-slider]');
+    if (r) S.saveVolume(r.dataset.volSlider, Number(r.value) / 100);
+  };
+  el.onchange = (e) => { if (e.target.closest('[data-vol-slider="sound"]')) S.chime(); };
   el.onclick = async (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.close != null) { ctx.close(); return; }
     if (b.dataset.lang) { localStorage.setItem('zentea.lang', b.dataset.lang); ctx.save(); location.reload(); return; }
-    if (b.dataset.sound) {
-      const off = b.dataset.sound === 'off';
-      localStorage.setItem('zentea.muted', off ? '1' : '0');
-      S.setMuted(off);
-      el.querySelectorAll('[data-sound]').forEach((x) => x.setAttribute('aria-pressed', String((x.dataset.sound === 'off') === off)));
-      return;
-    }
-    if (b.dataset.music) {
-      const off = b.dataset.music === 'off';
-      localStorage.setItem('zentea.musicOff', off ? '1' : '0');
-      S.setMusicOff(off);
-      el.querySelectorAll('[data-music]').forEach((x) => x.setAttribute('aria-pressed', String((x.dataset.music === 'off') === off)));
+    if (b.dataset.vol) {
+      const v = Number(b.dataset.to);
+      S.saveVolume(b.dataset.vol, v / 100);
+      el.querySelector(`[data-vol-slider="${b.dataset.vol}"]`).value = v;
+      if (b.dataset.vol === 'sound' && v > 0) S.chime();
       return;
     }
     if (b.dataset.reset != null) {
@@ -139,5 +142,5 @@ export function settingsSheet(el, ctx) {
       }
     }
   };
-  return () => { el.onclick = null; };
+  return () => { el.onclick = null; el.oninput = null; el.onchange = null; };
 }

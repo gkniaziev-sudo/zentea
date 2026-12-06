@@ -2,7 +2,8 @@
 // Two buses, as in iOS: sounds (effects and ambience) and music, each switched in Settings.
 let ctx = null;
 let sfx = null, music = null;
-let muted = false, musicOff = false;
+let soundVol = 1, musicVol = 1;
+let muted = false;
 const listeners = [];
 
 export function unlock() {
@@ -12,8 +13,8 @@ export function unlock() {
     // Like the iOS game outside a sit: follow the silent switch and mix with the player's own music.
     try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (_) {}
     ctx = new AC();
-    sfx = ctx.createGain(); sfx.gain.value = muted ? 0 : 1; sfx.connect(ctx.destination);
-    music = ctx.createGain(); music.gain.value = musicOff ? 0 : 1; music.connect(ctx.destination);
+    sfx = ctx.createGain(); sfx.gain.value = soundVol * soundVol; sfx.connect(ctx.destination);
+    music = ctx.createGain(); music.gain.value = musicVol * musicVol; music.connect(ctx.destination);
     listeners.forEach((fn) => fn());
   }
   if (ctx.state === 'suspended' && !document.hidden) ctx.resume();
@@ -23,16 +24,31 @@ export function unlock() {
 export function onReady(fn) { listeners.push(fn); if (ctx) fn(); }
 export const audio = () => ({ ctx, sfx, music });
 
-export function setMuted(m) {
-  muted = m;
-  if (sfx) sfx.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, 0.1);
+// Sliders, 0…1, as in the iOS settings: squared, so the slider feels even. At 0 that part is off.
+export function setSoundVolume(v) {
+  soundVol = v; muted = v <= 0;
+  if (sfx) sfx.gain.setTargetAtTime(v * v, ctx.currentTime, 0.05);
 }
-export function setMusicOff(m) {
-  musicOff = m;
-  if (music) music.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, 0.3);
+export function setMusicVolume(v) {
+  musicVol = v;
+  if (music) music.gain.setTargetAtTime(v * v, ctx.currentTime, 0.1);
 }
-export const isMuted = () => muted;
-export const isMusicOff = () => musicOff;
+export const volumes = () => ({ sound: soundVol, music: musicVol });
+
+/** Stored volumes, 0…100. Old saves with the on/off switches move over. */
+export function loadVolumes() {
+  const read = (key, oldKey) => {
+    const v = localStorage.getItem(key);
+    if (v != null && Number.isFinite(Number(v))) return Math.min(100, Math.max(0, Number(v))) / 100;
+    return localStorage.getItem(oldKey) === '1' ? 0 : 1;
+  };
+  setSoundVolume(read('zentea.soundVol', 'zentea.muted'));
+  setMusicVolume(read('zentea.musicVol', 'zentea.musicOff'));
+}
+export function saveVolume(which, v) {
+  localStorage.setItem(which === 'music' ? 'zentea.musicVol' : 'zentea.soundVol', String(Math.round(v * 100)));
+  (which === 'music' ? setMusicVolume : setSoundVolume)(v);
+}
 
 /** The page went to the background or came back: nothing plays while it's hidden. */
 export function pause(hidden) {
