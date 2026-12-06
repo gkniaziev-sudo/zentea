@@ -1,0 +1,312 @@
+// Fills the design templates (designs.js) the way each design's renderVals does, and draws the
+// few things that exist only in the iOS code: cups (TeaCup.swift CupArt), the table, the chaban,
+// the bamboo shelf and the growing altar's flames and lanterns. Everything is an SVG string.
+import * as D from './designs.js';
+
+export const BRUSH = "'Ma Shan Zheng', 'LXGW WenKai TC', 'Kaiti SC', STKaiti, serif";
+
+let uidN = 0;
+export const uid = () => `u${(++uidN).toString(36)}`;
+
+/** {{a.b}} → values.a.b, as the design runtime does. */
+export function fill(t, values) {
+  return t.replace(/\{\{\s*([^}]*?)\s*\}\}/g, (_, key) => {
+    const v = key.split('.').reduce((o, k) => (o == null ? o : o[k]), values);
+    return v == null ? '' : String(v);
+  });
+}
+
+export function shade(hex, f) {
+  const n = parseInt(hex.slice(1), 16);
+  const c = (s) => Math.max(0, Math.min(255, Math.round(((n >> s) & 255) * f)));
+  return '#' + ((1 << 24) + (c(16) << 16) + (c(8) << 8) + c(0)).toString(16).slice(1);
+}
+
+export function mix(a, b, t) {
+  const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
+  const pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
+  t = Math.max(0, Math.min(1, t));
+  return '#' + pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+
+/** Puts a whole <svg> at a place inside another one. */
+export const place = (svg, x, y, w, h) => svg.replace(/<svg\b([^>]*)>/, (m, attrs) =>
+  `<svg x="${x}" y="${y}" width="${w}" height="${h}"${attrs.replace(/\s(width|height|x|y)="[^"]*"/g, '')}>`);
+
+const on = (v) => (v ? 'inline' : 'none');
+
+// ------------------------------------------------------------------ Bun
+
+/**
+ * Bun in an outfit: { robe, head, face, hand } where robe is a catalogue robe.
+ * `closed` draws his eyes closed; with `blink` both eye sets are there, classed for CSS.
+ */
+export function bunSVG(robe, outfit = {}, { closed = false, blink = false, size = 160 } = {}) {
+  const p = robe.p;
+  const legend = robe.tier === 'legendary';
+  const a = outfit.head, f = outfit.face, h = outfit.hand;
+  const mixB = [robe.bc || '#8A4B33', robe.bc2 || robe.bc || '#8A4B33', robe.bc3 || robe.bc || '#8A4B33'];
+  const bf = {}; for (let i = 0; i < 6; i++) bf[`b${i}`] = mixB[i % 3];
+  let svg = fill(D.BUN_T, {
+    uid: uid(), w: size, h: Math.round(size * 150 / 160),
+    robe: robe.c, robeDark: robe.d, trim: robe.t,
+    beadsDisp: on(robe.b), bowDisp: on(a === 'bow'), blossomDisp: on(a === 'blossom'), pinsDisp: on(a === 'pins'),
+    charsDisp: on(p === 'chars'), cloudDisp: on(!p || p === 'none'), waveDisp: on(p === 'waves'), bigCloudDisp: on(p === 'clouds'),
+    bambooDisp: on(p === 'bamboo' || p === 'inkl'), inkDisp: on(p === 'inkl'), tasselDisp: on(legend),
+    bc: robe.bc || '#8A4B33', bs: robe.bs || '#5A2E1E', pc: robe.pc || '#F2B652',
+    phoenixDisp: on(p === 'phoenix'), neonDisp: on(p === 'neon'), glintDisp: on(robe.glint), bf,
+    dragonDisp: on(p === 'dragon'), sheenDisp: on(legend), c1: robe.c1 || '龍', c2: robe.c2 || '禅',
+    d: {
+      steamer: on(a === 'steamer'), straw: on(a === 'straw'), crown: on(a === 'crown'), nightcap: on(a === 'nightcap'), catears: on(a === 'catears'),
+      master: on(f === 'master'), glasses: on(f === 'glasses'), mask: on(f === 'mask'),
+      fan: on(h === 'fan'), scroll: on(h === 'scroll'), flute: on(h === 'flute'), cup: on(h === 'cup'),
+      bird: 'none', frog: 'none', panda: 'none',
+    },
+    openDisp: blink ? 'inline" class="eyes-open' : on(!closed),
+    closedDisp: blink ? 'none" class="eyes-closed' : on(closed),
+  });
+  return svg.replace(/font-family="[^"]*Ma Shan Zheng[^"]*"/g, `font-family="${BRUSH}"`);
+}
+
+// ------------------------------------------------------------------ teaware and tea
+
+export function teapotSVG(shape, clay, size = 80) {
+  const s = {};
+  for (const k of ['xishi', 'shipiao', 'fanggu', 'panhu', 'bamboo', 'lotus', 'dragon', 'celadon']) s[k] = on(k === shape);
+  return fill(D.TEAPOT_T, { uid: uid(), w: size, h: Math.round(size * 64 / 80), s, c: clay, dk: shade(clay, 0.75), hi: shade(clay, 1.35) });
+}
+
+export function teaIconSVG(id, size = 60) {
+  const o = {};
+  for (const k of ['cup', 'gaiwan', 'dragongaiwan', 'oolong', 'yixing', 'puer', 'chaban']) o[k] = on(k === id);
+  return fill(D.TEAICON_T, { uid: uid(), w: size, on: o });
+}
+
+/** A tea's package, from design/Jar.dc.html. `aged` (0…1) darkens a raw pu’er cake's leaf. */
+export function jarSVG(tea, { size = 40, aged = 0 } = {}) {
+  const s = {};
+  for (const k of ['tall', 'round', 'tin', 'cake']) s[k] = on(k === tea.jar.shape);
+  const body = aged > 0 ? mix(tea.jar.body, '#3A2418', aged / 3) : tea.jar.body;
+  return fill(D.JAR_T, { uid: uid(), s, w: size, h: Math.round(size * 50 / 40), body, lid: tea.jar.lid, ink: tea.jar.ink, glyph: tea.glyph })
+    .replace(/font-family="[^"]*"/g, `font-family="${BRUSH}"`);
+}
+export const JAR_BOTTOM = { tall: 47, round: 48.5, tin: 47, cake: 46 };
+
+export function catSVG({ happy = false, size = 70 } = {}) {
+  return fill(D.CAT_T, { uid: uid(), w: size, h: Math.round(size * 84 / 70), openDisp: on(!happy), closedDisp: on(happy) });
+}
+
+const ITEM_VB = { bow: '76 0 40 30', blossom: '48 0 32 32', pins: '52 0 58 38', steamer: '34 -20 92 66', straw: '26 -12 108 46', crown: '34 14 92 36', nightcap: '36 -6 110 76', catears: '40 4 80 40', master: '44 66 72 80', glasses: '30 72 100 26', mask: '14 64 132 36', fan: '46 86 68 46', scroll: '42 112 76 28', flute: '30 100 104 42', cup: '66 88 28 42' };
+/** An accessory alone, cropped as in design/Item.dc.html. */
+export function itemSVG(id, size = 44) {
+  const o = { none: on(id === 'none') };
+  for (const k of Object.keys(ITEM_VB).concat(['bird', 'frog', 'panda'])) o[k] = on(k === id);
+  return fill(D.ITEM_T, { uid: uid(), w: size, vb: ITEM_VB[id] || '50 45 60 60', on: o });
+}
+
+/** Tea colour in a cup, by kind of tea. */
+export const LIQUOR = { greenWhite: '#D8C46A', oolong: '#C8893A', black: '#A8452C', puer: '#6E3A1E' };
+
+// ------------------------------------------------------------------ cups (TeaCup.swift CupArt)
+
+const CUP_OUTLINE = {
+  round: ['M13 24 h34 q-3 24 -17 24 t-17 -24z', 25.5, 15.5, 3.2],
+  tulip: ['M16 20 H44 C44 30 41 39 36 43 L37 48 H23 L24 43 C19 39 16 30 16 20Z', 21.2, 13.6, 2.8],
+  flared: ['M12 23 H48 C46 34 39 42 34.5 44 L36.5 48 H23.5 L25.5 44 C21 42 14 34 12 23Z', 24.5, 17.4, 3.2],
+  cylinder: ['M17 22 H43 V44 Q43 48 39 48 H21 Q17 48 17 44Z', 23.2, 12.6, 2.6],
+  bell: ['M14 22 H46 C46 33 43 41 38 44 L39 48 H21 L22 44 C17 41 14 33 14 22Z', 23.5, 15.6, 3.2],
+  conical: ['M12 22 H48 C44 32 38 41 34.5 44 L36 48 H24 L25.5 44 C22 41 16 32 12 22Z', 23.5, 17.4, 3.2],
+  lowBowl: ['M12 29 H48 C47 39 41 45 35 46 L36 48 H24 L25 46 C19 45 13 39 12 29Z', 30.5, 17.4, 3.4],
+  eared: ['M15 24 H45 C45 36 39 44 34 45 L35.5 48 H24.5 L26 45 C21 44 15 36 15 24Z', 25.4, 14.6, 3],
+};
+const st = (d, color, w, extra = '') => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" ${extra}/>`;
+const round = 'stroke-linecap="round"';
+
+function cupPattern(cup) {
+  switch (cup.pattern) {
+    case 'clay': return st('M18 34 q12 5 24 0', '#F2DFC2', 1.4, 'opacity="0.75"');
+    case 'plain': return st('M21 26 q1 9 5 14', '#fff', 2, `${round} opacity="0.9"`);
+    case 'blueClouds': return st('M15.5 30 Q30 34 44.5 30', '#2F5A9A', 1.6) + st('M21 36 q2 -3 4 -1 q1 2 -1 2 M29 38 q2 -3 4 -1 q1 2 -1 2 M36 35 q1.5 -2.5 3 -1', '#2F5A9A', 1.5, round) + st('M24.5 46.5 H35.5', '#2F5A9A', 1.6);
+    case 'lotusPetals': return st('M20 28 q-1 9 6 17 M26 29 q-1 9 2 18 M34 29 q1 9 -2 18 M40 28 q1 9 -6 17 M23 28 q3 3 3 1 M29 29 q1 2 2 0 M36 28 q1 3 2 0', '#6FA085', 1.3, round);
+    case 'seal': return `<rect x="25" y="31" width="10" height="10" rx="1.5" fill="#C8452E"/><text x="30" y="39.2" font-size="8" text-anchor="middle" fill="#FFF4EE" font-family="${BRUSH}">茶</text>`;
+    case 'peonies': {
+      let s = st('M21 40 q5 -5 9 -4 q5 1 10 -4', '#5E9C82', 1.2, round)
+        + '<ellipse cx="22" cy="37" rx="2.6" ry="1.3" transform="rotate(-30 22 37)" fill="#5E9C82"/><ellipse cx="37" cy="37" rx="2.6" ry="1.3" transform="rotate(30 37 37)" fill="#5E9C82"/>';
+      for (const [x, y, r] of [[25, 32, 3.6], [36, 31, 3.0]]) {
+        for (const [dx, dy] of [[-1.6, 0], [1.6, 0], [0, -1.5], [0, 1.5]]) s += `<circle cx="${x + dx}" cy="${y + dy}" r="${r * 0.6}" fill="#E88BA0"/>`;
+        s += `<circle cx="${x}" cy="${y}" r="${r * 0.42}" fill="#C8506E"/>`;
+      }
+      return s + st('M21.5 46.5 H38.5', '#D9A04A', 1.2);
+    }
+    case 'haresFur': return st('M16 27 l2.5 5 M20 27 l2.5 8 M24 27 l1.5 11 M28 27 l1 14 M32 27 l-0.6 14 M36 27 l-1.5 11 M40 27 l-2.5 8 M44 27 l-2.5 5', '#C98A4A', 1, `${round} opacity="0.85"`)
+      + st('M18 27 l2 6 M22 27 l1.8 9 M26 27 l1.2 12 M30 27 v13 M34 27 l-1.2 12 M38 27 l-1.8 9 M42 27 l-2 6', '#8E5A2E', 0.8, `${round} opacity="0.8"`);
+    case 'crackle': return st('M17 34 l5 3 l-2 5 M22 37 l6 -2 l3 5 l-3 4 M28 35 l1 -3 M31 40 l6 -1 l3 -5 M37 39 l1 4 M40 34 l3 1 M24 33 l-1 -2', '#7C9EA2', 0.8, 'stroke-linejoin="round" opacity="0.9"');
+    case 'cloisonne': return st('M17 27 Q30 31 43 27 M22 41 Q30 44 38 41', '#F2B652', 1.2) + st('M19 33 q3 -3 5 0 q-3 3 -5 0z M36 33 q3 -3 5 0 q-3 3 -5 0z M24 36 q6 3 12 0', '#F2B652', 0.9)
+      + '<circle cx="30" cy="33.5" r="3.2" fill="#C8452E" stroke="#F2B652" stroke-width="0.9"/><circle cx="30" cy="33.5" r="1.2" fill="#FBF2E0"/>' + st('M23 47 H37', '#F2B652', 1.8);
+    case 'goldCracks': return st('M16 29 l6 4 l-1 6 l7 3 l3 5 M22 33 l8 -3 l5 3 l7 -2 M35 33 l-1 6 l5 1', '#F2C94C', 1.4, `${round} stroke-linejoin="round"`);
+    case 'chicken': return st('M15 35 q2 -1 3 1 M42 35 q2 -1 3 1 M19 43 q3 -2 6 0 M36 43 q3 -2 5 0', '#5E9C82', 1.1, round)
+      + '<ellipse cx="30" cy="38.5" rx="5" ry="3.2" fill="#E3A63A"/><circle cx="35" cy="36" r="2" fill="#E3A63A"/><path d="M34 34.4 l0.8 -1.6 l0.8 1 l0.8 -1 l0.3 1.8z M36.8 36 l2 0.5 l-2 0.6z" fill="#C8452E"/>'
+      + st('M25.5 38 q-3 -3 -3 -5 M26 39 q-4 -1 -5 -3', '#5E9C82', 1.2, round) + st('M29 41.6 v2 M31.5 41.6 v2', '#2F5A9A', 0.8);
+    case 'jadeClouds': return st('M19 32 q4 -3 7 0 q2 2 -1 3 M32 36 q4 -3 7 -1 q2 2 -1 3 M24 41 q3 -2 6 -1', '#fff', 1.4, `${round} opacity="0.85"`) + st('M20 28 q5 3 10 1', '#A9A38C', 1, `${round} opacity="0.6"`);
+    default: return '';
+  }
+}
+
+/** The inside of a cup (viewBox 0 0 60 60), without the <svg>. `liquor` null: no tea. */
+export function cupShapes(cup, { liquor = null, empty = false, steam = false } = {}) {
+  const [body, rimY, rimX, rimRy] = CUP_OUTLINE[cup.shape];
+  const id = uid();
+  const gold = cup.pattern === 'cloisonne' || cup.pattern === 'goldCracks';
+  let s = `<defs><linearGradient id="cs${id}" x1="0" x2="1" y1="0" y2="0"><stop offset="0.45" stop-color="${cup.shade}" stop-opacity="0"/><stop offset="0.95" stop-color="${cup.shade}"/></linearGradient></defs>`;
+  if (steam && liquor && !empty) s += st(`M24 ${rimY - 6} q-3 -5 0 -10 M34 ${rimY - 6} q-3 -5 0 -10`, '#fff', 1.8, `${round} opacity="0.6"`);
+  if (cup.shape === 'eared') {
+    const ears = 'M15.5 29 q-4 0 -3.6 4 q0.4 3.2 5 2.6 M44.5 29 q4 0 3.6 4 q-0.4 3.2 -5 2.6';
+    s += st(ears, cup.line, 3.4, round) + st(ears, cup.shade, 1.8, round);
+  }
+  s += `<path d="${body}" fill="${cup.glaze}"/><path d="${body}" fill="url(#cs${id})"/>${cupPattern(cup)}`;
+  s += `<path d="${body}" fill="none" stroke="${cup.line}" stroke-width="2" stroke-linejoin="round"/>`;
+  s += `<ellipse cx="30" cy="${rimY}" rx="${rimX}" ry="${rimRy}" fill="${cup.inside}"/>`;
+  if (liquor) s += `<ellipse class="liquor" cx="30" cy="${rimY + 0.4}" rx="${rimX - 1.6}" ry="${rimRy - 0.7}" fill="${liquor}" opacity="${empty ? 0 : 1}"/>`;
+  s += `<ellipse cx="30" cy="${rimY}" rx="${rimX}" ry="${rimRy}" fill="none" stroke="${gold ? '#F2B652' : cup.line}" stroke-width="1.5"/>`;
+  return s;
+}
+
+export const cupSVG = (cup, opts = {}, size = 60) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60" width="${size}" height="${size}">${cupShapes(cup, opts)}</svg>`;
+
+// ------------------------------------------------------------------ the brewing vessel, seasoned
+
+/** The vessel in use, darkened and glossed by its level: patina = level / (level + 20). */
+export function vesselSVG(vessel, patina = 0, size) {
+  const svg = vessel.art.teapot ? teapotSVG(vessel.art.teapot, vessel.art.clay, size || 80) : teaIconSVG(vessel.art.icon, size || 60);
+  if (patina <= 0.01) return svg;
+  const id = uid();
+  const k = 1 - 0.38 * patina, warm = 0.06 * patina;
+  const filter = `<defs><filter id="pt${id}"><feColorMatrix type="matrix" values="${k + warm} 0 0 0 0  0 ${k} 0 0 0  0 0 ${k - warm} 0 0  0 0 0 1 0"/></filter></defs>`;
+  return svg.replace(/(<svg[^>]*>)/, `$1${filter}<g filter="url(#pt${id})">`).replace(/<\/svg>\s*$/, '</g></svg>');
+}
+
+// ------------------------------------------------------------------ the table and what stands on it
+
+export const TABLE = {
+  top: 700, cupCenters: [141, 164, 274], vesselX: 232, trayLift: 6.5, tray: { x: 126, y: 693, w: 138, h: 7.5 },
+  toad: { x: 119, y: 694 }, gaiwanScale: 0.8, teapotScale: 0.85,
+  shelf: { left: 287, right: 329, top: 655, board: 699, low: 718, floor: 732 },
+};
+
+export function jarSpot(slot, chaban) {
+  const lift = chaban ? TABLE.trayLift : 0;
+  if (slot === 1) return { x: 201, base: TABLE.top - lift - 4, scale: 0.55 };
+  if (slot === 2) return { x: (TABLE.shelf.left + TABLE.shelf.right) / 2, base: TABLE.shelf.board, scale: 0.62 };
+  return { x: 188, base: TABLE.top - lift, scale: 0.62 };
+}
+export const cupPoint = (place, chaban) => ({ x: TABLE.cupCenters[place], y: TABLE.top - (place < 2 && chaban ? TABLE.trayLift : 0) - 8 });
+
+export function tableShapes(night = false) {
+  const top = night ? '#3A2416' : '#4A2E1E', dark = night ? '#24160E' : '#2E1C12';
+  return `<rect x="108" y="700" width="174" height="11" rx="4" fill="${top}"/><rect x="112" y="711" width="166" height="6" fill="${dark}"/>
+    <rect x="122" y="717" width="7" height="18" fill="${dark}"/><rect x="261" y="717" width="7" height="18" fill="${dark}"/>`;
+}
+
+export function trayShapes() {
+  const r = TABLE.tray;
+  let slats = '';
+  for (let x = r.x + 7; x < r.x + r.w - 3; x += 9) slats += `M${x} ${r.y + 1.5} v${r.h - 3.5} `;
+  return `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="2" fill="#6B4A2E"/>${st(slats, '#4E341F', 1.6)}<rect x="${r.x}" y="${r.y + r.h - 2}" width="${r.w}" height="2" fill="#4E341F"/>`;
+}
+
+export function shelfShapes() {
+  const S = TABLE.shelf, l = S.left, r = S.right, w = r - l;
+  const xs = [l + 2.6, r - 2.6];
+  let s = '';
+  for (const x of xs) {
+    s += `<rect x="${x - 2.4}" y="${S.top - 4}" width="4.8" height="${S.floor - S.top + 4}" rx="2.2" fill="#7E9A46"/><rect x="${x - 1.6}" y="${S.top - 3}" width="1.2" height="${S.floor - S.top + 2}" rx="0.6" fill="#A8C068" opacity="0.8"/>`;
+    for (const y of [S.top + 14, S.top + 34, S.low + 7]) s += `<rect x="${x - 2.7}" y="${y}" width="5.4" height="1.4" rx="0.7" fill="#5A7230"/>`;
+  }
+  s += `<rect x="${l - 2}" y="${S.top - 4.6}" width="${w + 4}" height="3.6" rx="1.8" fill="#7E9A46"/><rect x="${l}" y="${S.top - 4}" width="${w}" height="1" rx="0.5" fill="#A8C068" opacity="0.8"/>`;
+  s += `<path d="M${l + 13} ${S.top - 4.8} h1.2 v4 h-1.2z M${r - 14} ${S.top - 4.8} h1.2 v4 h-1.2z" fill="#5A7230"/>`;
+  for (const y of [S.board, S.low]) {
+    let d = ''; for (let i = 0; i < 7; i++) d += `M${l + i * w / 6} ${y + 0.6} v3.2 `;
+    s += `<rect x="${l - 2.6}" y="${y}" width="${w + 5.2}" height="4.4" rx="1.2" fill="#D4B272"/>${st(d, '#A8864A', 0.6)}<rect x="${l - 2.6}" y="${y + 3.2}" width="${w + 5.2}" height="1.2" fill="#A8864A"/>`;
+  }
+  for (const x of xs) for (const y of [S.top - 3, S.board + 1, S.low + 1]) s += st(`M${x - 3} ${y - 1} l6 4 M${x - 3} ${y + 3} l6 -4`, '#8A6A3E', 0.9, round);
+  return s;
+}
+
+/** The clay tea pet around (119, 694). Pours darken it and build a shine. */
+export function toadShapes(patina, wet = 0) {
+  const t = Math.min(1, patina + 0.25 * wet);
+  const clay = mix('#8A4B33', '#3E2418', t), bump = mix('#A8664A', '#6A3A28', t);
+  return `<ellipse cx="119" cy="694" rx="10" ry="6.5" fill="${clay}"/>
+    <circle cx="114" cy="688" r="3" fill="${clay}"/><circle cx="124" cy="688" r="3" fill="${clay}"/>
+    <circle cx="114" cy="687.5" r="1.1" fill="#2B2420"/><circle cx="124" cy="687.5" r="1.1" fill="#2B2420"/>
+    <ellipse cx="116" cy="691" rx="4" ry="2" fill="${bump}" opacity="0.8"/><circle cx="119" cy="696" r="2.4" fill="#D9A04A"/>
+    <ellipse cx="115.5" cy="690" rx="2.6" ry="1.2" transform="rotate(-15 115.5 690)" fill="#fff" opacity="${Math.min(1, 0.08 + 0.55 * patina + 0.35 * wet)}"/>
+    <circle cx="113.4" cy="686.8" r="0.7" fill="#fff" opacity="${Math.min(1, 0.2 + 0.6 * patina + 0.4 * wet)}"/>`;
+}
+
+// ------------------------------------------------------------------ the altar
+
+const ALTAR_DEFS = '<radialGradient id="lgL"><stop offset="0" stop-color="#FFD98A" stop-opacity="0.7"/><stop offset="1" stop-color="#FFD98A" stop-opacity="0"/></radialGradient>';
+const SHRINE_STEPS = '<rect x="52" y="198" width="136" height="8" rx="1.5" fill="#7A2A1A"/><rect x="52" y="198" width="136" height="1.6" fill="#D9A04A"/><rect x="42" y="206" width="156" height="9" rx="1.5" fill="#5A1E12"/><rect x="42" y="206" width="156" height="1.6" fill="#D9A04A"/>';
+const miniPosts = (day) => day >= 30
+  ? '<rect x="40" y="94" width="5" height="80" fill="#5A1E12"/><rect x="195" y="94" width="5" height="80" fill="#5A1E12"/>'
+  : day >= 14 ? '<rect x="40" y="134" width="5" height="40" fill="#5A1E12"/><rect x="195" y="134" width="5" height="40" fill="#5A1E12"/>' : '';
+export const altarGlowRadius = (day) => Math.round(66 + 1.5 * Math.min(day, 90));
+
+function lanternShapes(x, top, i) {
+  return `<g class="lantern" style="transform-origin:${x}px ${top - 30}px;animation-delay:${-i * 1.7}s">
+    <path d="M${x} ${top - 30} V${top}" stroke="#2B1A10" stroke-width="0.8"/>
+    <rect x="${x - 4}" y="${top}" width="8" height="2.4" rx="0.8" fill="#D9A04A"/>
+    <ellipse cx="${x}" cy="${top + 12}" rx="9" ry="10.5" fill="#C8452E"/>
+    <ellipse class="lantern-light" cx="${x}" cy="${top + 12}" rx="5.5" ry="8" fill="#FFB347" opacity="0.45"/>
+    <path d="M${x - 9} ${top + 12} H${x + 9} M${x} ${top + 1.5} V${top + 22.5}" stroke="#8E2C1C" stroke-width="0.7" opacity="0.7"/>
+    <rect x="${x - 4}" y="${top + 21.6}" width="8" height="2.4" rx="0.8" fill="#D9A04A"/>
+    <path d="M${x} ${top + 24} v8" stroke="#C8452E" stroke-width="1.6" stroke-linecap="round"/></g>`;
+}
+
+/**
+ * The altar on day `day` (0: the table and one candle) in its 240×260 units. `mini` is the small
+ * version on the deck (no wall, no scroll, shelves on posts, lanterns only with the canopy).
+ */
+export function altarShapes(day, { mini = false, night = false } = {}) {
+  const A = D.ALTAR;
+  const id = uid();
+  let s = `<defs>${ALTAR_DEFS.replace('id="lgL"', `id="lgL${id}"`)}<radialGradient id="ag${id}" cy="0.6"><stop offset="0" stop-color="#F2B652" stop-opacity="${night ? 0.6 : 0.45}"/><stop offset="1" stop-color="#F2B652" stop-opacity="0"/></radialGradient>
+    <radialGradient id="fg${id}"><stop offset="0" stop-color="#FFE7A8" stop-opacity="0.55"/><stop offset="0.5" stop-color="#FFB347" stop-opacity="0.22"/><stop offset="1" stop-color="#FFB347" stop-opacity="0"/></radialGradient></defs>`;
+  if (!mini) s += A.room;
+  if (day < 0) return s;
+  const rx = altarGlowRadius(day), ry = rx - 20;
+  s += `<ellipse cx="120" cy="155" rx="${rx}" ry="${ry}" fill="url(#ag${id})"/>`;
+  if (mini) s += miniPosts(day);
+  for (const e of A.entries) {
+    if (e.from > day || (e.until != null && day > e.until)) continue;
+    if (mini && e.svg.includes('静')) continue;
+    s += e.svg.replace(/url\(#lgL\)/g, `url(#lgL${id})`);
+  }
+  if (day >= 90) s += SHRINE_STEPS;
+  // Flames: every one flickers on its own (CSS), small ones in four groups.
+  A.flames.forEach((f, i) => {
+    if (f.from > day) return;
+    const k = f.k;
+    const group = k < 0.7 ? ` g${i % 4}` : '';
+    s += `<g transform="translate(${f.x} ${f.y})"><circle cx="0" cy="${-4 * k}" r="${9 * k * (night ? 1.3 : 1)}" fill="url(#fg${id})" class="flame-glow${group}" style="animation-delay:${-(i * 0.37) % 3}s"/>
+      <g transform="scale(${k})"><g class="flame${group}" style="animation-delay:${-(i * 0.53) % 2}s"><path d="M0 0 q-2.4 -4 0 -8 q2.4 4 0 8Z" fill="#FFC85A"/><path d="M0 0 q-1.1 -2.4 0 -4.4 q1.1 2.4 0 4.4Z" fill="#FFF3C8"/></g></g></g>`;
+  });
+  A.lanterns.forEach((l, i) => {
+    if (l.from > day || (mini && day < 90)) return;
+    s += lanternShapes(l.x, l.top, i);
+  });
+  return s.replace(/font-family="[^"]*"/g, `font-family="${BRUSH}"`);
+}
+
+export function altarSVG(day, opts = {}) {
+  const vb = opts.mini ? '20 40 200 168' : '0 0 240 260';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" overflow="visible">${altarShapes(day, opts)}</svg>`;
+}
+
+/** Every brush character the art and catalogue use, for the font request. */
+export function brushText(extra = '') {
+  const all = [D.BUN_T, D.JAR_T, D.ITEM_T, D.TERRACE_DAY, D.TERRACE_NIGHT, JSON.stringify(D.ALTAR), extra, '茶禅禪龍鳳福墨天光静道心空氣'].join('');
+  return [...new Set(all.match(/[㐀-鿿]/g) || [])].join('');
+}

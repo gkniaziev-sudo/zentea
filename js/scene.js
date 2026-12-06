@@ -1,0 +1,150 @@
+// The terrace in the design's 390×844 space: the scene by day or night (designs.js), the growing
+// altar, Bun, the tea table with what the player owns, steam. Built once, then parts are redrawn
+// when the state they show changes.
+import * as A from './art/art.js';
+import { TERRACE_DAY, TERRACE_NIGHT, VINE_DAY, VINE_NIGHT, BONSAI_DAY, BONSAI_NIGHT } from './art/designs.js';
+import * as G from './core/game.js';
+import { BY_ID } from './core/catalog.js';
+import { t } from './i18n.js';
+
+/** Resting heights by level, in design points (CLAUDE.md: level 1 on the cushion … level 6 at 80). */
+export const REST = [0, 14, 22, 34, 52, 80];
+export function restingLift(qi) {
+  const i = G.level(qi);
+  if (i + 1 >= REST.length) return REST[REST.length - 1];
+  return REST[i] + (REST[i + 1] - REST[i]) * G.levelProgress(qi);
+}
+
+const NIGHT_DIM = '<filter id="tableNight"><feColorMatrix type="matrix" values="0.74 0 0 0 0  0 0.72 0 0 0  0 0 0.78 0 0  0 0 0 1 0"/></filter>';
+
+export function buildStage(stage) {
+  stage.innerHTML = `
+    <div class="layer scene day">${TERRACE_DAY}</div>
+    <div class="layer scene night">${TERRACE_NIGHT}</div>
+    <div class="prop vine left"><div class="day">${VINE_DAY}</div><div class="night">${VINE_NIGHT}</div></div>
+    <div class="prop vine right"><div class="day">${VINE_DAY}</div><div class="night">${VINE_NIGHT}</div></div>
+    <div class="prop bonsai"><div class="day">${BONSAI_DAY}</div><div class="night">${BONSAI_NIGHT}</div></div>
+    <div class="altar-mini" id="altarMini"></div>
+    <button class="altar-hit" id="altarHit"><span class="altar-label" id="altarLabel"></span></button>
+    <div class="bun-spot" id="bunSpot">
+      <div class="bun-shadow" id="bunShadow"></div>
+      <div class="bun-rest" id="bunRest"><div class="bun-bob" id="bunBob"><div class="bun-lift" id="bunLift">
+        <div class="bun-body" id="bunBody"></div>
+        <svg class="sweat" id="sweat" viewBox="0 0 10 14" aria-hidden="true"><path d="M5 1 C7 5 9 7 9 9.5 A4 4 0 0 1 1 9.5 C1 7 3 5 5 1Z" fill="#BFE3F2" stroke="#6FA9C4" stroke-width="0.8"/><ellipse cx="3.6" cy="9" rx="1" ry="1.6" fill="#fff" opacity="0.8"/></svg>
+        <svg class="heart" id="heart" viewBox="0 0 20 18" aria-hidden="true"><path d="M10 17 C2 11 0 7 3 3.5 C5.5 1 8.5 2 10 4.5 C11.5 2 14.5 1 17 3.5 C20 7 18 11 10 17Z" fill="#E86A7A"/></svg>
+      </div></div></div>
+    </div>
+    <svg class="layer lip" viewBox="0 0 390 844" aria-hidden="true"><path id="lip" d="M123 648 A72 16 0 0 0 267 648 L263.4 641 A68 14 0 0 1 126.6 641 Z" fill="#8E2C1C"/></svg>
+    <svg class="layer table-layer" viewBox="0 0 390 844" id="tableLayer" aria-hidden="true"></svg>
+    <svg class="layer steam-layer" viewBox="0 0 390 844" id="steamLayer" aria-hidden="true"></svg>
+    <div id="cupHits"></div>
+    <div class="bubble" id="bubble" role="status" aria-live="polite"></div>`;
+}
+
+// ------------------------------------------------------------------ Bun
+
+let bunKey = '';
+/** Redraws Bun when his outfit changes. Eyes blink by CSS; `closed` keeps them shut. */
+export function drawBun(stage, outfit) {
+  const key = JSON.stringify(outfit);
+  if (key === bunKey) return;
+  bunKey = key;
+  const robe = BY_ID.robe[outfit.robe] || BY_ID.robe.saffron;
+  stage.querySelector('#bunBody').innerHTML = A.bunSVG(robe, outfit, { blink: true, size: 160 });
+}
+
+// ------------------------------------------------------------------ the altar
+
+let altarKey = '';
+export function drawAltar(stage, day, night, { glow = false } = {}) {
+  const key = `${day}/${night}`;
+  if (key === altarKey && !glow) return;
+  altarKey = key;
+  stage.querySelector('#altarMini').innerHTML = A.altarSVG(day, { mini: true, night });
+  stage.querySelector('#altarLabel').textContent = day <= 0 ? t('Your altar. Tap to open') : t('Day {n} · open', { n: day });
+}
+
+// ------------------------------------------------------------------ the tea table
+
+/** What stands on the table, in scene coordinates. `empty[i]`: cup place i was just drunk from. */
+export function tableSVG(s, now, { night = false, empty = [] } = {}) {
+  const T = A.TABLE;
+  const chaban = s.teaware.includes('chaban'), shelf = s.teaware.includes('shelf');
+  const lift = chaban ? T.trayLift : 0;
+  const main = s.slots.find(Boolean);
+  const liquor = A.LIQUOR[main ? BY_ID.tea[main].group : 'greenWhite'];
+  let g = A.tableShapes(night);
+  if (shelf) g += A.shelfShapes();
+  if (chaban) g += A.trayShapes();
+  g += `<g id="toadArt">${A.toadShapes(G.toadPatina(s))}</g>`;
+  const k = 22 / 34;
+  s.table.forEach((id, i) => {
+    if (!id) return;
+    const x = T.cupCenters[i], y = T.top - (i < 2 ? lift : 0) - 48 * k;
+    g += `<g class="cup-on-table" data-place="${i}" transform="translate(${x - 30 * k} ${y}) scale(${k})">${A.cupShapes(BY_ID.cup[id], { liquor, empty: !!empty[i] })}</g>`;
+  });
+  const slots = G.teaSlots(s);
+  for (const slot of [1, 0, 2]) {
+    const id = s.slots[slot];
+    if (slot >= slots || !id) continue;
+    const tea = BY_ID.tea[id];
+    const sp = A.jarSpot(slot, chaban);
+    const rest = G.restLeftHours(s, id, now);
+    const aged = rest > 0 || !s.unpacked[id] ? 0 : Math.min(1, (now - s.unpacked[id]) / (56 * 86400e3));
+    const top = sp.base - A.JAR_BOTTOM[tea.jar.shape] * sp.scale;
+    g += A.place(A.jarSVG(tea, { size: 40, aged }), sp.x - 20 * sp.scale, top, 40 * sp.scale, 50 * sp.scale);
+    if (rest > 0) {
+      const label = t('Resting {n}h', { n: Math.ceil(rest) });
+      const w = 6 + label.length * 4.6;
+      g += `<g class="rest-pill"><rect x="${sp.x - w / 2}" y="${top - 13}" width="${w}" height="11" rx="5.5" fill="#241A14" opacity="0.85"/><text x="${sp.x}" y="${top - 5}" font-size="8" text-anchor="middle" fill="#F3E6CF">${label}</text></g>`;
+    }
+  }
+  const v = BY_ID.teaware[s.vessel];
+  const p = G.patina(G.upgradeLevel(s, 'vessel', v.id));
+  if (v.art.teapot) {
+    const kk = T.teapotScale;
+    g += A.place(A.vesselSVG(v, p, 80), T.vesselX - 38 * kk, 688 - lift - 40 * kk, 80 * kk, 64 * kk);
+  } else {
+    const kk = T.gaiwanScale;
+    g += A.place(A.vesselSVG(v, p, 60), T.vesselX - 30 * kk, T.top + 1 - lift - 55.8 * kk, 60 * kk, 60 * kk);
+  }
+  return night ? `<defs>${NIGHT_DIM}</defs><g filter="url(#tableNight)">${g}</g>` : g;
+}
+
+/** Steam rises only from what holds fresh tea: the vessel when a tea is in use, and full cups. */
+export function steamSVG(s, { empty = [] } = {}) {
+  const T = A.TABLE;
+  const lift = s.teaware.includes('chaban') ? T.trayLift : 0;
+  let g = '';
+  const wisp = (x, y, i, h = 14) => `<path class="wisp" style="animation-delay:${-i * 1.37}s;animation-duration:${3.6 + ((i * 0.83) % 2.6)}s" d="M${x} ${y} q-${h / 3} -${h / 2} 0 -${h} q${h / 3} -${h / 2} 0 -${h}"/>`;
+  let n = 0;
+  if (s.slots.some(Boolean) || s.days.length) {
+    const top = BY_ID.teaware[s.vessel].art.teapot ? 688 - lift - 30 : T.top - lift - 40;
+    for (const dx of [-7, 0, 7]) g += wisp(T.vesselX + dx, top, n++);
+  }
+  s.table.forEach((id, i) => {
+    if (!id || empty[i]) return;
+    const x = T.cupCenters[i], y = T.top - (i < 2 ? lift : 0) - 18;
+    g += wisp(x - 2.5, y, n++, 9) + wisp(x + 2.5, y, n++, 9);
+  });
+  return `<g fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round">${g}</g>`;
+}
+
+/** Tap targets over the cups, so a cup gives Bun a sip. */
+export function cupHits(s) {
+  const T = A.TABLE;
+  const lift = s.teaware.includes('chaban') ? T.trayLift : 0;
+  return s.table.map((id, i) => {
+    if (!id) return '';
+    const x = T.cupCenters[i], y = T.top - (i < 2 ? lift : 0) - 30;
+    const w = i < 2 ? 23 : 34;
+    return `<button class="cup-hit" data-place="${i}" style="left:${x - w / 2}px;top:${y}px;width:${w}px" aria-label="${BY_ID.cup[id].name}"></button>`;
+  }).join('');
+}
+
+/** Where a cup place is on the table, for its glow. */
+export function cupGlowPoint(s, place) {
+  if (place < 0) return null;
+  const p = A.cupPoint(place, s.teaware.includes('chaban'));
+  return { x: p.x, y: p.y - 4 };
+}

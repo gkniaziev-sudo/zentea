@@ -1,0 +1,245 @@
+// What can be owned: teaware, cups, teas, robes and accessories. Names, facts, prices and outputs
+// come from the iOS app's catalogue (ZenBun/Game/Catalog.swift, Tea/TeaCup.swift, Bun/Robe.swift,
+// design/Wardrobe.dc.html), so both games show the same collection. Text is in English; the
+// Russian comes from js/i18n. No DOM, no clock: this file also runs on a server later.
+
+export const TIERS = ['common', 'rare', 'legendary'];
+
+// ---- Teaware ---------------------------------------------------------------------------------
+
+const pot = (id, name, shape, clay, material, tier, fact, story, zps, tap, price) =>
+  ({ id, name, kind: 'vessel', tier, art: { teapot: shape, clay }, material, fact, story, seal: '壶', zps, tap, price });
+
+export const VESSELS = [
+  { id: 'gaiwan', name: 'Gaiwan', kind: 'vessel', tier: 'common', art: { icon: 'gaiwan' }, material: 'White porcelain',
+    fact: 'A lidded bowl for brewing and sipping, used for centuries.',
+    story: 'Lid, bowl and saucer: heaven, people and earth. Any tea brews well in it, and tender green and white ones best of all.',
+    seal: '盖', zps: 0.1, tap: 0, price: 0 },
+  { id: 'dragongaiwan', name: 'Dragon gaiwan', kind: 'vessel', tier: 'common', art: { icon: 'dragongaiwan' }, material: 'Blue and white porcelain',
+    fact: 'Blue and white porcelain with a dragon chasing its pearl.',
+    story: 'Blue and white porcelain made Jingdezhen famous. Around this bowl a dragon chases the flaming pearl it will never quite catch.',
+    seal: '龙', zps: 0.3, tap: 1, price: 1000 },
+  pot('xishi', 'Xi Shi', 'xishi', '#7A4632', 'Purple zisha', 'common',
+    'Round and soft, named after a legendary beauty.',
+    'Named after Xi Shi, one of the Four Beauties of ancient China. Its purple clay drinks in a little tea with every brew and makes black tea rounder.',
+    0.6, 2, 10000),
+  pot('shipiao', 'Shi Piao', 'shipiao', '#A8452C', 'Red zhuni', 'common',
+    'A stone-ladle shape, wide at the base, in fine red clay.',
+    'Shi Piao means stone ladle. Zhuni, the red clay, is fine and dense and rings clear when tapped. Thin and quick to heat, it lifts the aroma of oolong.',
+    0.9, 3, 20000),
+  pot('fanggu', 'Fang Gu', 'fanggu', '#C9A46A', 'Yellow duanni', 'common',
+    'Wide and steady, made to look ancient.',
+    'Fang Gu means in the old style. Duanni is a sandy yellow clay that warms in colour over the years and softens young sheng.',
+    1.3, 4, 35000),
+  pot('panhu', 'Pan Hu', 'panhu', '#2E2622', 'Black clay', 'common',
+    'Round, upright and plain, named after a Qing merchant.',
+    'A plain, upright pot in black clay. It holds the heat well, which roasted oolongs and ripe pu’er love.',
+    1.8, 5, 60000),
+  pot('bamboo', 'Bamboo', 'bamboo', '#8A6A44', 'Carved zisha', 'rare',
+    'Handle, spout and knob carved as bamboo.',
+    'Bamboo bends in the wind and does not break. Carvers have shaped it in Yixing clay for centuries, and zisha suits black tea.',
+    2.8, 7, 130000),
+  pot('lotus', 'Lotus', 'lotus', '#9A5A44', 'Red zisha', 'rare',
+    'Petals rise around the body to a lotus bud on the lid.',
+    'The lotus grows out of mud and opens clean. Its petals rise to a bud on the lid, and the red clay lifts the aroma of oolong.',
+    4, 10, 300000),
+  pot('dragon', 'Dragon', 'dragon', '#3A2622', 'Black clay, gold dragon', 'legendary',
+    'A gold dragon coils around black clay, its pearl on the lid.',
+    'A gold dragon wraps the pot from handle to spout, its pearl on the lid. Black clay holds the heat that roasted oolongs and ripe pu’er love.',
+    6.8, 16, 900000),
+  pot('celadon', 'Moon Ru', 'celadon', '#B4CFD0', 'Ru kiln celadon', 'legendary',
+    'Sky-blue celadon with a fine crackle and a gold rim.',
+    'Ru ware from the Northern Song is among the rarest ceramics in the world; fewer than a hundred pieces survive. Its glaze is the colour of the sky after rain, and green and white teas stay tender in it.',
+    11, 25, 1600000),
+];
+
+export const CHABAN = {
+  id: 'chaban', name: 'Chaban tray', kind: 'tray', tier: 'common', art: { icon: 'chaban' }, material: 'Wooden grid',
+  fact: 'A slatted tray for gongfu brewing, where you pour freely.',
+  story: 'In gongfu brewing water is poured over the pot to keep it hot, and the first rinse is poured away. The slats let it all drain through.',
+  seal: '盘', zps: 1.2, tap: 3, price: 150000,
+};
+
+export const SHELF = {
+  id: 'shelf', name: 'Bamboo tea shelf', kind: 'shelf', tier: 'common', art: { icon: 'shelf' }, material: 'Carved bamboo',
+  fact: 'A little bamboo stand beside the table. Room for a third tea.',
+  story: 'Tea likes a dry, airy place away from strong smells. A small bamboo shelf keeps a favourite tea close at hand, ready for the next brew.',
+  seal: '架', zps: 0, tap: 0, price: 500000,
+};
+
+export const TEAWARE = [...VESSELS, CHABAN, SHELF];
+
+// ---- Cups ------------------------------------------------------------------------------------
+
+const cup = (id, name, tier, material, fact, price, zps, shape, pattern, glaze, shade, line, inside) =>
+  ({ id, name, tier, material, fact, price, zps, shape, pattern, glaze, shade, line, inside });
+
+export const CUPS = [
+  cup('clay', 'Clay cup', 'common', 'Fired clay', 'Where every tea habit starts. Simple, warm, a little chipped.', 0, 0.1, 'round', 'clay', '#C27D55', '#A3603D', '#7E4A30', '#EAD6B8'),
+  cup('dehua', 'Dehua white', 'common', 'White porcelain', 'Blanc de Chine from Dehua, thin enough to let the light through.', 250, 0.15, 'tulip', 'plain', '#FBFAF4', '#E9E6DA', '#BDB8A8', '#EFEBDD'),
+  cup('blueWhite', 'Blue and white', 'common', 'Jingdezhen porcelain', 'Cobalt painted under the glaze, the way Jingdezhen has for 700 years.', 800, 0.25, 'flared', 'blueClouds', '#F2F6F8', '#DCE6EC', '#5D7FA8', '#E6EEF2'),
+  cup('longquan', 'Longquan celadon', 'common', 'Jade-green glaze', 'A soft jade-green glaze pooled over carved lotus petals.', 4000, 0.4, 'round', 'lotusPetals', '#A9CDB4', '#8DB79B', '#5E8C74', '#BEDAC6'),
+  cup('zisha', 'Zisha cup', 'common', 'Purple clay', 'Unglazed Yixing clay that slowly drinks in the tea.', 12000, 0.6, 'cylinder', 'seal', '#7A4638', '#62362B', '#46251C', '#8E5A4A'),
+  cup('famille', 'Famille rose', 'common', 'Enamelled porcelain', 'Peonies in soft pink enamel, a favourite of the Qing court.', 30000, 0.9, 'bell', 'peonies', '#FBF5EC', '#EDE2D2', '#B98F8A', '#F4ECE0'),
+  cup('jian', 'Hare’s fur', 'rare', 'Jian black glaze', 'Song dynasty tenmoku from the Jian kilns, streaked like fur.', 80000, 1.4, 'conical', 'haresFur', '#2A1E1A', '#1C1311', '#120B09', '#3A2A22'),
+  cup('ru', 'Ru crackle', 'rare', 'Ru kiln glaze', 'Sky-blue Song glaze, its fine crackle deepening with every cup.', 200000, 2.4, 'lowBowl', 'crackle', '#B4CFD0', '#98B8BB', '#7C9EA2', '#C8DDDE'),
+  cup('cloisonne', 'Cloisonné', 'rare', 'Enamel and gold wire', 'Gold wire and turquoise enamel, fired again and again in Beijing.', 450000, 3.5, 'tulip', 'cloisonne', '#2FA3A8', '#22878C', '#C8962E', '#E9D9A8'),
+  cup('mended', 'Gold-mended', 'legendary', 'Old glaze, new gold', 'Broken long ago and mended with lacquer and gold. Lovelier for it.', 900000, 5.5, 'round', 'goldCracks', '#39424E', '#2B333D', '#1C222A', '#4A5563'),
+  cup('chicken', 'Chicken cup', 'legendary', 'Ming doucai', 'The Ming emperor’s little cup. One sold for $36 million in 2014.', 1500000, 8, 'lowBowl', 'chicken', '#FAF6EA', '#EBE4D2', '#A89E86', '#F3EEDF'),
+  cup('jade', 'Hetian jade', 'legendary', 'Carved white jade', 'Cut from a single river stone, with two small ears.', 2500000, 11, 'eared', 'jadeClouds', '#EEEBDD', '#DAD5C2', '#A9A38C', '#F6F4EC'),
+];
+
+export const CUP_PLACES = 3;
+
+// ---- Teas ------------------------------------------------------------------------------------
+// Effects: { zps }, { tap }, { daily } (% more zen from the tea of the day; was meditation in iOS),
+// { away } (% more income while away).
+
+const tea = (id, name, glyph, group, style, region, jar, tags, fact, story, effect, price, restHours = 0) =>
+  ({ id, name, glyph, group, style, region, jar, tags, fact, story, effect, price, restHours });
+const J = (shape, body, lid, ink) => ({ shape, body, lid, ink: ink || lid });
+
+export const TEAS = [
+  tea('longjing', 'Long Jing', '龙', 'greenWhite', 'Green tea', 'Hangzhou, Zhejiang', J('tin', '#CFE3B8', '#9FBF84', '#4E7A38'), ['Nutty', 'Fresh', 'Chestnut'],
+    'Flat pan-fired leaves. Nutty and fresh.',
+    'Long Jing means Dragon Well. The leaves are pressed flat by hand in hot woks, which gives them their toasty, chestnut sweetness.',
+    { zps: 0.1 }, 80),
+  tea('milk', 'Milk oolong', '奶', 'oolong', 'Oolong', 'Taiwan', J('round', '#9CC79A', '#EDE6D2', '#4E7A4E'), ['Creamy', 'Buttery', 'Floral'],
+    'Creamy and buttery, from the Jin Xuan tea plant.',
+    'Made from Jin Xuan, a tea plant bred in Taiwan in the 1980s. Its leaves taste naturally creamy, no milk needed.',
+    { tap: 1 }, 150),
+  tea('tieguanyin', 'Tieguanyin', '铁', 'oolong', 'Oolong', 'Anxi, Fujian', J('round', '#3F8A64', '#2C6A4A'), ['Floral', 'Orchid', 'Sweet finish'],
+    'Floral and orchid-like, with a long sweet finish.',
+    'Named after the Iron Goddess of Mercy. The tightly rolled leaves open a little more with every brew, so one handful gives many cups.',
+    { zps: 0.2 }, 500),
+  tea('baimudan', 'Bai Mu Dan', '丹', 'greenWhite', 'White tea', 'Zhenghe, Fujian', J('tin', '#EFE9D4', '#D2C9AE', '#8A7E5E'), ['Floral', 'Melon', 'Mellow'],
+    'White Peony: a bud and two leaves, gently dried.',
+    'Bai Mu Dan means White Peony. A silver bud and two young leaves are simply withered and dried, and they open in the cup like a flower.',
+    { daily: 10 }, 5000),
+  tea('jasmine', 'Jasmine pearls', '茉', 'greenWhite', 'Green tea', 'Fuzhou, Fujian', J('tin', '#F1ECF4', '#D2C8DC', '#8A7AA6'), ['Jasmine', 'Sweet', 'Fresh'],
+    'Green tea rolled into pearls and scented with jasmine.',
+    'Jasmine opens at night, so the tea is layered with fresh blossoms over several nights. Each pearl unrolls slowly in the water.',
+    { zps: 0.3 }, 10000),
+  tea('dahongpao', 'Da Hong Pao', '岩', 'oolong', 'Rock oolong', 'Wuyi, Fujian', J('round', '#6E4B33', '#4B3122'), ['Roasted', 'Mineral', 'Warming'],
+    'Rock oolong. Roasted, mineral, warming.',
+    'Big Red Robe. Legend says an emperor sent red robes to drape the bushes whose tea had cured his mother.',
+    { tap: 2 }, 16000),
+  tea('ginseng', 'Ginseng oolong', '参', 'oolong', 'Oolong', 'Taiwan and Fujian', J('tin', '#6E8A46', '#4E6A30', '#3E5A26'), ['Sweet', 'Herbal', 'Licorice'],
+    'Rolled with ginseng and licorice. Sweet and herbal.',
+    'Oolong leaves rolled in ginseng and licorice root. The coating dissolves first, so the early cups are sweet and the later ones taste of oolong.',
+    { daily: 20 }, 25000),
+  tea('yinzhen', 'Bai Hao Yin Zhen', '银', 'greenWhite', 'White tea', 'Fuding, Fujian', J('tin', '#E4E4E2', '#C2C4C6', '#6E7076'), ['Honey', 'Hay', 'Delicate'],
+    'Silver needle buds. Honey and hay, very delicate.',
+    'Silver Needle is made only from unopened buds covered in fine white down. They are just withered and dried, nothing else.',
+    { away: 15 }, 45000),
+  tea('biluochun', 'Bi Luo Chun', '碧', 'greenWhite', 'Green tea', 'Lake Tai, Jiangsu', J('tin', '#DDEBC6', '#B4CC98', '#5E8A44'), ['Fruity', 'Floral', 'Fresh'],
+    'Tiny leaves rolled into spirals like snail shells.',
+    'Green Snail Spring. The tiny leaves are rolled into spirals, and the bushes grow among fruit trees by Lake Tai.',
+    { tap: 3 }, 60000),
+  tea('dianhong', 'Dian Hong', '滇', 'black', 'Black tea', 'Fengqing, Yunnan', J('tall', '#9A3A26', '#6E2618', '#9A3A26'), ['Malty', 'Cocoa', 'Sweet potato'],
+    'Golden-tipped black tea from Yunnan’s big-leaf trees.',
+    'Dian is an old name for Yunnan. Its big-leaf tea trees give golden buds and a malty, cocoa sweetness.',
+    { zps: 0.6 }, 90000),
+  tea('maofeng', 'Huangshan Mao Feng', '峰', 'greenWhite', 'Green tea', 'Anhui', J('tin', '#E6EFD8', '#C2D4A8', '#6A8A4A'), ['Orchid', 'Sweet', 'Light'],
+    'A downy bud and leaf from the misty Yellow Mountains.',
+    'Yellow Mountain Fur Peak. It grows in the mists of Huangshan, and the fine hairs on its buds give it its name.',
+    { daily: 30 }, 120000),
+  tea('dongding', 'Dong Ding', '凍', 'oolong', 'Oolong', 'Nantou, Taiwan', J('round', '#6A6E3E', '#4C5028'), ['Toasty', 'Nutty', 'Honey'],
+    'Rolled and lightly roasted, from Frozen Summit.',
+    'Dong Ding means Frozen Summit, a mountain in Nantou said to be so slippery that climbers went up on tiptoe. Its rolled leaves are lightly roasted.',
+    { zps: 0.8 }, 170000),
+  tea('lapsang', 'Lapsang Souchong', '正', 'black', 'Black tea', 'Wuyi, Fujian', J('tall', '#3E2A22', '#2A1A14', '#3E2A22'), ['Smoky', 'Pine', 'Longan'],
+    'Dried over pinewood fires. Smoky like a campfire.',
+    'Dried over smouldering pinewood, which gives it its campfire smoke. It is often called the first black tea.',
+    { away: 25 }, 240000),
+  tea('keemun', 'Keemun', '祁', 'black', 'Black tea', 'Qimen, Anhui', J('tall', '#6E2230', '#4A1620', '#6E2230'), ['Fruity', 'Floral', 'Hint of smoke'],
+    'Fruity and floral, a classic of breakfast blends.',
+    'Qimen county began making black tea in 1875. Its winey, orchid-like aroma was long the heart of English Breakfast blends.',
+    { daily: 40 }, 300000),
+  tea('jinjunmei', 'Jin Jun Mei', '金', 'black', 'Black tea', 'Wuyi, Fujian', J('tin', '#C8502E', '#8A3A1E', '#7A2E16'), ['Honey', 'Fruity', 'Smooth'],
+    'Golden Eyebrow, made only from tiny buds.',
+    'Golden Eyebrow was first made in 2005 in the Wuyi Mountains, from tiny buds alone. It takes tens of thousands of buds for one pound.',
+    { tap: 6 }, 380000),
+  tea('beauty', 'Oriental Beauty', '美', 'oolong', 'Oolong', 'Hsinchu, Taiwan', J('round', '#B07A42', '#84562C'), ['Honey', 'Muscat', 'Ripe fruit'],
+    'Bitten by tiny leafhoppers, which make it taste of honey.',
+    'In summer tiny leafhoppers nibble the leaves. The plant answers with new aromas, and the tea tastes of honey and muscat grapes.',
+    { away: 35 }, 500000),
+  tea('shou', 'Shou pu’er', '熟', 'puer', 'Ripe pu’er', 'Menghai, Yunnan', J('cake', '#4A2E22', '#2E1C14', '#B8322A'), ['Earthy', 'Woody', 'Smooth'],
+    'Dark and earthy, smooth like old wood.',
+    'Ripe pu’er is piled and fermented for weeks, a method developed in the 1970s, so it tastes deep and mellow without decades of waiting.',
+    { zps: 1.4 }, 650000),
+  tea('sheng', 'Sheng pu’er', '生', 'puer', 'Raw pu’er', 'Xishuangbanna, Yunnan', J('cake', '#8C8456', '#6E6840', '#3E7A4E'), ['Fresh', 'Apricot', 'Bittersweet'],
+    'Rests a day after unpacking, then shows its best.',
+    'Raw pu’er is pressed into cakes and changes for decades, like wine. Yours rests a day before its first proper brew.',
+    { zps: 2 }, 850000, 24),
+  tea('oldtree', 'Old tree sheng', '古', 'puer', 'Raw pu’er', 'Lincang, Yunnan', J('cake', '#7A7448', '#5A5634', '#2E6A44'), ['Deep', 'Honey', 'Long finish'],
+    'From tea trees hundreds of years old. Rests a day first.',
+    'Picked from tea trees hundreds of years old in Yunnan’s mountain forests. Deep roots give a long, sweet aftertaste. Like all raw pu’er it rests a day first.',
+    { away: 50 }, 1000000, 24),
+];
+
+export const TEA_GROUPS = ['oolong', 'greenWhite', 'black', 'puer'];
+export const TEA_GROUP_NAMES = { oolong: 'Oolong', greenWhite: 'Green and white', black: 'Black (red tea)', puer: 'Pu’er' };
+export const MAX_TEA_SLOTS = 3;
+/// Every tea owned adds this to all zen.
+export const COLLECTION_BONUS = 0.02;
+
+// ---- Wardrobe --------------------------------------------------------------------------------
+// Colours from design/Wardrobe.dc.html; prices and Royal Violet's jade beads from CLAUDE.md.
+// `earnedDays`: never sold, given after that many days with the tea of the day.
+
+const robe = (id, name, tier, c, d, t, price, extra = {}) => ({ id, name, tier, c, d, t, price, ...extra });
+
+export const ROBES = [
+  robe('saffron', 'Saffron', 'common', '#EBA640', '#B8701F', '#7E2A1A', 0),
+  robe('jade', 'Jade', 'common', '#5E9C82', '#3F7563', '#F2D58A', 150),
+  robe('midnight', 'Midnight', 'common', '#4A5A8C', '#2F3B63', '#D9A04A', 400),
+  robe('lantern', 'Lantern', 'common', '#C8452E', '#8E2C1C', '#F2B652', 600),
+  robe('peach', 'Peach', 'common', '#F4A6BE', '#D9728F', '#FFF4F7', 600),
+  robe('cloud', 'Cloud', 'common', '#EEF1F5', '#B9C3D2', '#7B9CC4', 700),
+  robe('emerald', 'Deep Emerald', 'rare', '#1F6B4A', '#0B3524', '#E8C46A', 25000, { p: 'waves', b: true, bc: '#8A4B33', bs: '#5A2E1E', pc: '#E8C46A' }),
+  robe('violet', 'Royal Violet', 'rare', '#7A3FC4', '#43207A', '#F2D58A', 40000, { p: 'clouds', b: true, bc: '#5E9C82', bs: '#3F7563', pc: '#F2D58A' }),
+  robe('celestial', 'Celestial', 'rare', '#F2C94C', '#B8861E', '#C8452E', 80000, { p: 'chars', b: true, bc: '#F7F2E8', bs: '#B9AE9A', pc: '#C8452E', c1: '天', c2: '光' }),
+  robe('dragon', 'Dragon', 'legendary', '#4A3170', '#1E1430', '#C99A2E', 1000000, { p: 'dragon', b: true, bc: '#A3161A', bs: '#4E080A', pc: '#F4EFE6', c1: '龍', c2: '禪' }),
+  robe('phoenix', 'Phoenix', 'legendary', '#A3161A', '#4E080A', '#F2C94C', 1200000, { p: 'phoenix', b: true, bc: '#E2B347', bs: '#9A7420', pc: '#4FA37A', c1: '鳳', c2: '福' }),
+  robe('ink', 'Ink', 'legendary', '#2B2826', '#0C0B0A', '#D8402F', 1300000, { p: 'inkl', b: true, bc: '#2E2E30', bc2: '#6E7378', bc3: '#A3A6A8', bs: '#1A1A1C', pc: '#C9CDD0', glint: true, c1: '墨' }),
+  robe('zenith', 'Zenith', 'legendary', '#F4F6FA', '#B9C2D3', '#9B6BFF', 0, { p: 'neon', b: true, bc: '#EAF7FF', bc2: '#9B6BFF', bc3: '#4FE3F0', bs: '#6A4FD0', pc: '#4FE3F0', glint: true, c1: '禪', earnedDays: 90, rarest: true }),
+];
+
+export const ACCESSORY_SLOTS = ['head', 'face', 'hand'];
+
+export const ACCESSORIES = [
+  { id: 'nightcap', slot: 'head', name: 'Night cap', price: 250 },
+  { id: 'bow', slot: 'head', name: 'Bow', price: 250 },
+  { id: 'straw', slot: 'head', name: 'Straw hat', price: 300 },
+  { id: 'blossom', slot: 'head', name: 'Blossom', price: 350 },
+  { id: 'catears', slot: 'head', name: 'Cat ears', price: 400 },
+  { id: 'crown', slot: 'head', name: 'Plum crown', price: 450 },
+  { id: 'steamer', slot: 'head', name: 'Steamer lid', price: 500 },
+  { id: 'pins', slot: 'head', name: 'Jade pins', price: 800 },
+  { id: 'mask', slot: 'face', name: 'Sleep mask', price: 200 },
+  { id: 'glasses', slot: 'face', name: 'Round glasses', price: 300 },
+  { id: 'master', slot: 'face', name: 'Old master', price: 0, earnedDays: 30 },
+  { id: 'cup', slot: 'hand', name: 'Teacup', price: 150 },
+  { id: 'fan', slot: 'hand', name: 'Fan', price: 350 },
+  { id: 'scroll', slot: 'hand', name: 'Scroll', price: 400 },
+  { id: 'flute', slot: 'hand', name: 'Bamboo flute', price: 600 },
+];
+
+// ---- Levels ----------------------------------------------------------------------------------
+
+export const LEVELS = [
+  { name: 'Raw Dough', qi: 0 },
+  { name: 'Rising Dough', qi: 20 },
+  { name: 'Steamed Bun', qi: 60 },
+  { name: 'Golden Bun', qi: 150 },
+  { name: 'Cloud Bun', qi: 300 },
+  { name: 'Celestial Bun', qi: 600 },
+];
+
+// ---- Lookups ---------------------------------------------------------------------------------
+
+const index = (list) => Object.fromEntries(list.map((x) => [x.id, x]));
+export const BY_ID = {
+  teaware: index(TEAWARE), cup: index(CUPS), tea: index(TEAS), robe: index(ROBES), accessory: index(ACCESSORIES),
+};

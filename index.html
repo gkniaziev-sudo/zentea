@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#2B2420">
+<title>Zen Tea</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/art.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app" class="is-day">
+  <div id="stage"></div>
+
+  <header class="hud" id="hud">
+    <button class="level-card" id="levelCard">
+      <span class="level-name" id="levelName"></span>
+      <span class="qi-bar"><span class="qi-fill" id="qiFill"></span></span>
+      <span class="qi-text" id="qiText"></span>
+    </button>
+    <div class="zen-card">
+      <div class="zen-balance"><span class="coin-dot" aria-hidden="true"></span><span id="zen">0</span></div>
+      <div class="zen-rate" id="zenRate"></div>
+    </div>
+  </header>
+  <div class="hud-row" id="hudRow">
+    <button class="round" id="settingsBtn" data-label="Settings">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v2.6M12 18.9v2.6M4.6 4.6l1.9 1.9M17.5 17.5l1.9 1.9M2.5 12h2.6M18.9 12h2.6M4.6 19.4l1.9-1.9M17.5 6.5l1.9-1.9"/></svg>
+    </button>
+  </div>
+
+  <footer class="dock" id="dock">
+    <button class="dock-btn" id="shopBtn">
+      <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M7 12 h16 q-1 11 -8 11 t-8 -11z" fill="#F3E6CF"/><path d="M23 14 q5 0 4 4 q-1 3 -5 2" fill="none" stroke="#F3E6CF" stroke-width="2"/><path d="M11 9 q-2 -3 0 -6 M16 9 q-2 -3 0 -6" fill="none" stroke="#F3E6CF" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/><rect x="5" y="25" width="20" height="2.4" rx="1.2" fill="#F3E6CF"/></svg>
+      <span data-t="Shop"></span>
+    </button>
+    <button class="dock-main" id="brewBtn"><span class="seal-sm" aria-hidden="true">茶</span><span id="brewLabel"></span></button>
+    <button class="dock-btn" id="styleBtn">
+      <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M16 5 q2 0 2 2 q0 2 -2 3 L5 18 q-2 2 0 3 h22 q2 -1 0 -3 L16 10" fill="none" stroke="#F3E6CF" stroke-width="2" stroke-linejoin="round"/><path d="M7 21 v5 h18 v-5" fill="#F3E6CF" opacity="0.35"/></svg>
+      <span data-t="Style"></span>
+    </button>
+  </footer>
+
+  <div class="layer-ui" id="floats" aria-hidden="true"></div>
+
+  <!-- While you were away -->
+  <section class="notice" id="awayCard" hidden role="status">
+    <div class="notice-text" id="awayText"></div>
+  </section>
+
+  <!-- The tea of the day: a close-up over the dimmed terrace -->
+  <section class="brew" id="brew" hidden role="dialog">
+    <div class="brew-dim"></div>
+    <div class="brew-stage" id="brewStage"></div>
+    <div class="brew-text">
+      <div class="brew-title" id="brewTitle"></div>
+      <div class="brew-line" id="brewLine"></div>
+      <div class="brew-dots" id="brewDots" aria-hidden="true"></div>
+    </div>
+    <button class="brew-tap" id="brewTap"></button>
+  </section>
+
+  <!-- The reward after the tea of the day -->
+  <section class="reward" id="reward" hidden role="dialog">
+    <div class="reward-head">
+      <div><div class="reward-title" id="rewardTitle"></div><div class="reward-sub" id="rewardSub"></div></div>
+      <div class="reward-gains" id="rewardGains"></div>
+    </div>
+    <div class="reward-line" id="rewardLine"></div>
+    <button class="primary" id="rewardBtn"></button>
+  </section>
+
+  <!-- First launch -->
+  <section class="welcome" id="welcome" hidden role="dialog">
+    <div class="welcome-card">
+      <div class="seal-big" aria-hidden="true">禅</div>
+      <h1>Zen Tea</h1>
+      <p class="tagline" data-t="A tea terrace in your pocket. With Bun."></p>
+      <ul>
+        <li data-t="Tap Bun for zen. A few minutes a day is plenty."></li>
+        <li data-t="Once a day, brew the tea of the day: Bun rises and the altar grows."></li>
+        <li data-t="Zen buys teas, teapots, cups and robes. The table keeps brewing while you’re away."></li>
+      </ul>
+      <button class="primary" id="welcomeBtn" data-t="Meet Bun"></button>
+    </div>
+  </section>
+
+  <div class="sheet-backdrop" id="backdrop" hidden></div>
+  <section class="sheet" id="sheet" hidden role="dialog"></section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

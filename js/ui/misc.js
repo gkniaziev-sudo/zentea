@@ -1,0 +1,132 @@
+// The altar view, the journal (from the level card) and settings.
+import * as G from '../core/game.js';
+import { LEVELS } from '../core/catalog.js';
+import * as A from '../art/art.js';
+import { t, lang, zen, plural, isRu } from '../i18n.js';
+import * as S from '../sound.js';
+import * as P from '../platform.js';
+import { LOCK } from './shop.js';
+
+const days = (n) => plural(n, ['day', 'days'], ['день', 'дня', 'дней']);
+const MILESTONES = [7, 14, 19, 23, 30, 36, 38, 48, 62, 76, 89, 90];
+
+export function altarLine(day) {
+  if (day <= 0) return t('Brew the tea of the day once, and your altar starts to grow.');
+  const more = (until, what) => t('Day {d}. {m} more {days} until {what}.', { d: day, m: until - day, days: days(until - day), what: t(what) });
+  if (day < 7) return more(7, 'the golden statue');
+  if (day < 30) return more(30, 'the carved altar');
+  if (day < 90) return more(90, 'the grand shrine');
+  return t('Day {d}. The grand shrine is complete.', { d: day });
+}
+export function altarCaption(day) {
+  if (day <= 0) return t('A simple wooden table and one candle.');
+  if (day < 7) return t('A simple wooden table, already set: a candle, a small incense burner, a cup of tea.');
+  if (day < 30) return t('The cat delivered a golden Bun statue and the table became red lacquer with gold trim.');
+  if (day < 90) return t('Carved gold apron, a second shelf and the scroll 静 on the wall.');
+  return t('Gold canopy on red posts, a halo behind the statue, light on every shelf.');
+}
+
+export function altarSheet(el, ctx) {
+  const today = ctx.state.days.length;
+  let shown = today;
+  if (!ctx.state.flags.altarOpened) { ctx.state.flags.altarOpened = true; ctx.save(); ctx.app.classList.add('altar-opened'); }
+  const panelDays = [...new Set([...Array.from({ length: today + 1 }, (_, i) => i), today + 1, today + 2, today + 3, ...MILESTONES])].filter((d) => d >= 0 && d <= 90).sort((a, b) => a - b);
+  const named = { 7: 'Statue', 30: 'Carved', 90: 'Shrine' };
+
+  function draw() {
+    const ahead = shown > today;
+    el.innerHTML = `
+      <div class="a-head"><div><div class="a-title">${t('Your altar')}</div><div class="a-line">${shown === today ? altarLine(today) : ahead ? t('Day {d}, still to come', { d: shown }) : t('How it looked on day {d}.', { d: shown })}</div></div>
+        <button class="sh-close" data-close aria-label="${t('Close')}">×</button></div>
+      <div class="a-view${ahead ? ' ahead' : ''}">${A.altarSVG(shown, { night: false })}${ahead ? `<span class="a-badge">${LOCK} ${t('Locked')}</span>` : ''}</div>
+      <p class="a-caption">${ahead ? t('{m} more {days} of tea with Bun to get here.', { m: shown - today, days: days(shown - today) }) + ' ' : ''}${altarCaption(shown)}</p>
+      <div class="group">${t('Every day of tea adds something')}</div>
+      <div class="a-days" id="aDays">${panelDays.map((d) => `<button class="a-day${d === shown ? ' on' : ''}${d > today ? ' ahead' : ''}${d === today ? ' today' : ''}" data-day="${d}">
+        <span class="a-mini">${A.altarSVG(d, { mini: true })}</span><span>${d === today ? t('Today') : t('Day {n}', { n: d })}</span>${named[d] ? `<b>${t(named[d])}</b>` : ''}</button>`).join('')}</div>`;
+    const row = el.querySelector('#aDays');
+    const on = row.querySelector('.on');
+    if (on) row.scrollLeft = on.offsetLeft - row.clientWidth / 2 + on.clientWidth / 2;
+  }
+  el.onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.close != null) { ctx.close(); return; }
+    if (b.dataset.day) { shown = Number(b.dataset.day); P.haptic('light'); draw(); }
+  };
+  draw();
+  return () => { el.onclick = null; };
+}
+
+// ------------------------------------------------------------------ journal
+
+function streaks(dayKeys) {
+  const set = new Set(dayKeys);
+  const key = (d) => G.dayKey(d.getTime());
+  let current = 0;
+  const d = new Date();
+  if (!set.has(key(d))) d.setDate(d.getDate() - 1);
+  while (set.has(key(d))) { current++; d.setDate(d.getDate() - 1); }
+  let longest = 0, run = 0, prev = null;
+  for (const k of [...set].sort()) {
+    const day = new Date(k + 'T12:00:00');
+    run = prev && (day - prev) / 86400e3 < 1.5 ? run + 1 : 1;
+    longest = Math.max(longest, run);
+    prev = day;
+  }
+  return { current, longest };
+}
+
+export function journalSheet(el, ctx) {
+  const s = ctx.state;
+  const lv = G.level(s.qi);
+  const { current, longest } = streaks(s.days);
+  const tile = (n, label) => `<div class="j-tile"><b>${n}</b><span>${label}</span></div>`;
+  el.innerHTML = `
+    <div class="a-head"><div><div class="a-title">${t(LEVELS[lv].name)}</div><div class="a-line">${lv + 1 < LEVELS.length ? t('{a} of {b} qi to the next level. Qi comes only from the tea of the day.', { a: s.qi, b: LEVELS[lv + 1].qi }) : t('The highest level. Bun floats among the clouds.')}</div></div>
+      <button class="sh-close" data-close aria-label="${t('Close')}">×</button></div>
+    <div class="j-grid">
+      ${tile(s.days.length, plural(s.days.length, ['day of tea', 'days of tea'], ['день чая', 'дня чая', 'дней чая']))}
+      ${tile(current, plural(current, ['day in a row', 'days in a row'], ['день подряд', 'дня подряд', 'дней подряд']))}
+      ${tile(longest, t('longest streak'))}
+      ${tile(zen(s.taps), t('taps on Bun'))}
+      ${tile(zen(s.earned), t('zen earned'))}
+      ${tile(s.teas.length, t('teas collected'))}
+    </div>
+    <p class="a-caption">${t('Missed a day? Nothing is lost. Bun and his altar simply wait for you.')}</p>`;
+  el.onclick = (e) => { if (e.target.closest('[data-close]')) ctx.close(); };
+  return () => { el.onclick = null; };
+}
+
+// ------------------------------------------------------------------ settings
+
+export function settingsSheet(el, ctx) {
+  const muted = localStorage.getItem('zentea.muted') === '1';
+  el.innerHTML = `
+    <div class="a-head"><div class="a-title">${t('Settings')}</div><button class="sh-close" data-close aria-label="${t('Close')}">×</button></div>
+    <div class="set-row"><span>${t('Language')}</span><div class="seg">
+      <button data-lang="ru" aria-pressed="${lang === 'ru'}">Русский</button><button data-lang="en" aria-pressed="${lang === 'en'}">English</button></div></div>
+    <div class="set-row"><span>${t('Sounds')}</span><div class="seg">
+      <button data-sound="on" aria-pressed="${!muted}">${t('On')}</button><button data-sound="off" aria-pressed="${muted}">${t('Off')}</button></div></div>
+    <p class="a-caption">${t('You can buy tea. You can’t buy enlightenment.')}</p>
+    <button class="secondary danger" data-reset>${t('Reset all progress…')}</button>
+    <p class="set-small">Zen Tea · ${isRu ? 'шрифты' : 'fonts'}: Fredoka, Ma Shan Zheng (OFL)</p>`;
+  el.onclick = async (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.close != null) { ctx.close(); return; }
+    if (b.dataset.lang) { localStorage.setItem('zentea.lang', b.dataset.lang); ctx.save(); location.reload(); return; }
+    if (b.dataset.sound) {
+      const off = b.dataset.sound === 'off';
+      localStorage.setItem('zentea.muted', off ? '1' : '0');
+      S.setMuted(off);
+      el.querySelectorAll('[data-sound]').forEach((x) => x.setAttribute('aria-pressed', String((x.dataset.sound === 'off') === off)));
+      return;
+    }
+    if (b.dataset.reset != null) {
+      if (await P.ask(t('Start over? Bun, the altar and everything bought go back to the first day.'))) {
+        ctx.reset();
+      }
+    }
+  };
+  return () => { el.onclick = null; };
+}
