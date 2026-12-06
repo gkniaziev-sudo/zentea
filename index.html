@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="b/261206-205441/css/art.css">
-<link rel="stylesheet" href="b/261206-205441/css/app.css">
+<link rel="stylesheet" href="b/261206-212351/css/art.css">
+<link rel="stylesheet" href="b/261206-212351/css/app.css">
 </head>
 <body>
 <div id="app" class="is-day">
@@ -28,6 +28,11 @@
     </div>
   </header>
   <div class="hud-row" id="hudRow">
+    <button class="place-pill" id="placeBtn" data-label="Places">
+      <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M2 5.5 L8.5 3 L15.5 5.5 L22 3 V18.5 L15.5 21 L8.5 18.5 L2 21Z" fill="currentColor"/><path d="M8.5 3 V18.5 M15.5 5.5 V21" stroke="#2B2420" stroke-width="1.4" opacity="0.45"/></svg>
+      <span id="placeName"></span>
+      <svg viewBox="0 0 10 6" width="9" height="6" aria-hidden="true" opacity="0.7"><path d="M1 1 L5 5 L9 1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
     <button class="round" id="settingsBtn" data-label="Settings">
       <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v2.6M12 18.9v2.6M4.6 4.6l1.9 1.9M17.5 17.5l1.9 1.9M2.5 12h2.6M18.9 12h2.6M4.6 19.4l1.9-1.9M17.5 6.5l1.9-1.9"/></svg>
     </button>
@@ -94,6 +99,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
-<script type="module" src="b/261206-205441/js/app.js"></script>
+<script type="module" src="b/261206-212351/js/app.js"></script>
 </body>
 </html>
