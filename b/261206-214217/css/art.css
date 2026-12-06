@@ -1,0 +1,12 @@
+/* Motion for the art (flames, lanterns), shared by the game and art.html. */
+.flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flicker 1.9s ease-in-out infinite; }
+.flame.g1 { animation-duration: 2.3s; } .flame.g2 { animation-duration: 1.6s; } .flame.g3 { animation-duration: 2.7s; }
+@keyframes flicker { 0%, 100% { transform: scale(1, 1) skewX(0deg); } 30% { transform: scale(0.96, 1.12) skewX(3deg); } 55% { transform: scale(1.02, 0.9) skewX(-2deg); } 80% { transform: scale(0.98, 1.06) skewX(1deg); } }
+.flame-glow { animation: glowbreath 4.2s ease-in-out infinite; }
+@keyframes glowbreath { 0%, 100% { opacity: 0.8; } 50% { opacity: 1; } }
+.lantern { animation: lanternsway 6.5s ease-in-out infinite; }
+@keyframes lanternsway { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+.lantern-light { animation: glowbreath 2.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .flame, .lantern { animation: none; }
+}
