@@ -232,6 +232,128 @@ export const ACCESSORIES = [
   { id: 'flute', slot: 'hand', name: 'Bamboo flute', price: 600 },
 ];
 
+// ---- Decor -----------------------------------------------------------------------------------
+// Plants and pots from the iOS catalogue (Game/Decor.swift), art in js/art/decor.js. Only looks, no
+// stats: a zen sink, bought at once with no parcel. Any plant stands in any pot. `board`: the pot a
+// plant's card shows it in, as on the decor board. Starters cost nothing and are always owned.
+
+const plant = (id, name, tier, price, board, fact) => ({ id, name, kind: 'plant', tier, price, board, fact });
+export const PLANTS = [
+  plant('pine', 'Pine bonsai', 'common', 0, 'cobalt', 'Pines are the classic bonsai: evergreen, patient and a little stubborn.'),
+  plant('maple', 'Red maple', 'common', 300, 'stone', 'Its leaves turn red every autumn, even in a pot this small.'),
+  plant('money', 'Money tree', 'common', 400, 'celadon', 'Its braided trunk is said to keep good fortune from slipping away.'),
+  plant('jade', 'Jade plant', 'common', 500, 'yixing', 'Thick round leaves like little coins. It forgives a missed watering.'),
+  plant('ficus', 'Ficus ginseng', 'common', 600, 'terracotta', 'Its fat roots sit above the soil, like a small old man resting.'),
+  plant('bamboo', 'Lucky bamboo', 'rare', 12000, 'porcelain', 'Not a true bamboo at all, but it grows happily for years in a pot.'),
+  plant('orchid', 'Moth orchid', 'rare', 25000, 'celadon', 'A moth orchid can stay in flower for months.'),
+  plant('plum', 'Plum blossom', 'rare', 40000, 'stone', 'Plum blossom opens in late winter, the first flower of the year.'),
+  plant('lotus', 'Lotus bowl', 'legendary', 1500000, 'copper', 'The lotus rises from the mud and opens clean. Monks have loved it for that.'),
+];
+
+const decorPot = (id, name, tier, price, fact) => ({ id, name, kind: 'pot', tier, price, fact });
+export const POTS = [
+  decorPot('cobalt', 'Cobalt glaze', 'common', 0, 'Cobalt blue glaze with waves running round the side.'),
+  decorPot('stone', 'Mountain stone', 'common', 250, 'Rough mountain stone, cool and heavy.'),
+  decorPot('yixing', 'Yixing clay', 'common', 450, 'The same clay as the best teapots, left unglazed.'),
+  decorPot('celadon', 'Celadon', 'rare', 10000, 'A soft green glaze from the old kilns, made to look like jade.'),
+  decorPot('copper', 'Old copper', 'rare', 18000, 'Old copper, gone green and brown with years of rain.'),
+  decorPot('porcelain', 'Blue and white', 'rare', 30000, 'Cobalt flowers painted by hand on white porcelain.'),
+  decorPot('dragon', 'Gold dragon', 'legendary', 1800000, 'A golden dragon coiled round a dark glaze.'),
+];
+
+// Cushions, rugs, tea tables, chaban trays and tea shelves (iOS Game/Decor.swift; Zen Bun Plus's moon
+// pieces left out). Tables and trays are only looks: the chaban in Teaware keeps its stats and slot,
+// and tray and shelf looks are bought only once the chaban or the shelf is (they can be tried before).
+// The Cloud seat can't be bought: it's Bun's from Cloud Bun (`earnedLevel`, 0-based).
+const deco = (kind) => (id, name, tier, price, fact, extra = {}) => ({ id, name, kind, tier, price, fact, ...extra });
+const cushion = deco('cushion'), rug = deco('rug'), tbl = deco('table'), tray = deco('tray'), shelf = deco('shelf');
+export const CUSHIONS = [
+  cushion('red', 'Red zafu', 'common', 0),
+  cushion('straw', 'Straw mat', 'common', 350),
+  cushion('indigo', 'Indigo clouds', 'rare', 8000),
+  cushion('saffron', 'Saffron silk', 'rare', 14000),
+  cushion('ink', 'Ink and cinnabar', 'rare', 22000),
+  cushion('lotus', 'Lotus seat', 'rare', 35000),
+  cushion('imperial', 'Imperial cushion', 'legendary', 2200000),
+  cushion('cloud', 'Cloud seat', 'legendary', 0, undefined, { earnedLevel: 4 }),
+];
+export const RUGS = [
+  rug('none', 'No rug', 'common', 0),
+  rug('redGold', 'Red and gold rug', 'rare', 18000),
+  rug('ivory', 'Ivory silk', 'rare', 40000),
+  rug('ink', 'Ink and gold', 'rare', 60000),
+  rug('twilight', 'Twilight silk', 'rare', 90000),
+  rug('imperialJade', 'Imperial jade', 'legendary', 1900000),
+  rug('goldenCloud', 'Golden clouds', 'legendary', 2400000),
+];
+export const TABLES = [
+  tbl('lowWood', 'Low tea table', 'common', 0, 'Old wood, low enough to sit at on the floor.'),
+  tbl('bamboo', 'Bamboo table', 'common', 450, 'Light, springy and quick to dry after a spill.'),
+  tbl('rosewood', 'Carved rosewood', 'rare', 15000, "Curved legs and a cloud-cut apron, in the old furniture makers' manner."),
+  tbl('lacquer', 'Red lacquer', 'rare', 28000, 'Coat after coat of lacquer, each one left to cure before the next.'),
+  tbl('stone', 'Stone slab', 'rare', 45000, 'A rough slab on two blocks. Heavy, cool and in no hurry.'),
+  tbl('root', 'Old root table', 'legendary', 2000000, 'Cut from a single old root, its one crack mended with gold.'),
+];
+export const TRAYS = [
+  tray('slatted', 'Slatted wood', 'common', 0, 'Spilled tea runs between the slats, and nobody minds.'),
+  tray('bamboo', 'Bamboo tray', 'common', 600, 'Pale bamboo that slowly turns golden with years of tea.'),
+  tray('stone', 'Black stone', 'rare', 16000, 'Dark stone with carved waves. The tea shows up beautifully on it.'),
+  tray('celadon', 'Celadon tray', 'rare', 32000, 'A jade-green glaze with a fine crackle.'),
+  tray('goldLacquer', 'Gold lacquer', 'legendary', 1600000, 'Black lacquer with clouds in gold. Almost too good to spill on.'),
+];
+export const SHELVES = [
+  shelf('bamboo', 'Bamboo shelf', 'common', 0, 'Poles lashed with twine and boards of split bamboo.'),
+  shelf('teak', 'Teak étagère', 'common', 650, 'Warm teak under a softly arched top rail.'),
+  shelf('rosewood', 'Rosewood curio shelf', 'rare', 18000, 'Niches of different sizes, so every treasure gets its own.'),
+  shelf('redLacquer', 'Red lacquer cabinet', 'rare', 36000, 'Lacquer and fine gold lines, with a little drawer for the tea scoop.'),
+  shelf('blackGold', 'Black and gold', 'legendary', 1700000, 'Black lacquer under a tiny upturned roof, gold clouds along its base.'),
+];
+
+export const DECOR_KINDS = ['plant', 'pot', 'cushion', 'rug', 'table', 'tray', 'shelf'];
+export const DECOR_NAMES = { plant: 'Plants', pot: 'Pots', cushion: 'Cushions', rug: 'Rugs', table: 'Tea tables', tray: 'Chaban trays', shelf: 'Tea shelves' };
+export const DECOR_NOTES = {
+  plant: 'Any plant goes in any pot', pot: 'Any pot holds any plant', cushion: 'Bun sits on it', rug: 'Under Bun, wherever he goes',
+  table: 'Everything stays in its place', tray: 'New looks for your chaban', shelf: 'New looks for your tea shelf',
+};
+
+// The tea house's own room (iOS DecorItem thWall … thPlants): sold only there, from the little house
+// button in its HUD row, with goals of their own. Ids are the art's keys (tools/gen_places.py).
+const th = (kind) => (id, name, tier, price) => ({ id, name, kind, tier, price });
+const thWall = th('thWall'), thFloor = th('thFloor'), thShelves = th('thShelves'), thFrame = th('thFrame');
+const thTopper = th('thTopper'), thWindow = th('thWindow'), thLamps = th('thLamps'), thPlants = th('thPlants');
+export const TEA_HOUSE = {
+  thWall: [thWall('plaster', 'Plaster', 'common', 0), thWall('earth', 'Clay', 'common', 300), thWall('boards', 'Wooden boards', 'common', 400),
+    thWall('bamboo', 'Bamboo', 'common', 500), thWall('shoji', 'Paper screens', 'rare', 12000), thWall('panels', 'Walnut panels', 'rare', 20000),
+    thWall('ebony', 'Black wood', 'rare', 30000), thWall('goldLeaf', 'Gold leaf', 'legendary', 2200000)],
+  thFloor: [thFloor('wood', 'Warm wood', 'common', 0), thFloor('ash', 'Pale ash', 'common', 350), thFloor('bamboo', 'Bamboo boards', 'common', 450),
+    thFloor('darkWood', 'Dark wood', 'rare', 15000), thFloor('redLacquer', 'Red lacquer', 'rare', 45000), thFloor('blackLacquer', 'Black lacquer', 'legendary', 1800000)],
+  thShelves: [thShelves('walnut', 'Walnut', 'common', 0), thShelves('bamboo', 'Bamboo', 'common', 600), thShelves('lacquer', 'Red lacquer', 'rare', 35000),
+    thShelves('blackGold', 'Black and gold', 'legendary', 2000000)],
+  thFrame: [thFrame('plain', 'Plain', 'common', 0), thFrame('bamboo', 'Bamboo poles', 'common', 350), thFrame('carved', 'Carved wood', 'rare', 14000),
+    thFrame('lacquer', 'Red lacquer', 'rare', 28000), thFrame('gilded', 'Gilded', 'legendary', 1500000)],
+  thTopper: [thTopper('none', 'Nothing', 'common', 0), thTopper('blind', 'Bamboo blind', 'common', 300), thTopper('noren', 'Noren curtain', 'common', 450),
+    thTopper('eave', 'Tiled roof', 'rare', 16000), thTopper('redEave', 'Red roof with bells', 'rare', 38000), thTopper('goldEave', 'Golden roof', 'legendary', 1700000)],
+  thWindow: [thWindow('rain', 'Rain', 'common', 0), thWindow('snow', 'Snow', 'rare', 20000), thWindow('sakura', 'Cherry blossom', 'rare', 30000)],
+  thLamps: [thLamps('paper', 'Paper', 'common', 0), thLamps('bamboo', 'Bamboo shades', 'common', 350), thLamps('silk', 'Silk', 'common', 400),
+    thLamps('copper', 'Copper', 'rare', 14000), thLamps('palace', 'Palace', 'rare', 50000), thLamps('lotus', 'Glass lotus', 'legendary', 1600000)],
+  thPlants: [thPlants('none', 'No plants', 'common', 0), thPlants('ivy', 'Ivy', 'common', 500), thPlants('wisteria', 'Wisteria', 'rare', 60000)],
+};
+export const TH_KINDS = Object.keys(TEA_HOUSE);
+Object.assign(DECOR_NAMES, {
+  thWall: 'Walls', thFloor: 'Floors', thShelves: 'Shelves', thFrame: 'Window frames', thTopper: 'Above the window',
+  thWindow: 'Outside', thLamps: 'Lamps', thPlants: 'Hanging plants',
+});
+Object.assign(DECOR_NOTES, {
+  thWall: 'Around the window', thFloor: 'Under everything', thShelves: 'The cabinet and the window take their wood',
+  thFrame: 'Round the glass, never across it', thTopper: 'A blind, a curtain or a little roof', thWindow: 'The season in the garden',
+  thLamps: 'Each casts its own light', thPlants: 'Hanging from the beam',
+});
+
+export const DECOR = { plant: PLANTS, pot: POTS, cushion: CUSHIONS, rug: RUGS, table: TABLES, tray: TRAYS, shelf: SHELVES, ...TEA_HOUSE };
+export const ALL_DECOR_KINDS = [...DECOR_KINDS, ...TH_KINDS];
+/** What stands on the deck (and in the tea house) to start with: the first of each kind. */
+export const DECOR_START = Object.fromEntries(ALL_DECOR_KINDS.map((k) => [k, DECOR[k][0].id]));
+
 // ---- Levels ----------------------------------------------------------------------------------
 
 export const LEVELS = [
@@ -248,4 +370,6 @@ export const LEVELS = [
 const index = (list) => Object.fromEntries(list.map((x) => [x.id, x]));
 export const BY_ID = {
   teaware: index(TEAWARE), cup: index(CUPS), tea: index(TEAS), robe: index(ROBES), accessory: index(ACCESSORIES),
+  plant: index(PLANTS), pot: index(POTS), cushion: index(CUSHIONS), rug: index(RUGS), table: index(TABLES), tray: index(TRAYS), shelf: index(SHELVES),
+  ...Object.fromEntries(Object.entries(TEA_HOUSE).map(([k, list]) => [k, index(list)])),
 };

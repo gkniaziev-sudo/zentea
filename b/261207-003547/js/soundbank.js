@@ -246,6 +246,7 @@ const EFFECTS = {
   crane: () => normalise(crane(), 0.2),
   plop: () => normalise(plop(), 0.45),
   slurp: () => normalise(slurp(), 0.22),
+  horn: () => normalise(horn(), 0.16),
 };
 for (let s = 0; s < SCALE.length; s++) EFFECTS[`tap${s}`] = () => normalise(wood(SCALE[s] * 2, 0.16), 0.22);
 for (let s = 0; s < 6; s++) {
@@ -253,7 +254,56 @@ for (let s = 0; s < 6; s++) {
   EFFECTS[`cricket${s}`] = () => normalise(cricket(s), 0.11);
 }
 
+/** The Star Ferry, far off: a low horn with a slow swell. */
+function horn() {
+  const seconds = 2.8, n = Math.floor(seconds * EFFECT_RATE), out = zeros(n), low = lowpass(800, 0.7, EFFECT_RATE);
+  for (let i = 0; i < n; i++) {
+    const t = i / EFFECT_RATE, f = 116 * (1 + 0.004 * Math.sin(2 * Math.PI * 5 * t));
+    let v = 0;
+    for (const [h, a] of [[1, 1], [2, 0.7], [3, 0.45], [4, 0.25], [5, 0.12]]) v += a * Math.sin(2 * Math.PI * h * f * t);
+    out[i] = v * Math.min(1, t / 0.35) * Math.min(1, (seconds - t) / 0.9);
+  }
+  const echo = Math.floor(0.31 * EFFECT_RATE);
+  for (let i = n - 1; i >= echo; i--) out[i] += 0.35 * out[i - echo];
+  for (let i = 0; i < n; i++) out[i] = low.process(out[i]);
+  return out;
+}
+
 // ---------------------------------------------------------------- loops
+
+/** A city far below: a low steady hum with slow traffic swells. Quieter and lower at night. */
+function city(seconds, night) {
+  const n = Math.floor((seconds + 2) * LOOP_RATE), out = zeros(n), noise = Noise(night ? 52 : 51);
+  let brown = 0;
+  const low = lowpass(night ? 160 : 200, 0.6, LOOP_RATE), traffic = bandpass(500, 1.0, LOOP_RATE);
+  for (let i = 0; i < n; i++) {
+    const t = i / LOOP_RATE, white = noise.next();
+    brown = 0.99 * brown + 0.1 * white;
+    const swell = 0.5 + 0.5 * Math.sin(2 * Math.PI * t / 6.1) * Math.sin(2 * Math.PI * t / 3.7);
+    out[i] = low.process(brown) * 1.2 + traffic.process(white) * (night ? 0.03 : 0.06) * swell;
+  }
+  return out;
+}
+
+/** Soft steady rain, a hiss with now and then a nearer drop. No thunder. */
+function rain(seconds) {
+  const n = Math.floor((seconds + 2) * LOOP_RATE), out = zeros(n), noise = Noise(81);
+  const band = bandpass(2200, 0.5, LOOP_RATE), low = lowpass(5200, 0.6, LOOP_RATE);
+  for (let i = 0; i < n; i++) {
+    const t = i / LOOP_RATE;
+    const swell = 0.85 + 0.1 * Math.sin(2 * Math.PI * t / 11) + 0.05 * Math.sin(2 * Math.PI * t / 4.3);
+    out[i] = low.process(band.process(noise.next())) * swell;
+  }
+  // Nearer drops: tiny ticks on leaves and stone.
+  const drops = Noise(82), tick = bandpass(3400, 3, LOOP_RATE);
+  for (let t = 0.05; t < seconds + 1.9; t += 0.04 + 0.22 * drops.unit()) {
+    const start = Math.floor(t * LOOP_RATE), gain = 0.25 + 0.35 * drops.unit();
+    for (let k = 0; k < Math.floor(0.02 * LOOP_RATE) && start + k < n; k++) {
+      out[start + k] += tick.process(drops.next()) * gain * Math.exp(-k / (0.004 * LOOP_RATE));
+    }
+  }
+  return out;
+}
 
 function wind(seconds) {
   const n = Math.floor((seconds + 2) * LOOP_RATE), out = zeros(n), noise = Noise(41);
@@ -299,6 +349,9 @@ const LOOPS = {
   wind: () => normalise(seamless(wind(24)), 0.3),
   nightAir: () => normalise(seamless(nightAir(20)), 0.22),
   drone: () => normalise(seamless(drone(24)), 0.5),
+  city: () => normalise(seamless(city(18, false)), 0.3),
+  cityNight: () => normalise(seamless(city(18, true)), 0.3),
+  rain: () => normalise(seamless(rain(20)), 0.28),
 };
 
 /** A plucked string, like a guzheng heard from the next room (Karplus–Strong). */

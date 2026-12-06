@@ -16,12 +16,18 @@ import { openSheet, closeSheet, sheetOpen, registerSheet } from './sheets.js';
 import { shopSheet } from './ui/shop.js';
 import { wardrobeSheet } from './ui/wardrobe.js';
 import { altarSheet, journalSheet, settingsSheet } from './ui/misc.js';
+import { placesSheet } from './ui/places.js';
+import * as DE from './ui/decor.js';
+import * as PL from './places.js';
 
 registerSheet('shop', shopSheet);
 registerSheet('wardrobe', wardrobeSheet);
 registerSheet('altar', altarSheet);
 registerSheet('journal', journalSheet);
 registerSheet('settings', settingsSheet);
+registerSheet('places', placesSheet);
+registerSheet('plant', DE.plantSheet);
+registerSheet('teaHouse', DE.teaHouseSheet);
 
 const params = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
@@ -98,6 +104,9 @@ function renderHUD() {
   const brewed = G.brewedToday(state, now());
   $('brewLabel').textContent = brewed ? t('Tea tomorrow') : t('Tea of the day');
   $('brewBtn').classList.toggle('done', brewed);
+  $('placeName').textContent = t(PL.PLACE[state.place].name);
+  // The tea house's own decor is sold only there, from a small house button (iOS).
+  $('houseBtn').hidden = state.place !== 'teaHouse';
   $('brewBtn').classList.toggle('pulse', !brewed && (state.taps > 0 || state.days.length > 0));
 }
 
@@ -106,25 +115,72 @@ export function renderScene() {
   const night = isNight();
   SS.setNight(night);
   AM.setNight(night);
+  syncPlace(night);
   app.classList.toggle('is-night', night);
   app.classList.toggle('is-day', !night);
   SC.drawBun(stage, state.outfit);
   SC.drawAltar(stage, state.days.length, night);
-  $('tableLayer').innerHTML = SC.tableSVG(state, n, { night, empty: ui.emptyCups });
-  $('steamLayer').innerHTML = SC.steamSVG(state, { empty: ui.emptyCups });
+  AM.setAltarDay(state.days.length);
+  const d = DE.deck(state);
+  SC.drawPlant(stage, d.plant, d.pot, night);
+  SC.drawSeat(stage, d.cushion, d.rug, night);
+  PL.setTeaHouseStyle(DE.roomStyle(state));
+  if (d.cushion !== seatOn) { seatOn = d.cushion; placeBun(false); }
+  $('tableLayer').innerHTML = SC.tableSVG(state, n, { night, empty: ui.emptyCups, look: d });
+  $('steamLayer').innerHTML = SC.steamSVG(state, { empty: ui.emptyCups, look: d });
   $('cupHits').innerHTML = SC.cupHits(state);
-  $('lip').setAttribute('fill', night ? '#6E2216' : '#8E2C1C');
   placeBun(false);
 }
 
 export function render() { renderHUD(); renderScene(); }
 
+// ---------------------------------------------------------------- places
+
+let placeShown = null;   // what the stage shows: 'terrace', or a place and the time of day
+/** Puts the place in the stage; any change after the first crossfades from the old scene over 1.2 s. */
+function syncPlace(night) {
+  const id = state.place;
+  const key = id === 'terrace' ? id : `${id}/${night}`;
+  if (key === placeShown) { if (id === 'teaHouse') PL.drawShelves(state); return; }
+  const ghost = placeShown === null ? null : ghostOf($('placeBox'));
+  placeShown = key;
+  PL.mount(stage, id, night, state).then((ok) => {
+    if (!ok) { if (ghost) ghost.remove(); return; }
+    AM.setPlace(id, PL.tick);
+    SS.setPlace(id);
+    if (!ghost) return;
+    requestAnimationFrame(() => requestAnimationFrame(() => ghost.classList.add('gone')));
+    setTimeout(() => ghost.remove(), 1400);
+  });
+}
+/** The old scene, laid over the new one while it fades away (iOS draws the place just left on top). */
+function ghostOf(box) {
+  const g = box.cloneNode(true);
+  g.removeAttribute('id');
+  g.classList.add('place-ghost');
+  for (const el of g.querySelectorAll('#placeBack, #placeFront, #placeLanterns, #skyLife')) el.removeAttribute('id');
+  box.after(g);
+  return g;
+}
+/** Goes to an open place: the crossfade, then a short line from Bun. */
+function goTo(id) {
+  if (id === state.place || !PL.isOpen(state, id)) return;
+  state.place = id;
+  save();
+  renderHUD();
+  hush();
+  syncPlace(isNight());
+  setTimeout(() => say(t(PL.PLACE[id].line), 5000), 1300);
+}
+
+let seatOn = 'red';   // the cushion on the deck, for how high Bun sits
 /** Bun's resting height for his level; a level-up eases him up over 4 s. */
 function placeBun(animate) {
   const rest = SC.restingLift(state.qi);
   const el = $('bunRest');
   el.style.transition = animate ? 'transform 4s cubic-bezier(0.45, 0, 0.3, 1)' : 'none';
-  el.style.transform = `translateY(${-rest}px)`;
+  // Some cushions seat him higher (iOS seatLift); the shadow still measures from the cushion.
+  el.style.transform = `translateY(${-(rest + A.seatLift(seatOn))}px)`;
   app.classList.toggle('floating', rest > 0.5);
   $('lip').style.display = rest > 18 ? 'none' : '';
   updateShadow(rest);
@@ -393,6 +449,7 @@ function everySecond() {
   if (r.away) { showAway(r.gain); renderScene(); }
   refillCups();
   renderHUD();
+  DE.tickBar(state);
 }
 
 function onHide() { G.tick(state, now()); save(); store.flush(); S.pause(true); }
@@ -440,7 +497,8 @@ async function boot() {
   document.addEventListener('pointerdown', () => S.unlock(), { capture: true });
   applyI18n();
   SC.buildStage(stage);
-  AM.start($('skyLife'), $('catLayer'), isNight());
+  AM.setAltarDay(state.days.length);
+  AM.start($('skyLife'), $('catLayer'), $('guardLayer'), isNight());
   scaleStage();
   addEventListener('resize', scaleStage);
   for (const ev of ['viewportChanged', 'fullscreenChanged', 'safeAreaChanged', 'contentSafeAreaChanged']) window.Telegram?.WebApp?.onEvent?.(ev, scaleStage);
@@ -472,8 +530,11 @@ async function boot() {
   $('shopBtn').addEventListener('click', () => openSheet('shop', ctx));
   $('styleBtn').addEventListener('click', () => openSheet('wardrobe', ctx));
   $('altarHit').addEventListener('click', () => openSheet('altar', ctx));
+  $('plantHit').addEventListener('click', () => { if (!DE.isTrying()) openSheet('plant', ctx); });
   $('levelCard').addEventListener('click', () => openSheet('journal', ctx));
   $('settingsBtn').addEventListener('click', () => openSheet('settings', ctx));
+  $('houseBtn').addEventListener('click', () => openSheet('teaHouse', ctx));
+  $('placeBtn').addEventListener('click', () => openSheet('places', ctx));
   $('backdrop').addEventListener('click', () => closeSheet(ctx));
 
   setInterval(everySecond, 1000);
@@ -495,8 +556,10 @@ async function boot() {
 /** What the sheets need from the app. */
 export const ctx = {
   get state() { return state; },
-  render, renderScene, renderHUD, save, say, hush, toast, line, $, app, stage, reset,
+  render, renderScene, renderHUD, save, say, hush, toast, line, $, app, stage, reset, goTo,
   close: () => closeSheet(ctx),
+  openShop(tab) { closeSheet(ctx); openSheet('shop', ctx, { tab }); },
+  openSheet(name, arg) { closeSheet(ctx); openSheet(name, ctx, arg); },
   /** A soft glow where a new cup landed, with a tiny haptic. */
   glowCup(place) { glowAt(SC.cupGlowPoint(state, place), 26); S.clink(); P.haptic('light'); },
   glowTable() { glowAt({ x: 232, y: 680 }, 60); },

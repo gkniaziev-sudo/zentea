@@ -6,6 +6,8 @@
 // - Ambience: by day the wind loop (a dark breath of air, at 0.28), birds every 7–20 s (sometimes
 //   a quick answer), a wind chime every 40–90 s and the cranes' call as each flock passes; on the
 //   night terrace the night air (0.35) and, rarely, a single cricket. Loops crossfade over 2 s.
+// - Places: Hong Kong and Bangkok have the city's hum (quieter and lower at night) and on the Peak
+//   a distant ferry horn every 100–200 s; the tea house only the rain on the roof, day and night.
 import { audio, onReady } from './sound.js';
 import * as B from './soundbank.js';
 import { nextFlock } from './ambient.js';
@@ -14,6 +16,8 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (n) => Math.floor(Math.random() * n);
 
 let night = false;
+let place = 'terrace';
+const city = () => place === 'hongKong' || place === 'bangkok';
 let started = false;
 let ambience = null;   // { name, src, gain }
 let events = null;     // a cancel flag for the current event loop
@@ -48,10 +52,10 @@ function stopLoop(l, fade) {
   l.src.stop(ctx.currentTime + fade + 0.1);
 }
 
-/** Day: the wind; night: the night air. Crossfaded over 2 s. */
+/** Day: the wind (the city, the rain); night: the night air. Crossfaded over 2 s. */
 function setAmbience() {
   const { sfx } = audio();
-  const name = night ? 'nightAir' : 'wind';
+  const name = place === 'teaHouse' ? 'rain' : city() ? (night ? 'cityNight' : 'city') : night ? 'nightAir' : 'wind';
   if (ambience && ambience.name === name) return;
   stopLoop(ambience, 2);
   ambience = startLoop(name, night ? 0.35 : 0.28, sfx, 2);
@@ -80,6 +84,19 @@ async function playPlucks() {
 /** Birds, a wind chime and the cranes' call by day; at night now and then a single cricket. */
 async function playEvents(token) {
   const now = () => Date.now() / 1000;
+  if (place !== 'terrace') {
+    // Indoors only the rain; in Bangkok only the city; on the Peak the ferry now and then.
+    if (place !== 'hongKong' || night) return;
+    let nextHorn = now() + rand(40, 90);
+    while (!token.cancelled) {
+      if (now() >= nextHorn) {
+        if (!hidden()) effect('horn', 0.6);
+        nextHorn = now() + rand(100, 200);
+      }
+      await sleep(Math.max(0.2, nextHorn - now()));
+    }
+    return;
+  }
   if (night) {
     await sleep(rand(6, 12));
     while (!token.cancelled) {
@@ -125,6 +142,15 @@ function restartEvents() {
 export function setNight(n) {
   if (night === n) return;
   night = n;
+  if (!started) return;
+  setAmbience();
+  restartEvents();
+}
+
+/** The place shown: its own ambience and events. */
+export function setPlace(p) {
+  if (place === p) return;
+  place = p;
   if (!started) return;
   setAmbience();
   restartEvents();

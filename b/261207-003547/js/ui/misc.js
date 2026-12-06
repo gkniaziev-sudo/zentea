@@ -7,6 +7,7 @@ import * as S from '../sound.js';
 import * as P from '../platform.js';
 import { LOCK } from './shop.js';
 import { BUILD } from '../build.js';
+import * as AM from '../ambient.js';
 
 const days = (n) => plural(n, ['day', 'days'], ['день', 'дня', 'дней']);
 const MILESTONES = [7, 14, 19, 23, 30, 36, 38, 48, 62, 76, 89, 90];
@@ -27,34 +28,67 @@ export function altarCaption(day) {
   return t('Gold canopy on red posts, a halo behind the statue, light on every shelf.');
 }
 
+/**
+ * The full altar, as iOS AltarView: full screen, the altar large, what it is, and under it a row of
+ * small day panels to scroll through: every day reached, the next three, then only the days where
+ * it visibly changes, dimmed with a small lock. Tapping a panel shows that day in the big view;
+ * the row itself is never redrawn, so it stays where it was scrolled.
+ */
 export function altarSheet(el, ctx) {
   const today = ctx.state.days.length;
   let shown = today;
   if (!ctx.state.flags.altarOpened) { ctx.state.flags.altarOpened = true; ctx.save(); ctx.app.classList.add('altar-opened'); }
-  const panelDays = [...new Set([...Array.from({ length: today + 1 }, (_, i) => i), today + 1, today + 2, today + 3, ...MILESTONES])].filter((d) => d >= 0 && d <= 90).sort((a, b) => a - b);
+  const near = Array.from({ length: Math.min(Math.max(today, 0) + 3, 90) }, (_, i) => i + 1);
+  const stripDays = [...near, ...MILESTONES.filter((d) => d > near[near.length - 1])];
   const named = { 7: 'Statue', 30: 'Carved', 90: 'Shrine' };
+  const lock = `<span class="a-lock">${LOCK}</span>`;
 
-  function draw() {
-    const ahead = shown > today;
-    el.innerHTML = `
-      <div class="a-head"><div><div class="a-title">${t('Your altar')}</div><div class="a-line">${shown === today ? altarLine(today) : ahead ? t('Day {d}, still to come', { d: shown }) : t('How it looked on day {d}.', { d: shown })}</div></div>
-        <button class="sh-close" data-close aria-label="${t('Close')}">×</button></div>
-      <div class="a-view${ahead ? ' ahead' : ''}">${A.altarSVG(shown, { night: false })}${ahead ? `<span class="a-badge">${LOCK} ${t('Locked')}</span>` : ''}</div>
-      <p class="a-caption">${ahead ? t('{m} more {days} of tea with Bun to get here.', { m: shown - today, days: days(shown - today) }) + ' ' : ''}${altarCaption(shown)}</p>
-      <div class="group">${t('Every day of tea adds something')}</div>
-      <div class="a-days" id="aDays">${panelDays.map((d) => `<button class="a-day${d === shown ? ' on' : ''}${d > today ? ' ahead' : ''}${d === today ? ' today' : ''}" data-day="${d}">
-        <span class="a-mini">${A.altarSVG(d, { mini: true })}</span><span>${d === today ? t('Today') : t('Day {n}', { n: d })}</span>${named[d] ? `<b>${t(named[d])}</b>` : ''}</button>`).join('')}</div>`;
-    const row = el.querySelector('#aDays');
-    const on = row.querySelector('.on');
-    if (on) row.scrollLeft = on.offsetLeft - row.clientWidth / 2 + on.clientWidth / 2;
+  el.innerHTML = `<button class="a-close" data-close aria-label="${t('Close')}">×</button>
+    <div class="a-scroll">
+      <div class="a-view"><div class="a-art"></div><span class="a-badge">${LOCK}${t('Locked')}</span></div>
+      <div class="a-text"><div class="a-title"></div><div class="a-line"></div><p class="a-caption"></p></div>
+      <div class="a-strip-head">${t('Every day of tea adds something')}</div>
+      <div class="a-days">${stripDays.map((d) => `<button class="a-day${d > today ? ' ahead' : ''}${d === today ? ' today' : ''}${named[d] ? ' named' : ''}" data-day="${d}">
+        <span class="a-mini">${A.altarSVG(d)}${d > today ? lock : ''}</span><span class="a-dl">${d === today ? t('Today') : named[d] ? t(named[d]) : t('Day {n}', { n: d })}</span></button>`).join('')}</div>
+    </div>`;
+  const view = el.querySelector('.a-view'), art = el.querySelector('.a-art');
+
+  function show(first = false) {
+    const ahead = shown > today, picked = shown !== today;
+    // The new day fades in over the old one (iOS: 0.25 s).
+    const layer = document.createElement('div');
+    layer.className = 'a-layer';
+    // From day 90 the cat guards the shrine from its steps, as on the deck.
+    layer.innerHTML = A.altarSVG(shown) + (shown >= 90 ? AM.guardianSVG() : '');
+    if (shown >= 90) AM.watch(layer);
+    art.append(layer);
+    if (first) layer.classList.add('in');
+    else requestAnimationFrame(() => requestAnimationFrame(() => layer.classList.add('in')));
+    setTimeout(() => { while (art.children.length > 1) art.firstChild.remove(); }, first ? 0 : 300);
+    view.classList.toggle('ahead', ahead);
+    el.querySelector('.a-title').textContent = !picked ? t('Your altar') : ahead ? t('Day {d}, still to come', { d: shown }) : t('Day {n}', { n: shown });
+    el.querySelector('.a-line').textContent = !picked ? altarLine(today)
+      : ahead ? t('{m} more {days} of tea with Bun to get here.', { m: shown - today, days: days(shown - today) })
+      : t('How it looked on day {d}.', { d: shown });
+    el.querySelector('.a-caption').textContent = altarCaption(shown);
+    el.querySelectorAll('.a-day').forEach((b) => b.classList.toggle('on', Number(b.dataset.day) === shown));
   }
+  show(true);
+  // Opens centred on today, without a scroll animation.
+  const row = el.querySelector('.a-days');
+  const centre = row.querySelector(`[data-day="${Math.min(Math.max(today, 1), 90)}"]`);
+  requestAnimationFrame(() => { if (centre) row.scrollLeft = centre.offsetLeft - (row.clientWidth - centre.offsetWidth) / 2; });
+
   el.onclick = (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.close != null) { ctx.close(); return; }
-    if (b.dataset.day) { shown = Number(b.dataset.day); P.haptic('light'); draw(); }
+    if (b.dataset.day) {
+      const d = Number(b.dataset.day);
+      if (d === shown) return;
+      shown = d; P.haptic('light'); show();
+    }
   };
-  draw();
   return () => { el.onclick = null; };
 }
 

@@ -1,8 +1,8 @@
-// The terrace in the design's 390×844 space: the scene by day or night (designs.js), the growing
+// The terrace in the design's 390×844 space: the place's scene by day or night (js/places.js), the growing
 // altar, Bun, the tea table with what the player owns, steam. Built once, then parts are redrawn
 // when the state they show changes.
 import * as A from './art/art.js';
-import { TERRACE_DAY_BACK, TERRACE_DAY_FRONT, TERRACE_NIGHT_BACK, TERRACE_NIGHT_FRONT, LANTERNS_DAY, LANTERNS_NIGHT, VINE_DAY, VINE_NIGHT, BONSAI_DAY, BONSAI_NIGHT } from './art/designs.js';
+import { VINE_DAY, VINE_NIGHT } from './art/designs.js';
 import * as G from './core/game.js';
 import { BY_ID } from './core/catalog.js';
 import { t } from './i18n.js';
@@ -15,22 +15,24 @@ export function restingLift(qi) {
   return REST[i] + (REST[i + 1] - REST[i]) * G.levelProgress(qi);
 }
 
-const NIGHT_DIM = '<filter id="tableNight"><feColorMatrix type="matrix" values="0.74 0 0 0 0  0 0.72 0 0 0  0 0 0.78 0 0  0 0 0 1 0"/></filter>';
+const NIGHT_DIM = '<filter id="tableNight" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.74 0 0 0 0  0 0.72 0 0 0  0 0 0.78 0 0  0 0 0 1 0"/></filter>';
 
 export function buildStage(stage) {
   stage.innerHTML = `
-    <div class="layer scene day">${TERRACE_DAY_BACK}</div>
-    <div class="layer scene night">${TERRACE_NIGHT_BACK}</div>
-    <svg class="layer sky-life" id="skyLife" viewBox="0 0 390 844" aria-hidden="true"></svg>
-    <div class="layer scene day">${TERRACE_DAY_FRONT}</div>
-    <div class="layer scene night">${TERRACE_NIGHT_FRONT}</div>
-    <div class="layer scene day lanterns">${LANTERNS_DAY}</div>
-    <div class="layer scene night lanterns">${LANTERNS_NIGHT}</div>
+    <div class="place-box" id="placeBox">
+      <div class="layer" id="placeBack"></div>
+      <svg class="layer sky-life" id="skyLife" viewBox="0 0 390 844" aria-hidden="true"></svg>
+      <div class="layer" id="placeFront"></div>
+      <div class="layer" id="placeLanterns"></div>
+    </div>
     <svg class="layer cat-layer" id="catLayer" viewBox="0 0 390 844" aria-hidden="true"></svg>
     <div class="prop vine left"><div class="day">${VINE_DAY}</div><div class="night">${VINE_NIGHT}</div></div>
     <div class="prop vine right"><div class="day">${VINE_DAY}</div><div class="night">${VINE_NIGHT}</div></div>
-    <div class="prop bonsai"><div class="day">${BONSAI_DAY}</div><div class="night">${BONSAI_NIGHT}</div></div>
     <div class="altar-mini" id="altarMini"></div>
+    <svg class="layer seat-layer" id="seatLayer" viewBox="0 0 390 844" aria-hidden="true"></svg>
+    <div class="prop plant" id="plantSpot"></div>
+    <svg class="layer cat-layer" id="guardLayer" viewBox="0 0 390 844" aria-hidden="true"></svg>
+    <button class="plant-hit" id="plantHit" data-label="Plant"></button>
     <button class="altar-hit" id="altarHit"><span class="altar-label" id="altarLabel"></span></button>
     <div class="bun-spot" id="bunSpot">
       <div class="bun-shadow" id="bunShadow"></div>
@@ -40,7 +42,7 @@ export function buildStage(stage) {
         <svg class="heart" id="heart" viewBox="0 0 20 18" aria-hidden="true"><path d="M10 17 C2 11 0 7 3 3.5 C5.5 1 8.5 2 10 4.5 C11.5 2 14.5 1 17 3.5 C20 7 18 11 10 17Z" fill="#E86A7A"/></svg>
       </div></div></div>
     </div>
-    <svg class="layer lip" viewBox="0 0 390 844" aria-hidden="true"><path id="lip" d="M123 648 A72 16 0 0 0 267 648 L263.4 641 A68 14 0 0 1 126.6 641 Z" fill="#8E2C1C"/></svg>
+    <svg class="layer lip" id="lip" viewBox="0 0 390 844" aria-hidden="true"></svg>
     <svg class="layer table-layer" viewBox="0 0 390 844" id="tableLayer" aria-hidden="true"></svg>
     <svg class="layer steam-layer" viewBox="0 0 390 844" id="steamLayer" aria-hidden="true"></svg>
     <div id="cupHits"></div>
@@ -57,6 +59,37 @@ export function drawBun(stage, outfit) {
   bunKey = key;
   const robe = BY_ID.robe[outfit.robe] || BY_ID.robe.saffron;
   stage.querySelector('#bunBody').innerHTML = A.bunSVG(robe, outfit, { blink: true, size: 160 });
+}
+
+// ------------------------------------------------------------------ the plant
+
+let plantKey = '';
+/** The plant in its pot on the deck (or what's being tried on), swaying gently by day and night. */
+export function drawPlant(stage, plant, pot, night) {
+  const key = `${plant}/${pot}/${night}`;
+  if (key === plantKey) return;
+  plantKey = key;
+  stage.querySelector('#plantSpot').innerHTML = A.plantSVG(plant, pot, { night, sway: true });
+}
+
+// ------------------------------------------------------------------ the rug and the cushion
+
+let seatKey = '';
+/**
+ * The rug under Bun and the cushion he sits on (iOS TerraceScene: rug, then cushion). The cushion's
+ * front lip is drawn again over Bun, clipped to `A.seatLip`, so his robe sinks into it.
+ */
+export function drawSeat(stage, cushion, rug, night) {
+  const key = `${cushion}/${rug}/${night}`;
+  if (key === seatKey) return;
+  seatKey = key;
+  const cush = `<g transform="${A.cushionOnDeck(cushion)}">${A.cushionShapes(cushion)}</g>`;
+  const rugArt = A.rugShapes(rug);
+  stage.querySelector('#seatLayer').innerHTML = `<defs>${A.RUG_NIGHT}${A.CUSHION_NIGHT}</defs>`
+    + (rugArt ? (night ? `<g filter="url(#rugNight)">${rugArt}</g>` : rugArt) : '')
+    + (night ? `<g filter="url(#cushNight)">${cush}</g>` : cush);
+  stage.querySelector('#lip').innerHTML = `<defs><clipPath id="lipClip"><path d="${A.seatLip(cushion)}"/></clipPath></defs>`
+    + `<g clip-path="url(#lipClip)"${night ? ' filter="url(#cushNight)"' : ''}>${cush}</g>`;
 }
 
 // ------------------------------------------------------------------ the altar
@@ -77,17 +110,22 @@ let held = null;
 /** `h`: the table's fields from before the purchase ({ slots, vessel, teaware }), or null to let go. */
 export function holdTable(h) { held = h; }
 
-/** What stands on the table, in scene coordinates. `empty[i]`: cup place i was just drunk from. */
-export function tableSVG(s, now, { night = false, empty = [] } = {}) {
+/**
+ * What stands on the table, in scene coordinates. `empty[i]`: cup place i was just drunk from.
+ * `look`: the table, tray and shelf looks on the deck (js/ui/decor.js deck()); a tray or shelf being
+ * tried shows even before the chaban or the shelf is bought (iOS deckTable).
+ */
+export function tableSVG(s, now, { night = false, empty = [], look = null } = {}) {
   if (held) s = { ...s, ...held };
   const T = A.TABLE;
-  const chaban = s.teaware.includes('chaban'), shelf = s.teaware.includes('shelf');
+  const L = look || { ...s.deco };
+  const chaban = s.teaware.includes('chaban') || !!L.showTray, shelf = s.teaware.includes('shelf') || !!L.showShelf;
   const lift = chaban ? T.trayLift : 0;
   const main = s.slots.find(Boolean);
   const liquor = A.LIQUOR[main ? BY_ID.tea[main].group : 'greenWhite'];
-  let g = A.tableShapes(night);
-  if (shelf) g += A.shelfShapes();
-  if (chaban) g += A.trayShapes();
+  let g = A.tableShapes(L.table, night);
+  if (shelf) g += A.shelfShapes(L.shelf);
+  if (chaban) g += A.trayShapes(L.tray);
   g += `<g id="toadArt">${A.toadShapes(G.toadPatina(s))}</g>`;
   const k = 22 / 34;
   s.table.forEach((id, i) => {
@@ -124,10 +162,10 @@ export function tableSVG(s, now, { night = false, empty = [] } = {}) {
 }
 
 /** Steam rises only from what holds fresh tea: the vessel when a tea is in use, and full cups. */
-export function steamSVG(s, { empty = [] } = {}) {
+export function steamSVG(s, { empty = [], look = null } = {}) {
   if (held) s = { ...s, ...held };
   const T = A.TABLE;
-  const lift = s.teaware.includes('chaban') ? T.trayLift : 0;
+  const lift = s.teaware.includes('chaban') || (look && look.showTray) ? T.trayLift : 0;
   let g = '';
   const wisp = (x, y, i, h = 14) => `<path class="wisp" style="animation-delay:${-i * 1.37}s;animation-duration:${3.6 + ((i * 0.83) % 2.6)}s" d="M${x} ${y} q-${h / 3} -${h / 2} 0 -${h} q${h / 3} -${h / 2} 0 -${h}"/>`;
   let n = 0;

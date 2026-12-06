@@ -22,7 +22,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 
 /* ---------- Stage: the design's 390×844 space, scaled to cover, anchored at the bottom ---------- */
-#stage { position: absolute; left: 50%; bottom: 0; width: 390px; height: 844px; transform-origin: 50% 100%; }
+#stage { position: absolute; left: 50%; bottom: 0; width: 390px; height: 844px; transform-origin: 50% 100%; transition: translate 0.35s ease-in-out; }
+/* The try-on bar would cover the tea table: the scene lifts 96 points while a table, tray or shelf is tried (iOS). */
+.trying-table #stage { translate: 0 -96px; }
+@media (prefers-reduced-motion: reduce) { #stage { transition: none; } }
 #stage svg { display: block; }
 .layer { position: absolute; inset: 0; width: 390px; height: 844px; pointer-events: none; }
 .layer > svg { width: 390px; height: 844px; }
@@ -35,7 +38,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .vine.left { left: 20px; }
 .vine.right { left: 310px; animation-delay: -2.3s; animation-duration: 8.5s; }
 .vine.right > div { transform: scaleX(-1); }
-.bonsai { left: 276px; top: 520px; width: 100px; height: 120px; }
+.plant { left: 262px; top: 506px; width: 128px; height: 148px; }
+/* The plant sways about its soil line (iOS SwayingPlant: 1.6 points at the top, 7.4 s and 3.3 s). */
+.plant-sway, .plant-sway2 { transform-origin: 50px 89px; animation: plantsway 7.4s ease-in-out infinite; }
+.plant-sway2 { animation-duration: 3.3s; animation-delay: -1s; --lean: 0.26deg; }
+@keyframes plantsway { 0%, 100% { transform: skewX(calc(-1 * var(--lean, 0.77deg))); } 50% { transform: skewX(var(--lean, 0.77deg)); } }
+@media (prefers-reduced-motion: reduce) { .plant-sway, .plant-sway2 { animation: none; } }
 @keyframes sway { 0%, 100% { transform: rotate(-1.2deg); } 50% { transform: rotate(1.2deg); } }
 
 /* The small altar on the deck (design/HomeAltar: 118 wide at 8, 540). */
@@ -43,6 +51,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .altar-mini svg { width: 118px; height: 99px; overflow: visible; }
 .altar-mini.grow { animation: altargrow 2.4s ease-out; }
 @keyframes altargrow { 0% { filter: brightness(1); } 30% { filter: brightness(1.6) drop-shadow(0 0 10px #F2B652); } 100% { filter: brightness(1); } }
+.plant-hit { position: absolute; left: 274px; top: 516px; width: 104px; height: 124px; border: 0; background: none; padding: 0; }
 .altar-hit { position: absolute; left: 8px; top: 548px; width: 118px; height: 100px; border: 0; background: none; padding: 0; }
 .altar-label { position: absolute; left: 50%; top: 92px; transform: translateX(-50%); white-space: nowrap; font-size: 9.5px; font-weight: 600; padding: 2px 7px; border-radius: 8px; background: rgba(36, 26, 20, 0.7); color: var(--cream); }
 .altar-opened .altar-label { display: none; }
@@ -113,7 +122,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .zen-balance { display: flex; align-items: center; justify-content: flex-end; gap: 7px; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .zen-rate { font-size: 11px; color: var(--muted); }
 .coin-dot { width: 15px; height: 15px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #FFE6A0, var(--gold) 55%, #B8862B); box-shadow: inset 0 0 0 1.5px #B8862B; flex: none; }
-.hud-row { position: absolute; right: 12px; top: calc(var(--safe-top) + 70px); display: flex; gap: 8px; z-index: 6; transition: opacity 0.6s; }
+.hud-row { position: absolute; left: 12px; top: calc(var(--safe-top) + 70px); display: flex; align-items: center; gap: 6px; z-index: 6; transition: opacity 0.6s; }
+/* The place's name is the button that changes place (iOS: a small pill, map icon, chevron). */
+.place-pill { display: flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border: 0; border-radius: 13px; background: var(--panel); color: var(--cream); font: inherit; font-size: 12px; font-weight: 500; white-space: nowrap; position: relative; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.place-pill::after { content: ""; position: absolute; inset: -9px 0; }
 .round { width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--panel); display: grid; place-items: center; }
 
 /* ---------- Dock ---------- */
@@ -292,21 +304,41 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .w-action .btn-wide { margin-top: 6px; }
 
 /* Altar, journal, settings */
-.sheet-altar, .sheet-journal, .sheet-settings { padding: 0 14px 14px; overflow-y: auto; }
-.a-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 16px 0 8px; }
-.a-title { font-size: 20px; font-weight: 600; }
-.a-line { font-size: 14px; color: var(--muted); margin-top: 3px; line-height: 1.3; }
-.a-view { position: relative; width: min(100%, 300px); margin: 4px auto 0; border-radius: 16px; overflow: hidden; }
-.a-view svg { display: block; width: 100%; height: auto; }
-.a-view.ahead svg { filter: saturate(0.45) brightness(0.7); }
-.a-badge { position: absolute; right: 10px; top: 10px; display: inline-flex; gap: 4px; align-items: center; font-size: 12px; font-weight: 600; background: rgba(20, 14, 10, 0.75); padding: 4px 8px; border-radius: 10px; }
-.a-caption { font-size: 13.5px; line-height: 1.35; color: var(--muted); text-align: center; margin: 10px 4px; }
-.a-days { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; scroll-snap-type: x proximity; }
-.a-day { flex: none; width: 82px; display: grid; justify-items: center; gap: 2px; padding: 6px 4px; border-radius: 14px; border: 1.5px solid var(--line); background: rgba(255, 248, 236, 0.05); font-size: 11.5px; scroll-snap-align: center; }
-.a-day.on { border-color: var(--gold); }
-.a-day.ahead { opacity: 0.55; }
-.a-day b { font-size: 10.5px; color: #F2D58A; }
-.a-mini svg { width: 72px; height: 60px; display: block; overflow: visible; }
+.sheet-journal, .sheet-settings { padding: 0 14px 14px; overflow-y: auto; }
+/* The altar, full screen as iOS AltarView. */
+.sheet.sheet-altar { height: 100%; max-height: 100%; border-radius: 0; padding: var(--safe-top) 0 0; background: #241D19; overflow: hidden; }
+.a-close { position: absolute; left: 14px; top: calc(var(--safe-top) + 8px); z-index: 2; width: 44px; height: 44px; border: 0; border-radius: 14px; background: #3A2C24; font-size: 26px; line-height: 1; }
+.a-scroll { height: 100%; overflow-y: auto; padding: 62px 0 calc(24px + var(--safe-bottom)); display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.a-view { position: relative; flex: none; width: min(calc(100% - 32px), 420px); aspect-ratio: 240 / 260; border-radius: 20px; overflow: hidden; }
+.a-art, .a-layer { position: absolute; inset: 0; }
+.a-layer { opacity: 0; transition: opacity 0.25s ease-in-out; }
+.a-layer.in { opacity: 1; }
+.a-layer svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.a-view .a-art { transition: filter 0.25s; }
+.a-view.ahead .a-art { filter: saturate(0.45) brightness(0.9); }
+.a-badge { position: absolute; right: 12px; top: 12px; display: inline-flex; gap: 6px; align-items: center; padding: 6px 10px; border-radius: 999px; background: rgba(36, 26, 20, 0.85); font-size: 13px; font-weight: 600; opacity: 0; transition: opacity 0.25s; }
+.a-view.ahead .a-badge { opacity: 1; }
+.a-badge .lock { width: 11px; height: 13px; }
+.a-text { width: min(calc(100% - 32px), 420px); display: grid; gap: 8px; text-align: center; }
+.a-title { font-size: 24px; font-weight: 600; }
+.a-line { font-size: 17px; font-weight: 500; }
+.a-caption { margin: 0; font-size: 14px; line-height: 1.4; color: #CDBBA0; }
+.a-strip-head { align-self: stretch; padding: 0 20px; margin-bottom: -10px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.a-days { align-self: stretch; display: flex; gap: 10px; overflow-x: auto; padding: 4px 20px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.a-days::-webkit-scrollbar { display: none; }
+.a-day { flex: none; display: grid; justify-items: center; gap: 5px; padding: 0; border: 0; background: none; }
+.a-mini { position: relative; display: block; width: 66px; height: 72px; border-radius: 10px; overflow: hidden; }
+.a-mini::after { content: ''; position: absolute; inset: 0; border-radius: 10px; pointer-events: none; }
+.a-day.today .a-mini::after { box-shadow: inset 0 0 0 1.5px rgba(242, 182, 82, 0.5); }
+.a-day.on .a-mini::after { box-shadow: inset 0 0 0 2px var(--gold); }
+.a-mini > svg { display: block; width: 100%; height: 100%; }
+.a-mini svg * { animation: none !important; }
+.a-day.ahead .a-mini > svg { filter: saturate(0.5); opacity: 0.7; }
+.a-lock { position: absolute; right: 4px; top: 4px; display: grid; place-items: center; width: 21px; height: 21px; border-radius: 50%; background: rgba(36, 26, 20, 0.8); }
+.a-lock .lock { width: 9px; height: 11px; }
+.a-dl { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.a-day.today .a-dl { color: var(--cream, #F6ECDC); font-weight: 600; }
+.a-day.named .a-dl { color: var(--gold); font-weight: 600; }
 .j-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
 .j-tile { display: grid; gap: 2px; padding: 12px 6px; border-radius: 14px; background: rgba(255, 248, 236, 0.06); text-align: center; }
 .j-tile b { font-size: 22px; }
@@ -320,7 +352,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* The parcel: iOS PurchaseFlow, in the terrace's 390×844 units (it lives in #stage and scales with it). */
 .delivering .hud, .delivering .hud-row, .delivering .dock { opacity: 0; pointer-events: none; }
-.delivering #catLayer { opacity: 0; transition: opacity 0.3s; }
+.delivering #catLayer, .delivering #guardLayer { opacity: 0; transition: opacity 0.3s; }
 .pf { position: absolute; left: 0; top: 0; width: 390px; height: 844px; z-index: 30; --dim: 0.3; cursor: pointer; }
 .pf-dim { position: absolute; inset: -1200px; background: #0E0906; opacity: var(--dim); transition: opacity 0.45s ease-in-out; }
 .pf-svg { position: absolute; inset: 0; width: 390px; height: 844px; overflow: visible; }
@@ -406,3 +438,94 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .lang-seg button[aria-pressed="true"] { background: var(--jade); }
 .set-about { text-align: center; font-size: 12px; color: #8A7A66; line-height: 1.5; padding-bottom: 6px; }
 .set-cards .danger { margin-top: 0; }
+
+/* Places: the scene behind Bun (js/places.js), and the old one fading away over it. */
+.place-box { position: absolute; inset: 0; width: 390px; height: 844px; pointer-events: none; }
+.place-ghost { transition: opacity 1.2s ease-in-out; }
+.place-ghost.gone { opacity: 0; }
+.place-slot { pointer-events: none; }
+.ready .vine { transition: opacity 1.2s, top 1.2s; }
+.place-hongKong .vine { top: 108px; }
+.place-teaHouse .vine, .place-bangkok .vine { opacity: 0; }
+.hk-win { animation-name: hkwin; animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
+@keyframes hkwin { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+
+/* The places sheet, as iOS PlacesSheet. */
+.sheet-places { padding: 0 16px 14px; overflow-y: auto; }
+.pl-title { font-size: 22px; font-weight: 600; padding: 22px 0 12px; }
+.pl-list { display: grid; gap: 12px; }
+.pl-card { display: flex; align-items: center; gap: 12px; padding: 10px; background: #3A2C24; border-radius: 18px; }
+.pl-preview { position: relative; flex: none; width: 105px; height: 110px; border-radius: 12px; overflow: hidden; background: #241A14; display: grid; place-items: center; }
+.pl-img { position: absolute; inset: 0; width: 105px; height: 110px; }
+.pl-preview.locked .pl-img { opacity: 0.55; }
+.pl-lock { position: relative; z-index: 1; }
+.pl-text { flex: 1; display: grid; gap: 3px; min-width: 0; }
+.pl-name { font-size: 17px; font-weight: 600; }
+.pl-note { font-size: 13px; color: var(--muted); line-height: 1.3; }
+.pl-days { font-size: 13px; font-weight: 600; color: var(--gold); font-variant-numeric: tabular-nums; }
+.pl-status { min-width: 62px; text-align: center; font-size: 14px; font-weight: 600; color: #B8A48C; }
+.pl-status.here { color: #8FD1B5; }
+.pl-go { min-width: 62px; min-height: 44px; border: 0; border-radius: 12px; background: var(--jade); color: #fff; font: inherit; font-size: 15px; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .hk-win { animation-duration: 8s !important; } }
+
+/* Decor: the shop's cards (iOS DecorCard), the try-on bar on the terrace, the plant's card. */
+.dc-head { display: flex; align-items: baseline; gap: 8px; padding: 14px 2px 8px; }
+.dc-head span { font-size: 16px; font-weight: 600; }
+.dc-head small { font-size: 12px; color: var(--muted); }
+.dc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.dc-card { display: grid; justify-items: center; align-content: end; gap: 3px; padding: 6px 3px; border-radius: 16px; background: #3A2C24; border: 2px solid #4E3B30; color: var(--cream); font: inherit; min-width: 0; }
+.dc-card.rare { border-color: #3F6E8E; }
+.dc-card.legendary { border-color: #8A6A2A; }
+.dc-card.selected { border-color: var(--gold); background: #3E2D23; }
+.dc-card.locked { opacity: 0.72; }
+.dc-card.far { opacity: 0.6; filter: blur(3px); }
+.dc-art { height: 78px; display: flex; align-items: flex-end; justify-content: center; }
+.dc-card.k-cushion .dc-art, .dc-card.k-rug .dc-art, .dc-card.k-table .dc-art, .dc-card.k-tray .dc-art { height: 40px; align-items: center; }
+.dc-name { font-size: 13px; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dc-tier { font-size: 9px; font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; color: #CDBBA0; }
+.dc-state { display: flex; align-items: center; gap: 3px; font-size: 11px; color: #CDBBA0; white-space: nowrap; }
+.rare .dc-tier, .rare .dc-state { color: #8EC3E6; }
+.legendary .dc-tier, .legendary .dc-state { color: #F2C94C; }
+.dc-state.in-use { color: #8FD1B5 !important; }
+.dc-state .lock { width: 8px; height: 9px; }
+
+.trying .hud, .trying .hud-row, .trying .dock { opacity: 0; pointer-events: none; }
+.tryon { position: absolute; inset: 0; z-index: 7; pointer-events: none; }
+.tryon-zen { position: absolute; right: 14px; top: calc(var(--safe-top) + 10px); display: flex; align-items: center; gap: 7px; padding: 8px 12px; border-radius: 14px; background: rgba(36, 26, 20, 0.82); font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tryon-panel { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 8px; padding: 10px 12px calc(var(--safe-bottom) + 10px); background: #2E211A; border-radius: 22px 22px 0 0; pointer-events: auto; animation: up 0.3s ease-out; }
+.tryon-strip { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.tryon-strip::-webkit-scrollbar { display: none; }
+.tryon-strip .dc-card { flex: none; width: 88px; height: 74px; padding: 3px; gap: 1px; }
+.tryon-strip .dc-art { height: 34px; }
+.tryon-strip .dc-card .dc-art { height: 34px; }
+.tryon-strip .dc-art svg { max-height: 34px; width: auto; }
+.tryon-strip .dc-name { font-size: 11px; }
+.tryon-row { display: flex; gap: 8px; }
+.tryon-back { flex: none; width: 46px; height: 46px; border: 0; border-radius: 14px; background: #241A14; color: var(--cream); font-size: 26px; line-height: 1; }
+.tryon-buy, .tryon-use, .tryon-label { flex: 1; min-height: 46px; border-radius: 14px; font: inherit; display: grid; place-items: center; padding: 0 10px; text-align: center; }
+.tryon-buy { border: 0; background: var(--gold); color: var(--ink); font-size: 16px; font-weight: 600; }
+.tryon-use { border: 0; background: var(--jade); color: #fff; font-size: 17px; font-weight: 600; }
+.tryon-label { border: 1.5px solid #4E3B30; color: #CDBBA0; font-size: 15px; }
+
+.sheet-plant { padding: 26px 20px 14px; }
+.pc-top { display: flex; align-items: center; gap: 16px; }
+.pc-art { flex: none; width: 112px; display: grid; place-items: center; background: radial-gradient(closest-side, rgba(242, 182, 82, 0.22), transparent); }
+.pc-text { display: grid; gap: 10px; }
+.pc-kind { font-size: 10px; font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; color: #CDBBA0; }
+.pc-kind.rare { color: #8EC3E6; } .pc-kind.legendary { color: #F2C94C; }
+.pc-name { font-size: 18px; font-weight: 600; }
+.pc-part p { margin: 2px 0 0; font-size: 13px; color: var(--muted); line-height: 1.3; }
+.pc-buttons { display: flex; gap: 8px; margin-top: 14px; }
+.pc-change { flex: 1; min-height: 48px; border-radius: 14px; border: 1.6px solid var(--jade); background: none; color: var(--jade); font: inherit; font-size: 16px; font-weight: 600; }
+.pc-change.filled { background: var(--jade); color: var(--cream); }
+.pc-shop { display: block; width: 100%; min-height: 40px; margin-top: 8px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; font-weight: 500; text-decoration: underline; }
+
+/* "Your tea house": the tea house's own decor (iOS TeaHouseDecorSheet). */
+.sheet-teaHouse { height: 86%; padding: 0 14px 14px; overflow-y: auto; }
+.th-head { display: flex; align-items: center; gap: 10px; padding: 18px 2px 4px; }
+.th-title { flex: 1; font-size: 22px; font-weight: 600; }
+.th-zen { display: inline-flex; align-items: center; gap: 5px; font-size: 15px; font-weight: 600; color: var(--gold); font-variant-numeric: tabular-nums; }
+.th-zen svg { width: 15px; height: 15px; }
+.th-note { margin: 0 2px 4px; font-size: 13px; color: var(--muted); }
+.dc-card[class*=" k-th"] .dc-art { height: 50px; align-items: center; }
+#houseBtn[hidden] { display: none; }

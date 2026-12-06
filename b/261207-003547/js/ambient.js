@@ -12,7 +12,14 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const random = (i, salt = 0) => { const x = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453; return x - Math.floor(x); };
 const wave = (t, period, phase = 0) => Math.sin(2 * Math.PI * (t / period + phase));
 
-let sky = null, catLayer = null, night = false, running = false, last = 0;
+let sky = null, catLayer = null, guardLayer = null, night = false, running = false, last = 0;
+// Which place is shown: the terrace's clouds and cranes stay on the terrace; Hong Kong keeps the
+// night's shooting stars (iOS). `placeTick` draws the place's own moving parts (js/places.js).
+let place = 'terrace', placeTick = null;
+const SKY_CLIP = {
+  terrace: 'M62 604 V296 C62 254 88 234 118 232 C136 210 164 200 195 200 C226 200 254 210 272 232 C302 234 328 254 328 296 V604Z',
+  hongKong: 'M34 108 H356 V448 H34Z',
+};
 
 // ---------------------------------------------------------------- the sky
 
@@ -101,7 +108,7 @@ function shootingStarAt(t) {
 
 function buildSky(el) {
   el.innerHTML = `<defs><linearGradient id="shootG" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="0.95"/></linearGradient>
-    <clipPath id="archClip"><path d="M62 604 V296 C62 254 88 234 118 232 C136 210 164 200 195 200 C226 200 254 210 272 232 C302 234 328 254 328 296 V604Z"/></clipPath></defs>
+    <clipPath id="archClip"><path class="sky-clip" d="${SKY_CLIP.terrace}"/></clipPath></defs>
     <g clip-path="url(#archClip)">
       ${CLOUDS.map(() => '<ellipse class="sky-cloud"/>').join('')}
       <path class="sky-cranes" fill="none" stroke="#5E4E6E" stroke-width="1.6" stroke-linecap="round"/>
@@ -110,16 +117,20 @@ function buildSky(el) {
 }
 
 function drawSky(t) {
+  const terrace = place === 'terrace';
+  const shows = terrace || (place === 'hongKong' && night);
+  sky.style.display = shows ? '' : 'none';
+  if (!shows) return;
   const clouds = sky.querySelectorAll('.sky-cloud');
   cloudsAt(t).forEach((c, i) => {
     const e = clouds[i];
     e.setAttribute('cx', c.x.toFixed(1)); e.setAttribute('cy', c.y);
     e.setAttribute('rx', c.rx); e.setAttribute('ry', c.ry);
-    e.setAttribute('opacity', c.op);
+    e.setAttribute('opacity', terrace ? c.op : 0);
     e.setAttribute('fill', night ? '#6E66A0' : '#FFD2C4');
   });
   const cranes = sky.querySelector('.sky-cranes');
-  const c = night ? { d: '', opacity: 0 } : cranesAt(t);
+  const c = night || !terrace ? { d: '', opacity: 0 } : cranesAt(t);
   cranes.setAttribute('d', c.d || 'M0 0');
   cranes.setAttribute('opacity', c.d ? c.opacity : 0);
   const star = sky.querySelector('.sky-star');
@@ -154,12 +165,8 @@ function idleMove(t, every, length, salt) {
 
 const rot = (deg, x, y) => `rotate(${deg.toFixed(2)} ${x} ${y})`;
 
-function buildCat(el, c) {
-  el.innerHTML = `<g transform="translate(30 0)">
-    <g class="cat-awake">
-      <ellipse cx="62" cy="532" rx="16" ry="15" fill="${c.fur}" stroke="${c.line}" stroke-width="1.6"/>
-      <g class="cat-arm"><path d="M74 522 q8 -8 6 -22" fill="none" stroke="${c.line}" stroke-width="9" stroke-linecap="round"/><path d="M74 522 q8 -8 6 -22" fill="none" stroke="${c.fur}" stroke-width="6" stroke-linecap="round"/><circle cx="80" cy="497" r="5" fill="${c.fur}" stroke="${c.line}" stroke-width="1.6"/></g>
-      <path d="M50 520 q12 6 24 0" fill="none" stroke="${c.collar}" stroke-width="3" stroke-linecap="round"/>
+// The head, collar and bell, shared by both awake poses (iOS RailingCat.drawHead).
+const head = (c) => `<path d="M50 520 q12 6 24 0" fill="none" stroke="${c.collar}" stroke-width="3" stroke-linecap="round"/>
       <g class="cat-bell"><circle cx="62" cy="524" r="3" fill="${c.gold}"/></g>
       <g class="cat-head">
         <g class="cat-ear"><path d="M50 502 l2 -14 l9 8z" fill="${c.fur}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/><path d="M53 499 l1 -7 l4 4z" fill="#F0A096"/></g>
@@ -169,10 +176,32 @@ function buildCat(el, c) {
         <g class="cat-eyes"><ellipse class="eye-l" cx="56.2" cy="508" rx="1.9" ry="2.4" fill="${INK}"/><ellipse class="eye-r" cx="67.8" cy="508" rx="1.9" ry="2.4" fill="${INK}"/>
           <path class="eyes-shut" d="M53.8 508 q2.4 1.6 4.8 0 M65.4 508 q2.4 1.6 4.8 0" fill="none" stroke="${INK}" stroke-width="1.5" stroke-linecap="round" opacity="0"/></g>
         <path d="M60 513 q2 2 4 0" fill="none" stroke="${INK}" stroke-width="1.4" stroke-linecap="round"/>
-      </g>
+      </g>`;
+
+// On the railing: round body, the raised paw, the coin in front.
+const railing = (c) => `<g class="cat-awake">
+      <ellipse cx="62" cy="532" rx="16" ry="15" fill="${c.fur}" stroke="${c.line}" stroke-width="1.6"/>
+      <g class="cat-arm" data-pivot="74 522"><path d="M74 522 q8 -8 6 -22" fill="none" stroke="${c.line}" stroke-width="9" stroke-linecap="round"/><path d="M74 522 q8 -8 6 -22" fill="none" stroke="${c.fur}" stroke-width="6" stroke-linecap="round"/><circle cx="80" cy="497" r="5" fill="${c.fur}" stroke="${c.line}" stroke-width="1.6"/></g>
+      ${head(c)}
       <ellipse cx="55" cy="538" rx="8" ry="5" fill="${c.gold}" stroke="${c.coinLine}" stroke-width="1.2"/>
-    </g>
-    <g class="cat-asleep">
+    </g>`;
+
+// From day 90, on the shrine's steps (iOS drawGuardian): sitting upright, tail around his side,
+// front paws together with the lucky coin between them, one paw raised.
+const guardian = (c) => `<g class="cat-awake">
+      <path d="M74 544 q17 1 15 -14 q-1 -6 -7 -4" fill="none" stroke="${c.line}" stroke-width="7" stroke-linecap="round"/>
+      <path d="M74 544 q17 1 15 -14 q-1 -6 -7 -4" fill="none" stroke="${c.fur}" stroke-width="4.4" stroke-linecap="round"/>
+      <path d="M62 518 C75 518 81 532 79 543 Q77 548 62 548 Q47 548 45 543 C43 532 49 518 62 518Z" fill="${c.fur}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
+      <ellipse cx="72" cy="534" rx="5" ry="7" fill="${c.patch}" opacity="0.9"/>
+      <g class="cat-arm" data-pivot="74 524"><path d="M74 524 q8 -7 6 -20" fill="none" stroke="${c.line}" stroke-width="8.4" stroke-linecap="round"/><path d="M74 524 q8 -7 6 -20" fill="none" stroke="${c.fur}" stroke-width="5.6" stroke-linecap="round"/><circle cx="80" cy="502" r="4.8" fill="${c.fur}" stroke="${c.line}" stroke-width="1.6"/></g>
+      ${head(c)}
+      <ellipse cx="54" cy="545.25" rx="5.5" ry="3.25" fill="${c.fur}" stroke="${c.line}" stroke-width="1.4"/>
+      <ellipse cx="66" cy="545.25" rx="5.5" ry="3.25" fill="${c.fur}" stroke="${c.line}" stroke-width="1.4"/>
+      <ellipse cx="60" cy="538" rx="6.5" ry="4" fill="${c.gold}" stroke="${c.coinLine}" stroke-width="1.1"/>
+    </g>`;
+
+// Curled up, nose tucked into his tail: on the railing, or on the shrine steps.
+const asleep = (c) => `<g class="cat-asleep">
       <g class="cat-side"><ellipse cx="66" cy="533.5" rx="24" ry="12.5" fill="${c.fur}" stroke="${c.line}" stroke-width="1.6"/><ellipse cx="72" cy="528" rx="9" ry="5.5" fill="${c.patch}"/></g>
       <path d="M88 538 q4 9 -10 9 q-16 1 -30 -2" fill="none" stroke="${c.line}" stroke-width="7" stroke-linecap="round"/>
       <path d="M88 538 q4 9 -10 9 q-16 1 -30 -2" fill="none" stroke="${c.fur}" stroke-width="4.4" stroke-linecap="round"/>
@@ -182,16 +211,48 @@ function buildCat(el, c) {
       <path d="M39 534 q2.6 2.4 5 0 M47 533 q2.6 2.4 5 0" fill="none" stroke="${INK}" stroke-width="1.4" stroke-linecap="round"/>
       <path d="M44.5 538 q1.5 1.4 3 0" fill="none" stroke="${INK}" stroke-width="1.1" stroke-linecap="round"/>
       <path d="M37 541 q9 4 18 0" fill="none" stroke="${c.collar}" stroke-width="2.2" stroke-linecap="round"/>
-    </g>
-  </g>`;
+    </g>`;
+
+// His base on the shrine's upper step, to the right of the statue, in the altar's own units (iOS).
+const ON_STEPS = 'translate(163 206) scale(0.85) translate(-62 -548)';
+// The small altar on the deck: its 200-wide box from (20, 40) drawn 118 wide at (8, 540) (iOS Altar.miniTransform).
+const MINI = `translate(${8 - 20 * 0.59} ${540 - 40 * 0.59}) scale(0.59)`;
+
+/**
+ * The cat for the full altar view from day 90, in the altar's 240×260 units, awake (the view is
+ * always by day). Put it in the page and `watch` it, so it blinks and beckons like the deck's.
+ */
+export function guardianSVG() {
+  return `<svg class="cat-guard" viewBox="0 0 240 260" aria-hidden="true"><g class="cat-pose" transform="${ON_STEPS}">${guardian(DAY)}</g></svg>`;
+}
+const watched = new Set();
+/** Moves the cat inside `el` with the deck's clock until `el` leaves the page. */
+export function watch(el) { watched.add(el); drawCat(el, Date.now() / 1000, false); }
+
+let altarDay = 0;
+/** From day 90 he leaves the railing and sits on the shrine's steps (iOS TerraceScenery). */
+export function setAltarDay(day) {
+  const was = altarDay >= 90;
+  altarDay = day;
+  if (catLayer && was !== day >= 90) buildCat();
 }
 
-function drawCat(t) {
-  const q = (s) => catLayer.querySelector(s);
-  q('.cat-awake').style.display = night ? 'none' : '';
-  q('.cat-asleep').style.display = night ? '' : 'none';
+function buildCat() {
+  const c = night ? NIGHT : DAY, steps = altarDay >= 90;
+  const pose = (awake) => `${awake}${asleep(c)}`;
+  catLayer.innerHTML = steps ? '' : `<g class="cat-pose" transform="translate(30 0)">${pose(railing(c))}</g>`;
+  guardLayer.innerHTML = steps ? `<g transform="${MINI}"><g class="cat-pose" transform="${ON_STEPS}">${pose(guardian(c))}</g></g>` : '';
+  drawCats(Date.now() / 1000);   // at once, so both poses never show together for a frame
+}
+
+function drawCat(root, t, asleepNow) {
+  const q = (s) => root.querySelector(s);
+  const awakeG = q('.cat-awake'), asleepG = q('.cat-asleep');
+  if (!awakeG) return;
+  awakeG.style.display = asleepNow ? 'none' : '';
+  if (asleepG) asleepG.style.display = asleepNow ? '' : 'none';
   const still = reduce.matches;
-  if (night) {
+  if (asleepNow) {
     const rise = still ? 0 : 0.5 + 0.5 * wave(t, 6);
     q('.cat-side').setAttribute('transform', `translate(66 546) scale(${1 + 0.015 * rise} ${1 + 0.05 * rise}) translate(-66 -546)`);
     const into = t % 9.5, twitch = still || into >= 0.5 ? 0 : Math.sin((Math.PI * into) / 0.5);
@@ -200,7 +261,8 @@ function drawCat(t) {
   }
   const into = t % 7, beckon = !still && into < 2.8 ? into / 2.8 : null;
   const dip = beckon == null ? 0 : 0.5 - 0.5 * Math.cos(2 * Math.PI * 2 * beckon);
-  q('.cat-arm').setAttribute('transform', rot(18 * dip, 74, 522));
+  const arm = q('.cat-arm'), [px, py] = arm.dataset.pivot.split(' ').map(Number);
+  arm.setAttribute('transform', rot(18 * dip, px, py));
   const jingle = beckon == null ? 0 : Math.sin(2 * Math.PI * beckon * 7) * Math.sin(Math.PI * beckon);
   q('.cat-bell').setAttribute('transform', rot(16 * jingle, 62, 522));
   const side = random(Math.floor(t / 17) % 9973, 6) < 0.5 ? -1 : 1;
@@ -221,6 +283,14 @@ function drawCat(t) {
   lid.setAttribute('transform', `translate(${look.toFixed(2)} 0)`);
 }
 
+function drawCats(t) {
+  drawCat(altarDay >= 90 ? guardLayer : catLayer, t, night);
+  for (const el of watched) {
+    if (!el.isConnected) { watched.delete(el); continue; }
+    drawCat(el, t, false);
+  }
+}
+
 // ---------------------------------------------------------------- the loop
 
 function frame(ms) {
@@ -230,14 +300,15 @@ function frame(ms) {
   last = ms;
   const t = Date.now() / 1000;
   drawSky(t);
-  drawCat(t);
+  drawCats(t);
+  if (placeTick) placeTick(t);
 }
 
 /** Builds the sky and cat layers into the stage (once) and starts the clock. */
-export function start(skyEl, catEl, isNight) {
-  sky = skyEl; catLayer = catEl; night = isNight;
+export function start(skyEl, catEl, guardEl, isNight) {
+  sky = skyEl; catLayer = catEl; guardLayer = guardEl; night = isNight;
   buildSky(sky);
-  buildCat(catLayer, night ? NIGHT : DAY);
+  buildCat();
   running = true;
   requestAnimationFrame(frame);
   document.addEventListener('visibilitychange', () => {
@@ -249,5 +320,13 @@ export function start(skyEl, catEl, isNight) {
 export function setNight(n) {
   if (n === night || !catLayer) return;
   night = n;
-  buildCat(catLayer, night ? NIGHT : DAY);
+  buildCat();
+}
+
+/** The place shown (js/places.js), and what draws its moving parts each frame. */
+export function setPlace(id, tick) {
+  place = id;
+  placeTick = tick || null;
+  const clip = sky && sky.querySelector('.sky-clip');
+  if (clip) clip.setAttribute('d', SKY_CLIP[id] || SKY_CLIP.terrace);
 }

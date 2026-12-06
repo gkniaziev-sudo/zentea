@@ -4,7 +4,7 @@
 // Functions change the state they are given and return what happened.
 
 import {
-  VESSELS, CHABAN, SHELF, CUPS, TEAS, ROBES, ACCESSORIES, LEVELS, BY_ID, COLLECTION_BONUS, CUP_PLACES, MAX_TEA_SLOTS,
+  VESSELS, CHABAN, SHELF, CUPS, TEAS, ROBES, ACCESSORIES, LEVELS, BY_ID, DECOR, ALL_DECOR_KINDS, DECOR_START, COLLECTION_BONUS, CUP_PLACES, MAX_TEA_SLOTS,
 } from './catalog.js';
 
 export const VERSION = 2;
@@ -78,6 +78,11 @@ export function newState(now) {
     robes: ['saffron'],
     accessories: [],
     outfit: { robe: 'saffron', head: null, face: null, hand: null },
+    // Decor: what stands on the deck, kind by kind, and what's been bought ('plant:maple', 'rug:ink')
+    deco: { ...DECOR_START },
+    decor: [],
+    // Where Bun sits: 'terrace', 'hongKong' (7 days), 'teaHouse' (14), 'bangkok' (21)
+    place: 'terrace',
     // Story flags
     flags: {},
   };
@@ -100,6 +105,13 @@ export function migrate(s, now) {
   out.accessories = (out.accessories || []).filter((id) => BY_ID.accessory[id]);
   if (!out.robes.includes(out.outfit.robe)) out.outfit.robe = 'saffron';
   for (const slot of ['head', 'face', 'hand']) if (out.outfit[slot] && !out.accessories.includes(out.outfit[slot])) out.outfit[slot] = null;
+  out.decor = (Array.isArray(out.decor) ? out.decor : []).filter((k) => { const [kind, id] = k.split(':'); return DECOR[kind] && BY_ID[kind][id]; });
+  // The first web saves with decor kept the plant and pot at the top.
+  out.deco = { ...base.deco, ...(s.deco || {}), ...(s.plant && !s.deco ? { plant: s.plant } : {}), ...(s.pot && !s.deco ? { pot: s.pot } : {}) };
+  delete out.plant; delete out.pot;
+  for (const kind of ALL_DECOR_KINDS) if (!owns(out, kind, out.deco[kind])) out.deco[kind] = base.deco[kind];
+  const need = { terrace: 0, hongKong: 7, teaHouse: 14, bangkok: 21 };
+  if (!(out.place in need) || (out.days || []).length < need[out.place]) out.place = 'terrace';
   for (const k of ['zen', 'earned', 'qi', 'taps', 'toadPours']) if (!Number.isFinite(out[k]) || out[k] < 0) out[k] = 0;
   if (!Number.isFinite(out.lastSeen) || out.lastSeen > now) out.lastSeen = now;
   return out;
@@ -127,7 +139,16 @@ export const owns = (s, kind, id) =>
     : kind === 'cup' ? s.cups.includes(id)
       : kind === 'tea' ? s.teas.includes(id)
         : kind === 'robe' ? s.robes.includes(id)
-          : s.accessories.includes(id);
+          : DECOR[kind] ? ownsDecor(s, kind, id)
+            : s.accessories.includes(id);
+
+/** Starters are always yours, the Cloud seat from Cloud Bun on, the rest once bought. */
+function ownsDecor(s, kind, id) {
+  const it = BY_ID[kind][id];
+  if (!it) return false;
+  if (it.earnedLevel != null) return level(s.qi) >= it.earnedLevel;
+  return it.price === 0 || s.decor.includes(`${kind}:${id}`);
+}
 
 export const teaSlots = (s) => 1 + (s.teaware.includes('chaban') ? 1 : 0) + (s.teaware.includes('shelf') ? 1 : 0);
 
@@ -252,7 +273,7 @@ export const toadPatina = (s) => Math.min(1, s.toadPours / 60);
 
 export function item(kind, id) {
   return kind === 'teaware' ? BY_ID.teaware[id] : kind === 'cup' ? BY_ID.cup[id] : kind === 'tea' ? BY_ID.tea[id]
-    : kind === 'robe' ? BY_ID.robe[id] : BY_ID.accessory[id];
+    : kind === 'robe' ? BY_ID.robe[id] : DECOR[kind] ? BY_ID[kind][id] : BY_ID.accessory[id];
 }
 
 /** What it costs here: the catalogue (iOS) price, scaled. */
@@ -263,8 +284,11 @@ export function cantBuy(s, kind, id) {
   const it = item(kind, id);
   if (!it) return 'unknown';
   if (owns(s, kind, id)) return 'owned';
-  if (it.earnedDays) return 'earned';
+  if (it.earnedDays || it.earnedLevel != null) return 'earned';
   if (kind === 'cup' && id === 'clay') return 'gift';
+  // Tray and shelf looks are for the chaban and the shelf bought in Teaware.
+  if (kind === 'tray' && !s.teaware.includes('chaban')) return 'chaban';
+  if (kind === 'shelf' && !s.teaware.includes('shelf')) return 'shelf';
   if (s.zen < priceOf(it)) return 'zen';
   return null;
 }
@@ -295,6 +319,7 @@ export function buy(s, kind, id, now, { slot = null } = {}) {
     return { ok: true, slot: at };
   }
   if (kind === 'robe') { s.robes.push(id); s.outfit.robe = id; return { ok: true }; }
+  if (DECOR[kind]) { s.decor.push(`${kind}:${id}`); s.deco[kind] = id; return { ok: true }; }
   s.accessories.push(id);
   s.outfit[it.slot] = id;
   return { ok: true };
@@ -313,6 +338,13 @@ function placeNewCup(s, id) {
 export function useVessel(s, id) {
   if (!s.teaware.includes(id) || BY_ID.teaware[id].kind !== 'vessel') return false;
   s.vessel = id;
+  return true;
+}
+
+/** Puts an owned piece of decor on the deck. */
+export function useDecor(s, kind, id) {
+  if (!DECOR[kind] || !owns(s, kind, id)) return false;
+  s.deco[kind] = id;
   return true;
 }
 
@@ -382,6 +414,19 @@ export function blurred(s, kind, items) {
   const waiting = items.filter((it) => !owns(s, kind, it.id) && !it.earnedDays && priceOf(it) > s.zen)
     .sort((a, b) => a.price - b.price);
   return new Set(waiting.slice(3).map((it) => it.id));
+}
+
+/**
+ * Decor's goals (iOS DecorGoals): of all decor not owned and out of reach, the three cheapest show
+ * with a lock ('locked'); the rest are blurred ('far'). Everything else is 'normal'.
+ */
+export function decorLook(s, kind, id) {
+  const it = BY_ID[kind][id];
+  if (owns(s, kind, id) || it.earnedLevel != null || priceOf(it) <= s.zen) return 'normal';
+  // The tea house's room has goals of its own, as it's sold from its own button (iOS).
+  const room = kind.startsWith('th');
+  const waiting = ALL_DECOR_KINDS.filter((k) => k.startsWith('th') === room).flatMap((k) => DECOR[k]).filter((x) => x.earnedLevel == null && !owns(s, x.kind, x.id) && priceOf(x) > s.zen).sort((a, b) => a.price - b.price);
+  return waiting.slice(0, 3).includes(it) ? 'locked' : 'far';
 }
 
 export { VESSELS, CHABAN, SHELF, CUPS, TEAS, ROBES, ACCESSORIES, LEVELS, MAX_TEA_SLOTS };

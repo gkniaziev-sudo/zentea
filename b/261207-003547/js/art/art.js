@@ -3,6 +3,8 @@
 // the bamboo shelf and the growing altar's flames and lanterns. Everything is an SVG string.
 import * as D from './designs.js';
 import { isExtra, extraArt, extraIcon } from './accessories.js';
+import * as DC from './decor.js';
+import { furnitureSVG } from './furniture.js';
 
 export const BRUSH = "'Ma Shan Zheng', 'LXGW WenKai TC', 'Kaiti SC', STKaiti, serif";
 
@@ -187,7 +189,7 @@ export function vesselSVG(vessel, patina = 0, size) {
   if (patina <= 0.01) return svg;
   const id = uid();
   const k = 1 - 0.38 * patina, warm = 0.06 * patina;
-  const filter = `<defs><filter id="pt${id}"><feColorMatrix type="matrix" values="${k + warm} 0 0 0 0  0 ${k} 0 0 0  0 0 ${k - warm} 0 0  0 0 0 1 0"/></filter></defs>`;
+  const filter = `<defs><filter id="pt${id}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${k + warm} 0 0 0 0  0 ${k} 0 0 0  0 0 ${k - warm} 0 0  0 0 0 1 0"/></filter></defs>`;
   return svg.replace(/(<svg[^>]*>)/, `$1${filter}<g filter="url(#pt${id})">`).replace(/<\/svg>\s*$/, '</g></svg>');
 }
 
@@ -207,36 +209,8 @@ export function jarSpot(slot, chaban) {
 }
 export const cupPoint = (place, chaban) => ({ x: TABLE.cupCenters[place], y: TABLE.top - (place < 2 && chaban ? TABLE.trayLift : 0) - 8 });
 
-export function tableShapes(night = false) {
-  const top = night ? '#3A2416' : '#4A2E1E', dark = night ? '#24160E' : '#2E1C12';
-  return `<rect x="108" y="700" width="174" height="11" rx="4" fill="${top}"/><rect x="112" y="711" width="166" height="6" fill="${dark}"/>
-    <rect x="122" y="717" width="7" height="18" fill="${dark}"/><rect x="261" y="717" width="7" height="18" fill="${dark}"/>`;
-}
-
-export function trayShapes() {
-  const r = TABLE.tray;
-  let slats = '';
-  for (let x = r.x + 7; x < r.x + r.w - 3; x += 9) slats += `M${x} ${r.y + 1.5} v${r.h - 3.5} `;
-  return `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="2" fill="#6B4A2E"/>${st(slats, '#4E341F', 1.6)}<rect x="${r.x}" y="${r.y + r.h - 2}" width="${r.w}" height="2" fill="#4E341F"/>`;
-}
-
-export function shelfShapes() {
-  const S = TABLE.shelf, l = S.left, r = S.right, w = r - l;
-  const xs = [l + 2.6, r - 2.6];
-  let s = '';
-  for (const x of xs) {
-    s += `<rect x="${x - 2.4}" y="${S.top - 4}" width="4.8" height="${S.floor - S.top + 4}" rx="2.2" fill="#7E9A46"/><rect x="${x - 1.6}" y="${S.top - 3}" width="1.2" height="${S.floor - S.top + 2}" rx="0.6" fill="#A8C068" opacity="0.8"/>`;
-    for (const y of [S.top + 14, S.top + 34, S.low + 7]) s += `<rect x="${x - 2.7}" y="${y}" width="5.4" height="1.4" rx="0.7" fill="#5A7230"/>`;
-  }
-  s += `<rect x="${l - 2}" y="${S.top - 4.6}" width="${w + 4}" height="3.6" rx="1.8" fill="#7E9A46"/><rect x="${l}" y="${S.top - 4}" width="${w}" height="1" rx="0.5" fill="#A8C068" opacity="0.8"/>`;
-  s += `<path d="M${l + 13} ${S.top - 4.8} h1.2 v4 h-1.2z M${r - 14} ${S.top - 4.8} h1.2 v4 h-1.2z" fill="#5A7230"/>`;
-  for (const y of [S.board, S.low]) {
-    let d = ''; for (let i = 0; i < 7; i++) d += `M${l + i * w / 6} ${y + 0.6} v3.2 `;
-    s += `<rect x="${l - 2.6}" y="${y}" width="${w + 5.2}" height="4.4" rx="1.2" fill="#D4B272"/>${st(d, '#A8864A', 0.6)}<rect x="${l - 2.6}" y="${y + 3.2}" width="${w + 5.2}" height="1.2" fill="#A8864A"/>`;
-  }
-  for (const x of xs) for (const y of [S.top - 3, S.board + 1, S.low + 1]) s += st(`M${x - 3} ${y - 1} l6 4 M${x - 3} ${y + 3} l6 -4`, '#8A6A3E', 0.9, round);
-  return s;
-}
+// Tables, trays and shelves, every look (js/art/furniture.js).
+export { tableShapes, trayShapes, shelfShapes, furnitureSVG } from './furniture.js';
 
 /** The clay tea pet around (119, 694). Pours darken it and build a shine. */
 export function toadShapes(patina, wet = 0) {
@@ -308,6 +282,84 @@ export function altarShapes(day, { mini = false, night = false } = {}) {
 export function altarSVG(day, opts = {}) {
   const vb = opts.mini ? '20 40 200 168' : '0 0 240 260';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" overflow="visible">${altarShapes(day, opts)}</svg>`;
+}
+
+// ------------------------------------------------------------------ plants and pots (iOS PlantArt)
+
+/** The pot with its shadow and soil (water under the lotus), in the plant's 100×120 box. */
+export const potShapes = (potId, plantId = 'pine') =>
+  DC.PLANT_SHADOW + (DC.POTS[potId] || DC.POTS.cobalt) + (plantId === 'lotus' ? '' : DC.SOIL);
+export const plantShapes = (plantId) => DC.PLANTS[plantId] || DC.PLANTS.pine;
+
+/** At night it dims like the tea table's things, and to 90% (iOS PlantArt). */
+const PLANT_NIGHT = '<filter id="plantNight" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.68 0 0 0 0  0 0.66 0 0 0  0 0 0.66 0 0  0 0 0 0.9 0"/></filter>';
+
+/**
+ * Any plant in any pot. On the deck the plant sways on its own above the still pot (`sway`):
+ * a shear about the soil line, two slow waves (CSS .plant-sway). Leaves reach outside the box.
+ */
+export function plantSVG(plantId, potId, { night = false, sway = false, size = 100, viewBox = '-14 -14 128 148' } = {}) {
+  const [, , w, h] = viewBox.split(' ').map(Number);
+  let plant = plantShapes(plantId);
+  if (sway) plant = `<g class="plant-sway"><g class="plant-sway2">${plant}</g></g>`;
+  const body = potShapes(potId, plantId) + plant;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" width="${size}" height="${Math.round(size * h / w)}" aria-hidden="true" style="display:block;overflow:visible">`
+    + (night ? `<defs>${PLANT_NIGHT}</defs><g filter="url(#plantNight)">${body}</g>` : body) + '</svg>';
+}
+
+/** A card's art, as on the decor board: a plant in its board pot, or a pot alone with its soil. */
+// ------------------------------------------------------------------ cushions and rugs (iOS CushionArt, RugArt)
+
+/** A cushion in its 140×56 box, with its shadow. Night dims it (iOS colorMultiply). */
+export const cushionShapes = (id) => DC.CUSHION_SHADOW + (DC.CUSHIONS[id] || DC.CUSHIONS.red);
+export const CUSHION_NIGHT = '<filter id="cushNight" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.78 0 0 0 0  0 0.76 0 0 0  0 0 0.77 0 0  0 0 0 1 0"/></filter>';
+/** On the deck its top ellipse (r 62 at y 30 in its box) is r 68 at (195, 640) (iOS terraceCushionScale). */
+export const CUSHION_K = 68 / 62;
+export const cushionOnDeck = (id) => `translate(${195 - 70 * CUSHION_K} ${640 - 30 * CUSHION_K}) scale(${CUSHION_K})`;
+/** How far up Bun sits, in design points: the imperial cushion is a tall box. */
+export const seatLift = (id) => (id === 'imperial' ? 7 : 0);
+/** The part of the cushion in front of Bun's base, in the scene's units: his robe sinks behind it. */
+export function seatLip(id) {
+  switch (id) {
+    case 'lotus': return 'M138 642 C165 645 225 645 252 642 A57 13 0 0 1 138 642 Z';
+    case 'imperial': return 'M130 635.5 H260 V662 H130 Z';
+    case 'cloud': return 'M127 642 C160 646 230 646 263 642 A68 13 0 0 1 127 642 Z';
+    default: return 'M127 640 C160 643.5 230 643.5 263 640 A68 14 0 0 1 127 640 Z';
+  }
+}
+
+// The rugs' colours (iOS RugStyle): red and gold is the design's rug; these are drawn on its pattern.
+const RUG_COLOURS = {
+  ivory: { edge: '#BFAF92', field: '#EFE6D2', ring: '#C9A24A', centre: '#F8F2E4', motif: '#B8893A' },
+  ink: { edge: '#0B0A09', field: '#1E1A18', ring: '#D9A04A', centre: '#2B2522', motif: '#F2C94C' },
+  twilight: { edge: '#3A1A32', field: '#6E3A5E', ring: '#E8C2A8', centre: '#844A70', motif: '#F6DCE6' },
+};
+/** A rug in the scene's units (box 25, 626, 340×124), or '' for none. */
+export function rugShapes(id) {
+  if (!id || id === 'none') return '';
+  if (DC.RUGS_SHAPED[id]) return DC.RUGS_SHAPED[id];
+  const c = RUG_COLOURS[id];
+  if (!c) return DC.RUG_RED;
+  const e = (rx, ry, rest) => `<ellipse cx="195" cy="688" rx="${rx}" ry="${ry}" ${rest}/>`;
+  return e(156, 54, `fill="${c.edge}"`) + e(150, 50, `fill="${c.field}"`)
+    + e(136, 44, `fill="none" stroke="${c.ring}" stroke-width="3"`) + e(126, 40, `fill="none" stroke="${c.ring}" stroke-width="1.2" stroke-dasharray="6 5"`)
+    + e(100, 31, `fill="${c.centre}"`)
+    + `<path d="M120 688 q12 -10 24 0 q12 -10 24 0 M222 688 q12 -10 24 0 q12 -10 24 0" fill="none" stroke="${c.motif}" stroke-width="1.6" stroke-linecap="round"/>`
+    + `<path d="M42 690 l-6 3 M44 700 l-6 4 M348 690 l6 3 M346 700 l6 4 M48 680 l-6 1 M342 680 l6 1" stroke="${c.ring}" stroke-width="1.4" stroke-linecap="round"/>`;
+}
+export const RUG_NIGHT = '<filter id="rugNight" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.72 0 0 0 0  0 0.68 0 0 0  0 0 0.72 0 0  0 0 0 1 0"/></filter>';
+
+const NO_RUG = '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" style="display:block"><circle cx="12" cy="12" r="9" fill="none" stroke="#D8C8AE" stroke-width="1.8"/><path d="M5.6 18.4 L18.4 5.6" stroke="#D8C8AE" stroke-width="1.8"/></svg>';
+
+/** A card's art, as on the board (iOS DecorThumbnail). `size` is the plant's width; flat things are wider. */
+export function decorIconSVG(item, size = 64) {
+  if (item.kind === 'plant') return plantSVG(item.id, item.board, { size, viewBox: '-6 -8 112 130' });
+  const wide = Math.round(size * 1.1);
+  if (item.kind === 'cushion') return `<svg viewBox="0 0 140 56" width="${wide}" height="${Math.round(wide * 56 / 140)}" aria-hidden="true" style="display:block;overflow:visible">${cushionShapes(item.id)}</svg>`;
+  if (item.kind === 'rug') return item.id === 'none' ? NO_RUG : `<svg viewBox="25 626 340 124" width="${wide}" height="${Math.round(wide * 124 / 340)}" aria-hidden="true" style="display:block">${rugShapes(item.id)}</svg>`;
+  if (item.kind === 'table' || item.kind === 'tray') return furnitureSVG(item.kind, item.id, wide);
+  if (item.kind === 'shelf') return furnitureSVG('shelf', item.id, Math.round(size * 0.62));
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="2 76 96 46" width="${size}" height="${Math.round(size * 46 / 96)}" aria-hidden="true" style="display:block">${potShapes(item.id)}</svg>`;
 }
 
 /** Every brush character the art and catalogue use, for the font request. */
