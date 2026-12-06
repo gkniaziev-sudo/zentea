@@ -11,16 +11,22 @@ import { BUILD } from './build.js';
 import * as P from './platform.js';
 import * as S from './sound.js';
 import * as SS from './soundscape.js';
+import * as AM from './ambient.js';
 import { openSheet, closeSheet, sheetOpen, registerSheet } from './sheets.js';
 import { shopSheet } from './ui/shop.js';
 import { wardrobeSheet } from './ui/wardrobe.js';
 import { altarSheet, journalSheet, settingsSheet } from './ui/misc.js';
+import { placesSheet } from './ui/places.js';
+import * as DE from './ui/decor.js';
+import * as PL from './places.js';
 
 registerSheet('shop', shopSheet);
 registerSheet('wardrobe', wardrobeSheet);
 registerSheet('altar', altarSheet);
 registerSheet('journal', journalSheet);
 registerSheet('settings', settingsSheet);
+registerSheet('places', placesSheet);
+registerSheet('plant', DE.plantSheet);
 
 const params = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
@@ -97,6 +103,7 @@ function renderHUD() {
   const brewed = G.brewedToday(state, now());
   $('brewLabel').textContent = brewed ? t('Tea tomorrow') : t('Tea of the day');
   $('brewBtn').classList.toggle('done', brewed);
+  $('placeName').textContent = t(PL.PLACE[state.place].name);
   $('brewBtn').classList.toggle('pulse', !brewed && (state.taps > 0 || state.days.length > 0));
 }
 
@@ -104,10 +111,15 @@ export function renderScene() {
   const n = now();
   const night = isNight();
   SS.setNight(night);
+  AM.setNight(night);
+  syncPlace(night);
   app.classList.toggle('is-night', night);
   app.classList.toggle('is-day', !night);
   SC.drawBun(stage, state.outfit);
   SC.drawAltar(stage, state.days.length, night);
+  AM.setAltarDay(state.days.length);
+  const d = DE.deck(state);
+  SC.drawPlant(stage, d.plant, d.pot, night);
   $('tableLayer').innerHTML = SC.tableSVG(state, n, { night, empty: ui.emptyCups });
   $('steamLayer').innerHTML = SC.steamSVG(state, { empty: ui.emptyCups });
   $('cupHits').innerHTML = SC.cupHits(state);
@@ -116,6 +128,45 @@ export function renderScene() {
 }
 
 export function render() { renderHUD(); renderScene(); }
+
+// ---------------------------------------------------------------- places
+
+let placeShown = null;   // what the stage shows: 'terrace', or a place and the time of day
+/** Puts the place in the stage; any change after the first crossfades from the old scene over 1.2 s. */
+function syncPlace(night) {
+  const id = state.place;
+  const key = id === 'terrace' ? id : `${id}/${night}`;
+  if (key === placeShown) { if (id === 'teaHouse') PL.drawShelves(state); return; }
+  const ghost = placeShown === null ? null : ghostOf($('placeBox'));
+  placeShown = key;
+  PL.mount(stage, id, night, state).then((ok) => {
+    if (!ok) { if (ghost) ghost.remove(); return; }
+    AM.setPlace(id, PL.tick);
+    SS.setPlace(id);
+    if (!ghost) return;
+    requestAnimationFrame(() => requestAnimationFrame(() => ghost.classList.add('gone')));
+    setTimeout(() => ghost.remove(), 1400);
+  });
+}
+/** The old scene, laid over the new one while it fades away (iOS draws the place just left on top). */
+function ghostOf(box) {
+  const g = box.cloneNode(true);
+  g.removeAttribute('id');
+  g.classList.add('place-ghost');
+  for (const el of g.querySelectorAll('#placeBack, #placeFront, #placeLanterns, #skyLife')) el.removeAttribute('id');
+  box.after(g);
+  return g;
+}
+/** Goes to an open place: the crossfade, then a short line from Bun. */
+function goTo(id) {
+  if (id === state.place || !PL.isOpen(state, id)) return;
+  state.place = id;
+  save();
+  renderHUD();
+  hush();
+  syncPlace(isNight());
+  setTimeout(() => say(t(PL.PLACE[id].line), 5000), 1300);
+}
 
 /** Bun's resting height for his level; a level-up eases him up over 4 s. */
 function placeBun(animate) {
@@ -164,7 +215,7 @@ function onBunTap(e) {
   body.classList.remove('hop'); void body.offsetWidth; body.classList.add('hop');
   floatGain(e, gain, r);
   if (r.tired) { S.tok(0, 'tired'); P.haptic('light'); }
-  else if (r.peak) { S.arpeggio(); P.haptic('heavy'); setTimeout(() => P.haptic('heavy'), 200); sparks(e); }
+  else if (r.peak) { S.arpeggio(0.7); P.haptic('heavy'); setTimeout(() => P.haptic('heavy'), 200); sparks(e); }
   else if (r.rush) { S.tok(motion.n, 'rush'); P.haptic('heavy'); }
   else { S.tok(motion.n); P.haptic('medium'); }
   if (r.peak) {
@@ -185,27 +236,29 @@ function floatGain(e, gain, r) {
   el.className = 'float' + (r.tired ? ' tired' : r.rush || r.peak ? ' rush' : '');
   el.textContent = `+${fmtZen(gain)}`;
   const box = app.getBoundingClientRect();
-  const x = (e.clientX ?? box.width / 2) - box.left + (Math.random() * 30 - 15);
-  const y = (e.clientY ?? box.height / 2) - box.top - 20;
-  el.style.left = `${x}px`; el.style.top = `${y}px`;
+  el.style.left = `${(e.clientX ?? box.width / 2) - box.left}px`;
+  el.style.top = `${(e.clientY ?? box.height / 2) - box.top - 24}px`;
   $('floats').append(el);
-  setTimeout(() => el.remove(), 1200);
+  setTimeout(() => el.remove(), 1000);
+  return el;
 }
 
+/** The peak tap's burst, as iOS: ten sparks fly out from its "+N", sparkles and dots in neon pink, violet and white. */
 function sparks(e) {
   const box = app.getBoundingClientRect();
-  const x = (e.clientX ?? box.width / 2) - box.left, y = (e.clientY ?? box.height / 2) - box.top - 30;
-  const colours = ['#FF5FA2', '#9B6BFF', '#FFFFFF', '#FF8AD0'];
-  for (let i = 0; i < 14; i++) {
+  const x = (e.clientX ?? box.width / 2) - box.left, y = (e.clientY ?? box.height / 2) - box.top - 24;
+  for (let i = 0; i < 10; i++) {
     const s = document.createElement('div');
-    s.className = 'spark';
-    const a = (i / 14) * Math.PI * 2, d = 40 + Math.random() * 40;
+    s.className = 'spark' + (i % 2 === 0 ? ' star' : '');
+    const a = (i / 10) * Math.PI * 2 + 0.3, reach = 46 + (i % 3) * 8;
     s.style.left = `${x}px`; s.style.top = `${y}px`;
-    s.style.background = colours[i % 4];
-    s.style.setProperty('--dx', `${Math.cos(a) * d}px`);
-    s.style.setProperty('--dy', `${Math.sin(a) * d}px`);
+    s.style.background = i % 3 === 0 ? '#FFFFFF' : i % 2 === 0 ? '#FF4FD8' : '#9B6BFF';
+    s.style.setProperty('--x0', `${Math.cos(a) * 8}px`);
+    s.style.setProperty('--y0', `${Math.sin(a) * 8}px`);
+    s.style.setProperty('--dx', `${Math.cos(a) * reach}px`);
+    s.style.setProperty('--dy', `${Math.sin(a) * reach}px`);
     $('floats').append(s);
-    setTimeout(() => s.remove(), 900);
+    setTimeout(() => s.remove(), 1000);
   }
 }
 
@@ -389,6 +442,7 @@ function everySecond() {
   if (r.away) { showAway(r.gain); renderScene(); }
   refillCups();
   renderHUD();
+  DE.tickBar(state);
 }
 
 function onHide() { G.tick(state, now()); save(); store.flush(); S.pause(true); }
@@ -436,6 +490,8 @@ async function boot() {
   document.addEventListener('pointerdown', () => S.unlock(), { capture: true });
   applyI18n();
   SC.buildStage(stage);
+  AM.setAltarDay(state.days.length);
+  AM.start($('skyLife'), $('catLayer'), $('guardLayer'), isNight());
   scaleStage();
   addEventListener('resize', scaleStage);
   for (const ev of ['viewportChanged', 'fullscreenChanged', 'safeAreaChanged', 'contentSafeAreaChanged']) window.Telegram?.WebApp?.onEvent?.(ev, scaleStage);
@@ -467,8 +523,10 @@ async function boot() {
   $('shopBtn').addEventListener('click', () => openSheet('shop', ctx));
   $('styleBtn').addEventListener('click', () => openSheet('wardrobe', ctx));
   $('altarHit').addEventListener('click', () => openSheet('altar', ctx));
+  $('plantHit').addEventListener('click', () => { if (!DE.isTrying()) openSheet('plant', ctx); });
   $('levelCard').addEventListener('click', () => openSheet('journal', ctx));
   $('settingsBtn').addEventListener('click', () => openSheet('settings', ctx));
+  $('placeBtn').addEventListener('click', () => openSheet('places', ctx));
   $('backdrop').addEventListener('click', () => closeSheet(ctx));
 
   setInterval(everySecond, 1000);
@@ -490,11 +548,13 @@ async function boot() {
 /** What the sheets need from the app. */
 export const ctx = {
   get state() { return state; },
-  render, renderScene, renderHUD, save, say, hush, toast, line, $, app, stage, reset,
+  render, renderScene, renderHUD, save, say, hush, toast, line, $, app, stage, reset, goTo,
   close: () => closeSheet(ctx),
+  openShop(tab) { closeSheet(ctx); openSheet('shop', ctx, { tab }); },
   /** A soft glow where a new cup landed, with a tiny haptic. */
-  glowCup(place) { glowAt(SC.cupGlowPoint(state, place), 26); S.plip(); P.haptic('light'); },
+  glowCup(place) { glowAt(SC.cupGlowPoint(state, place), 26); S.clink(); P.haptic('light'); },
   glowTable() { glowAt({ x: 232, y: 680 }, 60); },
+  glowAt,
 };
 
 function glowAt(p, r) {

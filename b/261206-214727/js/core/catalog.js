@@ -218,13 +218,52 @@ export const ACCESSORIES = [
   { id: 'steamer', slot: 'head', name: 'Steamer lid', price: 500 },
   { id: 'pins', slot: 'head', name: 'Jade pins', price: 800 },
   { id: 'mask', slot: 'face', name: 'Sleep mask', price: 200 },
-  { id: 'glasses', slot: 'face', name: 'Round glasses', price: 300 },
+  { id: 'sesame', slot: 'face', name: 'Sesame seeds', price: 200 },
+  { id: 'glasses', slot: 'face', name: 'Glasses', price: 300 },
+  { id: 'moustache', slot: 'face', name: 'Curly moustache', price: 300 },
+  { id: 'hearts', slot: 'face', name: 'Heart shades', price: 350 },
+  { id: 'goatee', slot: 'face', name: 'Goatee', price: 400 },
+  { id: 'monocle', slot: 'face', name: 'Gold monocle', price: 500 },
+  { id: 'butterfly', slot: 'face', name: 'Butterfly', price: 600 },
   { id: 'master', slot: 'face', name: 'Old master', price: 0, earnedDays: 30 },
   { id: 'cup', slot: 'hand', name: 'Teacup', price: 150 },
   { id: 'fan', slot: 'hand', name: 'Fan', price: 350 },
   { id: 'scroll', slot: 'hand', name: 'Scroll', price: 400 },
   { id: 'flute', slot: 'hand', name: 'Bamboo flute', price: 600 },
 ];
+
+// ---- Decor -----------------------------------------------------------------------------------
+// Plants and pots from the iOS catalogue (Game/Decor.swift), art in js/art/decor.js. Only looks, no
+// stats: a zen sink, bought at once with no parcel. Any plant stands in any pot. `board`: the pot a
+// plant's card shows it in, as on the decor board. Starters cost nothing and are always owned.
+
+const plant = (id, name, tier, price, board, fact) => ({ id, name, kind: 'plant', tier, price, board, fact });
+export const PLANTS = [
+  plant('pine', 'Pine bonsai', 'common', 0, 'cobalt', 'Pines are the classic bonsai: evergreen, patient and a little stubborn.'),
+  plant('maple', 'Red maple', 'common', 300, 'stone', 'Its leaves turn red every autumn, even in a pot this small.'),
+  plant('money', 'Money tree', 'common', 400, 'celadon', 'Its braided trunk is said to keep good fortune from slipping away.'),
+  plant('jade', 'Jade plant', 'common', 500, 'yixing', 'Thick round leaves like little coins. It forgives a missed watering.'),
+  plant('ficus', 'Ficus ginseng', 'common', 600, 'terracotta', 'Its fat roots sit above the soil, like a small old man resting.'),
+  plant('bamboo', 'Lucky bamboo', 'rare', 12000, 'porcelain', 'Not a true bamboo at all, but it grows happily for years in a pot.'),
+  plant('orchid', 'Moth orchid', 'rare', 25000, 'celadon', 'A moth orchid can stay in flower for months.'),
+  plant('plum', 'Plum blossom', 'rare', 40000, 'stone', 'Plum blossom opens in late winter, the first flower of the year.'),
+  plant('lotus', 'Lotus bowl', 'legendary', 1500000, 'copper', 'The lotus rises from the mud and opens clean. Monks have loved it for that.'),
+];
+
+const decorPot = (id, name, tier, price, fact) => ({ id, name, kind: 'pot', tier, price, fact });
+export const POTS = [
+  decorPot('cobalt', 'Cobalt glaze', 'common', 0, 'Cobalt blue glaze with waves running round the side.'),
+  decorPot('stone', 'Mountain stone', 'common', 250, 'Rough mountain stone, cool and heavy.'),
+  decorPot('yixing', 'Yixing clay', 'common', 450, 'The same clay as the best teapots, left unglazed.'),
+  decorPot('celadon', 'Celadon', 'rare', 10000, 'A soft green glaze from the old kilns, made to look like jade.'),
+  decorPot('copper', 'Old copper', 'rare', 18000, 'Old copper, gone green and brown with years of rain.'),
+  decorPot('porcelain', 'Blue and white', 'rare', 30000, 'Cobalt flowers painted by hand on white porcelain.'),
+  decorPot('dragon', 'Gold dragon', 'legendary', 1800000, 'A golden dragon coiled round a dark glaze.'),
+];
+export const DECOR_KINDS = ['plant', 'pot'];
+export const DECOR_NAMES = { plant: 'Plants', pot: 'Pots' };
+export const DECOR_NOTES = { plant: 'Any plant goes in any pot', pot: 'Any pot holds any plant' };
+export const DECOR = { plant: PLANTS, pot: POTS };
 
 // ---- Levels ----------------------------------------------------------------------------------
 
@@ -242,4 +281,5 @@ export const LEVELS = [
 const index = (list) => Object.fromEntries(list.map((x) => [x.id, x]));
 export const BY_ID = {
   teaware: index(TEAWARE), cup: index(CUPS), tea: index(TEAS), robe: index(ROBES), accessory: index(ACCESSORIES),
+  plant: index(PLANTS), pot: index(POTS),
 };

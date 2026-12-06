@@ -2,6 +2,8 @@
 // few things that exist only in the iOS code: cups (TeaCup.swift CupArt), the table, the chaban,
 // the bamboo shelf and the growing altar's flames and lanterns. Everything is an SVG string.
 import * as D from './designs.js';
+import { isExtra, extraArt, extraIcon } from './accessories.js';
+import * as DC from './decor.js';
 
 export const BRUSH = "'Ma Shan Zheng', 'LXGW WenKai TC', 'Kaiti SC', STKaiti, serif";
 
@@ -47,7 +49,8 @@ export function bunSVG(robe, outfit = {}, { closed = false, blink = false, size 
   const a = outfit.head, f = outfit.face, h = outfit.hand;
   const mixB = [robe.bc || '#8A4B33', robe.bc2 || robe.bc || '#8A4B33', robe.bc3 || robe.bc || '#8A4B33'];
   const bf = {}; for (let i = 0; i < 6; i++) bf[`b${i}`] = mixB[i % 3];
-  let svg = fill(D.BUN_T, {
+  const tpl = D.BUN_T.replace('<g style="display: {{d.fan}}">', '<!--extra-->$&');
+  let svg = fill(tpl, {
     uid: uid(), w: size, h: Math.round(size * 150 / 160),
     robe: robe.c, robeDark: robe.d, trim: robe.t,
     beadsDisp: on(robe.b), bowDisp: on(a === 'bow'), blossomDisp: on(a === 'blossom'), pinsDisp: on(a === 'pins'),
@@ -65,6 +68,8 @@ export function bunSVG(robe, outfit = {}, { closed = false, blink = false, size 
     openDisp: blink ? 'inline" class="eyes-open' : on(!closed),
     closedDisp: blink ? 'none" class="eyes-closed' : on(closed),
   });
+  // Face items added in iOS after the design go over his face, under the hand items.
+  svg = svg.replace('<!--extra-->', isExtra(f) ? extraArt(f) : '');
   return svg.replace(/font-family="[^"]*Ma Shan Zheng[^"]*"/g, `font-family="${BRUSH}"`);
 }
 
@@ -99,6 +104,7 @@ export function catSVG({ happy = false, size = 70 } = {}) {
 const ITEM_VB = { bow: '76 0 40 30', blossom: '48 0 32 32', pins: '52 0 58 38', steamer: '34 -20 92 66', straw: '26 -12 108 46', crown: '34 14 92 36', nightcap: '36 -6 110 76', catears: '40 4 80 40', master: '44 66 72 80', glasses: '30 72 100 26', mask: '14 64 132 36', fan: '46 86 68 46', scroll: '42 112 76 28', flute: '30 100 104 42', cup: '66 88 28 42' };
 /** An accessory alone, cropped as in design/Item.dc.html. */
 export function itemSVG(id, size = 44) {
+  if (isExtra(id)) return extraIcon(id, size);
   const o = { none: on(id === 'none') };
   for (const k of Object.keys(ITEM_VB).concat(['bird', 'frog', 'panda'])) o[k] = on(k === id);
   return fill(D.ITEM_T, { uid: uid(), w: size, vb: ITEM_VB[id] || '50 45 60 60', on: o });
@@ -182,7 +188,7 @@ export function vesselSVG(vessel, patina = 0, size) {
   if (patina <= 0.01) return svg;
   const id = uid();
   const k = 1 - 0.38 * patina, warm = 0.06 * patina;
-  const filter = `<defs><filter id="pt${id}"><feColorMatrix type="matrix" values="${k + warm} 0 0 0 0  0 ${k} 0 0 0  0 0 ${k - warm} 0 0  0 0 0 1 0"/></filter></defs>`;
+  const filter = `<defs><filter id="pt${id}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${k + warm} 0 0 0 0  0 ${k} 0 0 0  0 0 ${k - warm} 0 0  0 0 0 1 0"/></filter></defs>`;
   return svg.replace(/(<svg[^>]*>)/, `$1${filter}<g filter="url(#pt${id})">`).replace(/<\/svg>\s*$/, '</g></svg>');
 }
 
@@ -305,8 +311,37 @@ export function altarSVG(day, opts = {}) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" overflow="visible">${altarShapes(day, opts)}</svg>`;
 }
 
+// ------------------------------------------------------------------ plants and pots (iOS PlantArt)
+
+/** The pot with its shadow and soil (water under the lotus), in the plant's 100×120 box. */
+export const potShapes = (potId, plantId = 'pine') =>
+  DC.PLANT_SHADOW + (DC.POTS[potId] || DC.POTS.cobalt) + (plantId === 'lotus' ? '' : DC.SOIL);
+export const plantShapes = (plantId) => DC.PLANTS[plantId] || DC.PLANTS.pine;
+
+/** At night it dims like the tea table's things, and to 90% (iOS PlantArt). */
+const PLANT_NIGHT = '<filter id="plantNight" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.68 0 0 0 0  0 0.66 0 0 0  0 0 0.66 0 0  0 0 0 0.9 0"/></filter>';
+
+/**
+ * Any plant in any pot. On the deck the plant sways on its own above the still pot (`sway`):
+ * a shear about the soil line, two slow waves (CSS .plant-sway). Leaves reach outside the box.
+ */
+export function plantSVG(plantId, potId, { night = false, sway = false, size = 100, viewBox = '-14 -14 128 148' } = {}) {
+  const [, , w, h] = viewBox.split(' ').map(Number);
+  let plant = plantShapes(plantId);
+  if (sway) plant = `<g class="plant-sway"><g class="plant-sway2">${plant}</g></g>`;
+  const body = potShapes(potId, plantId) + plant;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" width="${size}" height="${Math.round(size * h / w)}" aria-hidden="true" style="display:block;overflow:visible">`
+    + (night ? `<defs>${PLANT_NIGHT}</defs><g filter="url(#plantNight)">${body}</g>` : body) + '</svg>';
+}
+
+/** A card's art, as on the decor board: a plant in its board pot, or a pot alone with its soil. */
+export function decorIconSVG(item, size = 64) {
+  if (item.kind === 'plant') return plantSVG(item.id, item.board, { size, viewBox: '-6 -8 112 130' });
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="2 76 96 46" width="${size}" height="${Math.round(size * 46 / 96)}" aria-hidden="true" style="display:block">${potShapes(item.id)}</svg>`;
+}
+
 /** Every brush character the art and catalogue use, for the font request. */
 export function brushText(extra = '') {
-  const all = [D.BUN_T, D.JAR_T, D.ITEM_T, D.TERRACE_DAY, D.TERRACE_NIGHT, JSON.stringify(D.ALTAR), extra, '茶禅禪龍鳳福墨天光静道心空氣'].join('');
+  const all = [D.BUN_T, D.JAR_T, D.ITEM_T, D.TERRACE_DAY_FRONT, D.TERRACE_NIGHT_FRONT, JSON.stringify(D.ALTAR), extra, '茶禅禪龍鳳福墨天光静道心空氣'].join('');
   return [...new Set(all.match(/[㐀-鿿]/g) || [])].join('');
 }

@@ -10,12 +10,15 @@ import { t, tc, zen, rate, isRu } from '../i18n.js';
 import * as S from '../sound.js';
 import * as P from '../platform.js';
 import { deliver } from './parcel.js';
+import * as SC from '../scene.js';
+import { decorList, tryOn } from './decor.js';
 
 const LOCK = '<svg class="lock" viewBox="0 0 12 14" aria-hidden="true"><rect x="1.5" y="6" width="9" height="7" rx="1.6" fill="currentColor"/><path d="M3.5 6 V4.2 a2.5 2.5 0 0 1 5 0 V6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
 const COIN = '<span class="coin-dot" aria-hidden="true"></span>';
 
 const CAT_LINES = {
   teaware: ['One pot on the table at a time. Take your time, I’ll keep the kettle warm.', 'Tap a cup or a pot to see it up close and upgrade it.', 'Every cup earns, on the table or not. I counted.'],
+  decor: ['None of this brews tea, but it makes any place feel like home. Try anything on.', 'Try it on first, no rush. Bun likes a pretty corner too.'],
   tea: ['Pick a slot, then Use a tea to put it there. Teas in use add up.', 'Every tea you own adds 2% to all zen. Collecting pays.', 'Smell this one. No, really. Go on.'],
 };
 
@@ -49,7 +52,7 @@ export function shopSheet(el, ctx, arg = {}) {
   let tab = arg.tab || (st().teas.length ? 'teaware' : 'tea');
   let pickedSlot = 0;
   let view = null;   // null: the list; { card: [kind, id] } or { place: cupId }
-  const catLine = { teaware: t(pickFrom(CAT_LINES.teaware)), tea: t(pickFrom(CAT_LINES.tea)) };
+  const catLine = { teaware: t(pickFrom(CAT_LINES.teaware)), tea: t(pickFrom(CAT_LINES.tea)), decor: t(pickFrom(CAT_LINES.decor)) };
   if (!st().flags.upgradesExplained && tab === 'teaware') catLine.teaware = t('The more tea a pot brews, the better it gets. Tap one to upgrade it and it’ll earn more.');
   const scroll = {};
 
@@ -58,16 +61,17 @@ export function shopSheet(el, ctx, arg = {}) {
     el.innerHTML = `
       <div class="sh-head">
         <div class="sh-cat">${A.catSVG({ size: 46 })}</div>
-        <div class="sh-line">${tab === 'teaware' ? catLine.teaware : catLine.tea}</div>
+        <div class="sh-line">${catLine[tab]}</div>
         <div class="sh-zen">${COIN}<span class="zen-n">${zen(s.zen)}</span></div>
         <button class="sh-close" data-close aria-label="${t('Close')}">×</button>
       </div>
       <div class="tabs" role="tablist">
         <button role="tab" data-tab="teaware" aria-selected="${tab === 'teaware'}">${t('Teaware')}</button>
         <button role="tab" data-tab="tea" aria-selected="${tab === 'tea'}">${t('Tea collection')}</button>
+        <button role="tab" data-tab="decor" aria-selected="${tab === 'decor'}">${t('Decor')}</button>
       </div>
       ${tab === 'tea' && !view ? slotPicker(s) : ''}
-      <div class="sh-body" id="shBody">${view ? (view.card ? card(s, ...view.card) : placeChoice(s, view.place)) : tab === 'teaware' ? teawareList(s) : teaList(s)}</div>`;
+      <div class="sh-body" id="shBody">${view ? (view.card ? card(s, ...view.card) : placeChoice(s, view.place)) : tab === 'teaware' ? teawareList(s) : tab === 'decor' ? decorList(s) : teaList(s)}</div>`;
     const body = el.querySelector('#shBody');
     if (!view) body.scrollTop = scroll[tab] || 0;
     body.addEventListener('scroll', () => { if (!view) scroll[tab] = body.scrollTop; });
@@ -208,6 +212,7 @@ export function shopSheet(el, ctx, arg = {}) {
     const s = st();
     const it = G.item(kind, id);
     if (s.zen < G.priceOf(it)) { P.haptic('warning'); ctx.toast(t('Not enough zen yet')); return; }
+    const before = { slots: [...s.slots], vessel: s.vessel, teaware: [...s.teaware] };
     const r = G.buy(s, kind, id, Date.now(), { slot: kind === 'tea' ? pickedSlot : null });
     if (!r.ok) return;
     S.coin(); P.haptic('success');
@@ -219,7 +224,8 @@ export function shopSheet(el, ctx, arg = {}) {
       ctx.glowCup(s.table.indexOf(id));
       return;
     }
-    // Tea and teaware come by parcel, carried up by the cat.
+    // Tea and teaware come by parcel, carried up by the cat; the table waits for it.
+    SC.holdTable(before);
     ctx.close();
     deliver(ctx, kind, id, r);
   }
@@ -242,6 +248,7 @@ export function shopSheet(el, ctx, arg = {}) {
     const b = e.target.closest('button, [data-card]');
     if (!b) return;
     if (b.dataset.close != null) { ctx.close(); return; }
+    if (b.dataset.try) { const [k, id] = b.dataset.try.split(':'); tryOn(ctx, k, id); return; }
     if (b.dataset.tab) { tab = b.dataset.tab; view = null; draw(); return; }
     if (b.dataset.back != null) { view = null; draw(); return; }
     if (b.dataset.slot) { pickedSlot = Number(b.dataset.slot); P.haptic('light'); draw(); return; }
@@ -251,7 +258,7 @@ export function shopSheet(el, ctx, arg = {}) {
       const [k, id] = b.dataset.upgrade.split(':');
       const r = G.upgrade(st(), k, id);
       if (!r.ok) { P.haptic('warning'); ctx.toast(t('Not enough zen yet')); return; }
-      S.chime(); P.haptic('success'); ctx.save(); ctx.renderScene(); ctx.renderHUD(); draw();
+      S.upgrade(); P.haptic('success'); ctx.save(); ctx.renderScene(); ctx.renderHUD(); draw();
       return;
     }
     if (b.dataset.place) {

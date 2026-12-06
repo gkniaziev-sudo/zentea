@@ -4,7 +4,7 @@
 // Functions change the state they are given and return what happened.
 
 import {
-  VESSELS, CHABAN, SHELF, CUPS, TEAS, ROBES, ACCESSORIES, LEVELS, BY_ID, COLLECTION_BONUS, CUP_PLACES, MAX_TEA_SLOTS,
+  VESSELS, CHABAN, SHELF, CUPS, TEAS, ROBES, ACCESSORIES, LEVELS, BY_ID, PLANTS, POTS, DECOR, COLLECTION_BONUS, CUP_PLACES, MAX_TEA_SLOTS,
 } from './catalog.js';
 
 export const VERSION = 2;
@@ -78,6 +78,12 @@ export function newState(now) {
     robes: ['saffron'],
     accessories: [],
     outfit: { robe: 'saffron', head: null, face: null, hand: null },
+    // Decor: what stands on the deck, and what's been bought ('plant:maple', 'pot:stone')
+    plant: 'pine',
+    pot: 'cobalt',
+    decor: [],
+    // Where Bun sits: 'terrace', 'hongKong' (7 days), 'teaHouse' (14), 'bangkok' (21)
+    place: 'terrace',
     // Story flags
     flags: {},
   };
@@ -100,6 +106,10 @@ export function migrate(s, now) {
   out.accessories = (out.accessories || []).filter((id) => BY_ID.accessory[id]);
   if (!out.robes.includes(out.outfit.robe)) out.outfit.robe = 'saffron';
   for (const slot of ['head', 'face', 'hand']) if (out.outfit[slot] && !out.accessories.includes(out.outfit[slot])) out.outfit[slot] = null;
+  out.decor = (Array.isArray(out.decor) ? out.decor : []).filter((k) => { const [kind, id] = k.split(':'); return BY_ID[kind] && BY_ID[kind][id] && DECOR[kind]; });
+  for (const kind of ['plant', 'pot']) if (!owns(out, kind, out[kind])) out[kind] = base[kind];
+  const need = { terrace: 0, hongKong: 7, teaHouse: 14, bangkok: 21 };
+  if (!(out.place in need) || (out.days || []).length < need[out.place]) out.place = 'terrace';
   for (const k of ['zen', 'earned', 'qi', 'taps', 'toadPours']) if (!Number.isFinite(out[k]) || out[k] < 0) out[k] = 0;
   if (!Number.isFinite(out.lastSeen) || out.lastSeen > now) out.lastSeen = now;
   return out;
@@ -127,7 +137,8 @@ export const owns = (s, kind, id) =>
     : kind === 'cup' ? s.cups.includes(id)
       : kind === 'tea' ? s.teas.includes(id)
         : kind === 'robe' ? s.robes.includes(id)
-          : s.accessories.includes(id);
+          : kind === 'plant' || kind === 'pot' ? !!(BY_ID[kind][id] && (BY_ID[kind][id].price === 0 || s.decor.includes(`${kind}:${id}`)))
+            : s.accessories.includes(id);
 
 export const teaSlots = (s) => 1 + (s.teaware.includes('chaban') ? 1 : 0) + (s.teaware.includes('shelf') ? 1 : 0);
 
@@ -252,7 +263,7 @@ export const toadPatina = (s) => Math.min(1, s.toadPours / 60);
 
 export function item(kind, id) {
   return kind === 'teaware' ? BY_ID.teaware[id] : kind === 'cup' ? BY_ID.cup[id] : kind === 'tea' ? BY_ID.tea[id]
-    : kind === 'robe' ? BY_ID.robe[id] : BY_ID.accessory[id];
+    : kind === 'robe' ? BY_ID.robe[id] : kind === 'plant' || kind === 'pot' ? BY_ID[kind][id] : BY_ID.accessory[id];
 }
 
 /** What it costs here: the catalogue (iOS) price, scaled. */
@@ -295,6 +306,7 @@ export function buy(s, kind, id, now, { slot = null } = {}) {
     return { ok: true, slot: at };
   }
   if (kind === 'robe') { s.robes.push(id); s.outfit.robe = id; return { ok: true }; }
+  if (kind === 'plant' || kind === 'pot') { s.decor.push(`${kind}:${id}`); s[kind] = id; return { ok: true }; }
   s.accessories.push(id);
   s.outfit[it.slot] = id;
   return { ok: true };
@@ -313,6 +325,13 @@ function placeNewCup(s, id) {
 export function useVessel(s, id) {
   if (!s.teaware.includes(id) || BY_ID.teaware[id].kind !== 'vessel') return false;
   s.vessel = id;
+  return true;
+}
+
+/** Puts an owned plant or pot on the deck. */
+export function useDecor(s, kind, id) {
+  if (!DECOR[kind] || !owns(s, kind, id)) return false;
+  s[kind] = id;
   return true;
 }
 
@@ -382,6 +401,17 @@ export function blurred(s, kind, items) {
   const waiting = items.filter((it) => !owns(s, kind, it.id) && !it.earnedDays && priceOf(it) > s.zen)
     .sort((a, b) => a.price - b.price);
   return new Set(waiting.slice(3).map((it) => it.id));
+}
+
+/**
+ * Decor's goals (iOS DecorGoals): of all decor not owned and out of reach, the three cheapest show
+ * with a lock ('locked'); the rest are blurred ('far'). Everything else is 'normal'.
+ */
+export function decorLook(s, kind, id) {
+  const it = BY_ID[kind][id];
+  if (owns(s, kind, id) || priceOf(it) <= s.zen) return 'normal';
+  const waiting = [...PLANTS, ...POTS].filter((x) => !owns(s, x.kind, x.id) && priceOf(x) > s.zen).sort((a, b) => a.price - b.price);
+  return waiting.slice(0, 3).includes(it) ? 'locked' : 'far';
 }
 
 export { VESSELS, CHABAN, SHELF, CUPS, TEAS, ROBES, ACCESSORIES, LEVELS, MAX_TEA_SLOTS };

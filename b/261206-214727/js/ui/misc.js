@@ -7,6 +7,7 @@ import * as S from '../sound.js';
 import * as P from '../platform.js';
 import { LOCK } from './shop.js';
 import { BUILD } from '../build.js';
+import * as AM from '../ambient.js';
 
 const days = (n) => plural(n, ['day', 'days'], ['день', 'дня', 'дней']);
 const MILESTONES = [7, 14, 19, 23, 30, 36, 38, 48, 62, 76, 89, 90];
@@ -27,34 +28,67 @@ export function altarCaption(day) {
   return t('Gold canopy on red posts, a halo behind the statue, light on every shelf.');
 }
 
+/**
+ * The full altar, as iOS AltarView: full screen, the altar large, what it is, and under it a row of
+ * small day panels to scroll through: every day reached, the next three, then only the days where
+ * it visibly changes, dimmed with a small lock. Tapping a panel shows that day in the big view;
+ * the row itself is never redrawn, so it stays where it was scrolled.
+ */
 export function altarSheet(el, ctx) {
   const today = ctx.state.days.length;
   let shown = today;
   if (!ctx.state.flags.altarOpened) { ctx.state.flags.altarOpened = true; ctx.save(); ctx.app.classList.add('altar-opened'); }
-  const panelDays = [...new Set([...Array.from({ length: today + 1 }, (_, i) => i), today + 1, today + 2, today + 3, ...MILESTONES])].filter((d) => d >= 0 && d <= 90).sort((a, b) => a - b);
+  const near = Array.from({ length: Math.min(Math.max(today, 0) + 3, 90) }, (_, i) => i + 1);
+  const stripDays = [...near, ...MILESTONES.filter((d) => d > near[near.length - 1])];
   const named = { 7: 'Statue', 30: 'Carved', 90: 'Shrine' };
+  const lock = `<span class="a-lock">${LOCK}</span>`;
 
-  function draw() {
-    const ahead = shown > today;
-    el.innerHTML = `
-      <div class="a-head"><div><div class="a-title">${t('Your altar')}</div><div class="a-line">${shown === today ? altarLine(today) : ahead ? t('Day {d}, still to come', { d: shown }) : t('How it looked on day {d}.', { d: shown })}</div></div>
-        <button class="sh-close" data-close aria-label="${t('Close')}">×</button></div>
-      <div class="a-view${ahead ? ' ahead' : ''}">${A.altarSVG(shown, { night: false })}${ahead ? `<span class="a-badge">${LOCK} ${t('Locked')}</span>` : ''}</div>
-      <p class="a-caption">${ahead ? t('{m} more {days} of tea with Bun to get here.', { m: shown - today, days: days(shown - today) }) + ' ' : ''}${altarCaption(shown)}</p>
-      <div class="group">${t('Every day of tea adds something')}</div>
-      <div class="a-days" id="aDays">${panelDays.map((d) => `<button class="a-day${d === shown ? ' on' : ''}${d > today ? ' ahead' : ''}${d === today ? ' today' : ''}" data-day="${d}">
-        <span class="a-mini">${A.altarSVG(d, { mini: true })}</span><span>${d === today ? t('Today') : t('Day {n}', { n: d })}</span>${named[d] ? `<b>${t(named[d])}</b>` : ''}</button>`).join('')}</div>`;
-    const row = el.querySelector('#aDays');
-    const on = row.querySelector('.on');
-    if (on) row.scrollLeft = on.offsetLeft - row.clientWidth / 2 + on.clientWidth / 2;
+  el.innerHTML = `<button class="a-close" data-close aria-label="${t('Close')}">×</button>
+    <div class="a-scroll">
+      <div class="a-view"><div class="a-art"></div><span class="a-badge">${LOCK}${t('Locked')}</span></div>
+      <div class="a-text"><div class="a-title"></div><div class="a-line"></div><p class="a-caption"></p></div>
+      <div class="a-strip-head">${t('Every day of tea adds something')}</div>
+      <div class="a-days">${stripDays.map((d) => `<button class="a-day${d > today ? ' ahead' : ''}${d === today ? ' today' : ''}${named[d] ? ' named' : ''}" data-day="${d}">
+        <span class="a-mini">${A.altarSVG(d)}${d > today ? lock : ''}</span><span class="a-dl">${d === today ? t('Today') : named[d] ? t(named[d]) : t('Day {n}', { n: d })}</span></button>`).join('')}</div>
+    </div>`;
+  const view = el.querySelector('.a-view'), art = el.querySelector('.a-art');
+
+  function show(first = false) {
+    const ahead = shown > today, picked = shown !== today;
+    // The new day fades in over the old one (iOS: 0.25 s).
+    const layer = document.createElement('div');
+    layer.className = 'a-layer';
+    // From day 90 the cat guards the shrine from its steps, as on the deck.
+    layer.innerHTML = A.altarSVG(shown) + (shown >= 90 ? AM.guardianSVG() : '');
+    if (shown >= 90) AM.watch(layer);
+    art.append(layer);
+    if (first) layer.classList.add('in');
+    else requestAnimationFrame(() => requestAnimationFrame(() => layer.classList.add('in')));
+    setTimeout(() => { while (art.children.length > 1) art.firstChild.remove(); }, first ? 0 : 300);
+    view.classList.toggle('ahead', ahead);
+    el.querySelector('.a-title').textContent = !picked ? t('Your altar') : ahead ? t('Day {d}, still to come', { d: shown }) : t('Day {n}', { n: shown });
+    el.querySelector('.a-line').textContent = !picked ? altarLine(today)
+      : ahead ? t('{m} more {days} of tea with Bun to get here.', { m: shown - today, days: days(shown - today) })
+      : t('How it looked on day {d}.', { d: shown });
+    el.querySelector('.a-caption').textContent = altarCaption(shown);
+    el.querySelectorAll('.a-day').forEach((b) => b.classList.toggle('on', Number(b.dataset.day) === shown));
   }
+  show(true);
+  // Opens centred on today, without a scroll animation.
+  const row = el.querySelector('.a-days');
+  const centre = row.querySelector(`[data-day="${Math.min(Math.max(today, 1), 90)}"]`);
+  requestAnimationFrame(() => { if (centre) row.scrollLeft = centre.offsetLeft - (row.clientWidth - centre.offsetWidth) / 2; });
+
   el.onclick = (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.close != null) { ctx.close(); return; }
-    if (b.dataset.day) { shown = Number(b.dataset.day); P.haptic('light'); draw(); }
+    if (b.dataset.day) {
+      const d = Number(b.dataset.day);
+      if (d === shown) return;
+      shown = d; P.haptic('light'); show();
+    }
   };
-  draw();
   return () => { el.onclick = null; };
 }
 
@@ -104,35 +138,52 @@ const SPEAKER_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden
 const SPEAKER_ON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 
 export function settingsSheet(el, ctx) {
+  // As the iOS Settings sheet: one card each for the language and the two volumes, then the note
+  // about the silent switch, starting over, and the version with the font credits.
   const vol = S.volumes();
-  const slider = (which, label, v) => `<div class="set-row vol"><span>${t(label)}</span>
-      <div class="vol-row"><button class="vol-end" data-vol="${which}" data-to="0" aria-label="${t('Off')}">${SPEAKER_OFF}</button>
+  const forced = localStorage.getItem('zentea.lang');
+  const choice = forced === 'ru' || forced === 'en' ? forced : 'system';
+  const pct = (v) => (Math.round(v * 100) === 0 ? t('Off') : `${Math.round(v * 100)}%`);
+  const volumeCard = (which, label, note, v) => `<div class="set-card">
+      <div class="set-card-head"><span>${t(label)}</span><span class="set-value" data-vol-value="${which}">${pct(v)}</span></div>
+      <div class="vol-row"><button class="vol-end" data-vol="${which}" data-to="0" aria-label="${t('Turn {x} off', { x: t(label) })}">${SPEAKER_OFF}</button>
       <input type="range" min="0" max="100" step="1" value="${Math.round(v * 100)}" data-vol-slider="${which}" aria-label="${t(label)}">
-      <button class="vol-end" data-vol="${which}" data-to="100" aria-label="${t('Full')}">${SPEAKER_ON}</button></div></div>`;
+      <button class="vol-end" data-vol="${which}" data-to="100" aria-label="${t('Turn {x} all the way up', { x: t(label) })}">${SPEAKER_ON}</button></div>
+      <div class="set-note">${t(note)}</div></div>`;
+  const langs = [['system', t('As the phone')], ['en', 'English'], ['ru', 'Русский']];
   el.innerHTML = `
     <div class="a-head"><div class="a-title">${t('Settings')}</div><button class="sh-close" data-close aria-label="${t('Close')}">×</button></div>
-    <div class="set-row"><span>${t('Language')}</span><div class="seg">
-      <button data-lang="ru" aria-pressed="${lang === 'ru'}">Русский</button><button data-lang="en" aria-pressed="${lang === 'en'}">English</button></div></div>
-    ${slider('sound', 'Sounds', vol.sound)}
-    ${slider('music', 'Music', vol.music)}
-    <p class="set-small">${t('Sound follows the silent switch, like other games.')}</p>
-    <p class="a-caption">${t('You can buy tea. You can’t buy enlightenment.')}</p>
+    <div class="set-cards">
+    <div class="set-card">
+      <div class="set-card-head"><span>${t('Language')}</span><span class="set-value">${isRu ? 'Русский' : 'English'}</span></div>
+      <div class="lang-seg">${langs.map(([k, label]) => `<button data-lang="${k}" aria-pressed="${k === choice}">${label}</button>`).join('')}</div>
+    </div>
+    ${volumeCard('sound', 'Sounds', 'Birds, wind, tea and the little things', vol.sound)}
+    ${volumeCard('music', 'Music', 'A quiet plucked string over a soft drone', vol.music)}
+    <p class="set-note">${t('Sound follows the silent switch, like other games.')}</p>
     <button class="secondary danger" data-reset>${t('Reset all progress…')}</button>
-    <p class="set-small">Zen Tea ${BUILD === 'dev' ? '' : BUILD} · ${isRu ? 'шрифты' : 'fonts'}: Fredoka, Ma Shan Zheng (OFL)</p>`;
+    <div class="set-about">Zen Tea ${BUILD === 'dev' ? '' : BUILD}<br>${t('Fonts: Fredoka and Ma Shan Zheng, under the SIL Open Font License.')}</div>
+    </div>`;
+  const showValue = (which, v) => { const n = el.querySelector(`[data-vol-value="${which}"]`); if (n) n.textContent = pct(v); };
   el.oninput = (e) => {
     const r = e.target.closest('[data-vol-slider]');
-    if (r) S.saveVolume(r.dataset.volSlider, Number(r.value) / 100);
+    if (r) { S.saveVolume(r.dataset.volSlider, Number(r.value) / 100); showValue(r.dataset.volSlider, Number(r.value) / 100); }
   };
   el.onchange = (e) => { if (e.target.closest('[data-vol-slider="sound"]')) S.chime(); };
   el.onclick = async (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.close != null) { ctx.close(); return; }
-    if (b.dataset.lang) { localStorage.setItem('zentea.lang', b.dataset.lang); ctx.save(); location.reload(); return; }
+    if (b.dataset.lang) {
+      if (b.dataset.lang === choice) return;
+      if (b.dataset.lang === 'system') localStorage.removeItem('zentea.lang'); else localStorage.setItem('zentea.lang', b.dataset.lang);
+      ctx.save(); location.reload(); return;
+    }
     if (b.dataset.vol) {
       const v = Number(b.dataset.to);
       S.saveVolume(b.dataset.vol, v / 100);
       el.querySelector(`[data-vol-slider="${b.dataset.vol}"]`).value = v;
+      showValue(b.dataset.vol, v / 100);
       if (b.dataset.vol === 'sound' && v > 0) S.chime();
       return;
     }

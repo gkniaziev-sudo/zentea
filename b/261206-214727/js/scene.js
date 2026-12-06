@@ -1,8 +1,8 @@
-// The terrace in the design's 390×844 space: the scene by day or night (designs.js), the growing
+// The terrace in the design's 390×844 space: the place's scene by day or night (js/places.js), the growing
 // altar, Bun, the tea table with what the player owns, steam. Built once, then parts are redrawn
 // when the state they show changes.
 import * as A from './art/art.js';
-import { TERRACE_DAY, TERRACE_NIGHT, VINE_DAY, VINE_NIGHT, BONSAI_DAY, BONSAI_NIGHT } from './art/designs.js';
+import { VINE_DAY, VINE_NIGHT } from './art/designs.js';
 import * as G from './core/game.js';
 import { BY_ID } from './core/catalog.js';
 import { t } from './i18n.js';
@@ -15,16 +15,23 @@ export function restingLift(qi) {
   return REST[i] + (REST[i + 1] - REST[i]) * G.levelProgress(qi);
 }
 
-const NIGHT_DIM = '<filter id="tableNight"><feColorMatrix type="matrix" values="0.74 0 0 0 0  0 0.72 0 0 0  0 0 0.78 0 0  0 0 0 1 0"/></filter>';
+const NIGHT_DIM = '<filter id="tableNight" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.74 0 0 0 0  0 0.72 0 0 0  0 0 0.78 0 0  0 0 0 1 0"/></filter>';
 
 export function buildStage(stage) {
   stage.innerHTML = `
-    <div class="layer scene day">${TERRACE_DAY}</div>
-    <div class="layer scene night">${TERRACE_NIGHT}</div>
+    <div class="place-box" id="placeBox">
+      <div class="layer" id="placeBack"></div>
+      <svg class="layer sky-life" id="skyLife" viewBox="0 0 390 844" aria-hidden="true"></svg>
+      <div class="layer" id="placeFront"></div>
+      <div class="layer" id="placeLanterns"></div>
+    </div>
+    <svg class="layer cat-layer" id="catLayer" viewBox="0 0 390 844" aria-hidden="true"></svg>
     <div class="prop vine left"><div class="day">${VINE_DAY}</div><div class="night">${VINE_NIGHT}</div></div>
     <div class="prop vine right"><div class="day">${VINE_DAY}</div><div class="night">${VINE_NIGHT}</div></div>
-    <div class="prop bonsai"><div class="day">${BONSAI_DAY}</div><div class="night">${BONSAI_NIGHT}</div></div>
+    <div class="prop plant" id="plantSpot"></div>
     <div class="altar-mini" id="altarMini"></div>
+    <svg class="layer cat-layer" id="guardLayer" viewBox="0 0 390 844" aria-hidden="true"></svg>
+    <button class="plant-hit" id="plantHit" data-label="Plant"></button>
     <button class="altar-hit" id="altarHit"><span class="altar-label" id="altarLabel"></span></button>
     <div class="bun-spot" id="bunSpot">
       <div class="bun-shadow" id="bunShadow"></div>
@@ -53,6 +60,17 @@ export function drawBun(stage, outfit) {
   stage.querySelector('#bunBody').innerHTML = A.bunSVG(robe, outfit, { blink: true, size: 160 });
 }
 
+// ------------------------------------------------------------------ the plant
+
+let plantKey = '';
+/** The plant in its pot on the deck (or what's being tried on), swaying gently by day and night. */
+export function drawPlant(stage, plant, pot, night) {
+  const key = `${plant}/${pot}/${night}`;
+  if (key === plantKey) return;
+  plantKey = key;
+  stage.querySelector('#plantSpot').innerHTML = A.plantSVG(plant, pot, { night, sway: true });
+}
+
 // ------------------------------------------------------------------ the altar
 
 let altarKey = '';
@@ -66,8 +84,14 @@ export function drawAltar(stage, day, night, { glow = false } = {}) {
 
 // ------------------------------------------------------------------ the tea table
 
+// While the cat brings a parcel the table keeps what it had until the new piece lands (as iOS).
+let held = null;
+/** `h`: the table's fields from before the purchase ({ slots, vessel, teaware }), or null to let go. */
+export function holdTable(h) { held = h; }
+
 /** What stands on the table, in scene coordinates. `empty[i]`: cup place i was just drunk from. */
 export function tableSVG(s, now, { night = false, empty = [] } = {}) {
+  if (held) s = { ...s, ...held };
   const T = A.TABLE;
   const chaban = s.teaware.includes('chaban'), shelf = s.teaware.includes('shelf');
   const lift = chaban ? T.trayLift : 0;
@@ -113,6 +137,7 @@ export function tableSVG(s, now, { night = false, empty = [] } = {}) {
 
 /** Steam rises only from what holds fresh tea: the vessel when a tea is in use, and full cups. */
 export function steamSVG(s, { empty = [] } = {}) {
+  if (held) s = { ...s, ...held };
   const T = A.TABLE;
   const lift = s.teaware.includes('chaban') ? T.trayLift : 0;
   let g = '';
