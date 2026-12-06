@@ -1,0 +1,387 @@
+// The game's rules: income, taps, the tea of the day, buying, using and upgrading.
+// Plain data in, plain data out: no DOM, no Telegram, no clock of its own (every call takes `now`
+// in ms), so the same file can run on a server later and check what the client did.
+// Functions change the state they are given and return what happened.
+
+import {
+  VESSELS, CHABAN, SHELF, CUPS, TEAS, ROBES, ACCESSORIES, LEVELS, BY_ID, COLLECTION_BONUS, CUP_PLACES, MAX_TEA_SLOTS,
+} from './catalog.js';
+
+export const VERSION = 2;
+
+// ---- Tunable numbers -------------------------------------------------------------------------
+
+export const RULES = {
+  /// Income while away: full speed for this long, then `awaySlowRate` of it, up to `awayMaxHours`.
+  awayFullHours: 2,
+  awayFullHoursPlus: 4,
+  awaySlowRate: 0.1,
+  awayMaxHours: 24,
+  /// A gap longer than this counts as being away (shown as "while you were away").
+  awayAfterSeconds: 60,
+  /// The tea of the day: zen = (base + this many seconds of the table's income) × its bonus.
+  dailyBaseZen: 150,
+  dailyIdleSeconds: 1800,
+  /// Qi from each day's tea. The very first one lifts Bun a whole level.
+  dailyQi: 10,
+  /// Upgrades (called seasoning in the iOS code): each level adds this share of the item's output.
+  seasonStep: 0.25,
+  seasonGrowthVessel: 1.15,
+  seasonGrowthCup: 1.3,
+  seasonPriceFactor: 3,
+  seasonFloor: 200,
+  /// Tapping: taps to the top, the last few are worth double, and he rests this long after.
+  tapsToPeak: 100,
+  /// Every zen price is the iOS price times this (the web game has no meditation to pace it).
+  priceScale: 2,
+  /// Each tap also gives this many seconds of the table's income, so tapping keeps mattering.
+  tapSeconds: 5,
+  rushTaps: 5,
+  tiredSeconds: 10,
+};
+
+const HOUR = 3600e3, DAY = 86400e3;
+
+// ---- Days ------------------------------------------------------------------------------------
+
+/** Local calendar day, "2026-12-06". */
+export function dayKey(ms) {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+// ---- State -----------------------------------------------------------------------------------
+
+export function newState(now) {
+  return {
+    v: VERSION,
+    createdAt: now,
+    lastSeen: now,
+    zen: 0,
+    earned: 0,          // all zen ever earned, for stats
+    taps: 0,
+    qi: 0,
+    days: [],           // day keys with the tea of the day
+    toadPours: 0,
+    plus: false,
+    // Teaware
+    teaware: ['gaiwan'],
+    vessel: 'gaiwan',
+    levels: {},         // "vessel:gaiwan" / "cup:clay" -> upgrade level
+    cups: [],
+    table: [null, null, null],  // cup ids on the table
+    // Teas
+    teas: [],
+    slots: [null, null, null],
+    unpacked: {},       // tea id -> ms, for raw pu'er's rest
+    // Wardrobe
+    robes: ['saffron'],
+    accessories: [],
+    outfit: { robe: 'saffron', head: null, face: null, hand: null },
+    // Story flags
+    flags: {},
+  };
+}
+
+/** Brings an older or partial save up to date. Unknown ids are dropped, never crash the game. */
+export function migrate(s, now) {
+  const base = newState(now);
+  if (!s || typeof s !== 'object' || s.v !== VERSION) return base;   // the pomodoro save (v1) is not carried over
+  const out = { ...base, ...s, outfit: { ...base.outfit, ...(s.outfit || {}) }, flags: { ...(s.flags || {}) } };
+  out.teaware = (out.teaware || []).filter((id) => BY_ID.teaware[id]);
+  if (!out.teaware.includes('gaiwan')) out.teaware.unshift('gaiwan');
+  if (!out.teaware.includes(out.vessel) || BY_ID.teaware[out.vessel].kind !== 'vessel') out.vessel = 'gaiwan';
+  out.cups = (out.cups || []).filter((id) => BY_ID.cup[id]);
+  out.table = [0, 1, 2].map((i) => (out.cups.includes(out.table?.[i]) ? out.table[i] : null));
+  out.teas = (out.teas || []).filter((id) => BY_ID.tea[id]);
+  out.slots = [0, 1, 2].map((i) => (out.teas.includes(out.slots?.[i]) && i < teaSlots(out) ? out.slots[i] : null));
+  out.robes = (out.robes || []).filter((id) => BY_ID.robe[id]);
+  if (!out.robes.includes('saffron')) out.robes.unshift('saffron');
+  out.accessories = (out.accessories || []).filter((id) => BY_ID.accessory[id]);
+  if (!out.robes.includes(out.outfit.robe)) out.outfit.robe = 'saffron';
+  for (const slot of ['head', 'face', 'hand']) if (out.outfit[slot] && !out.accessories.includes(out.outfit[slot])) out.outfit[slot] = null;
+  for (const k of ['zen', 'earned', 'qi', 'taps', 'toadPours']) if (!Number.isFinite(out[k]) || out[k] < 0) out[k] = 0;
+  if (!Number.isFinite(out.lastSeen) || out.lastSeen > now) out.lastSeen = now;
+  return out;
+}
+
+// ---- Levels ----------------------------------------------------------------------------------
+
+export function level(qi) {
+  let i = 0;
+  while (i + 1 < LEVELS.length && qi >= LEVELS[i + 1].qi) i++;
+  return i;
+}
+
+/** 0…1 through the current level (1 at the top level). */
+export function levelProgress(qi) {
+  const i = level(qi);
+  if (i + 1 >= LEVELS.length) return 1;
+  return (qi - LEVELS[i].qi) / (LEVELS[i + 1].qi - LEVELS[i].qi);
+}
+
+// ---- What the table makes ----------------------------------------------------------------------
+
+export const owns = (s, kind, id) =>
+  kind === 'teaware' ? s.teaware.includes(id)
+    : kind === 'cup' ? s.cups.includes(id)
+      : kind === 'tea' ? s.teas.includes(id)
+        : kind === 'robe' ? s.robes.includes(id)
+          : s.accessories.includes(id);
+
+export const teaSlots = (s) => 1 + (s.teaware.includes('chaban') ? 1 : 0) + (s.teaware.includes('shelf') ? 1 : 0);
+
+export const upgradeLevel = (s, kind, id) => s.levels[`${kind}:${id}`] || 0;
+export const upgradeMultiplier = (lvl) => 1 + RULES.seasonStep * lvl;
+
+/** Hours a raw pu'er still rests before its effect starts (0 when ready). */
+export function restLeftHours(s, teaId, now) {
+  const t = BY_ID.tea[teaId];
+  if (!t || !t.restHours) return 0;
+  const at = s.unpacked[teaId];
+  if (at == null) return t.restHours;
+  return Math.max(0, t.restHours - (now - at) / HOUR);
+}
+
+/** Effects of the teas on the table that are ready. */
+export function activeEffects(s, now) {
+  return s.slots.filter(Boolean).filter((id) => restLeftHours(s, id, now) === 0).map((id) => BY_ID.tea[id].effect);
+}
+
+export const collectionMultiplier = (s) => 1 + COLLECTION_BONUS * s.teas.length;
+
+export function zenPerSecond(s, now) {
+  const v = BY_ID.teaware[s.vessel];
+  let zps = v.zps * upgradeMultiplier(upgradeLevel(s, 'vessel', v.id));
+  for (const id of s.cups) zps += BY_ID.cup[id].zps * upgradeMultiplier(upgradeLevel(s, 'cup', id));
+  if (s.teaware.includes('chaban')) zps += CHABAN.zps;
+  for (const e of activeEffects(s, now)) if (e.zps) zps += e.zps;
+  return zps * collectionMultiplier(s);
+}
+
+export function tapPower(s, now) {
+  const v = BY_ID.teaware[s.vessel];
+  let p = 1 + v.tap * upgradeMultiplier(upgradeLevel(s, 'vessel', v.id));
+  if (s.teaware.includes('chaban')) p += CHABAN.tap;
+  for (const e of activeEffects(s, now)) if (e.tap) p += e.tap;
+  return Math.round(p * collectionMultiplier(s) + RULES.tapSeconds * zenPerSecond(s, now));
+}
+
+const bonus = (s, now, key) => activeEffects(s, now).reduce((sum, e) => sum + (e[key] || 0) / 100, 0);
+export const dailyBonus = (s, now) => bonus(s, now, 'daily');
+export const awayBonus = (s, now) => bonus(s, now, 'away');
+
+// ---- Time --------------------------------------------------------------------------------------
+
+/** What `ms` away earns: full speed at first, then slower, never past the cap. */
+export function awayIncome(s, ms, now) {
+  const full = (s.plus ? RULES.awayFullHoursPlus : RULES.awayFullHours) * HOUR;
+  const capped = Math.min(ms, RULES.awayMaxHours * HOUR);
+  const seconds = (Math.min(capped, full) + Math.max(0, capped - full) * RULES.awaySlowRate) / 1000;
+  return seconds * zenPerSecond(s, now) * (1 + awayBonus(s, now));
+}
+
+/**
+ * Brings the state up to `now`. A short gap pays the table's income as it ran; a long one
+ * (the app was closed) pays income while away. Returns { away, gain }.
+ */
+export function tick(s, now) {
+  const dt = now - s.lastSeen;
+  s.lastSeen = Math.max(s.lastSeen, now);
+  if (dt <= 0) return { away: false, gain: 0 };
+  const gain = dt > RULES.awayAfterSeconds * 1000 ? awayIncome(s, dt, now) : (dt / 1000) * zenPerSecond(s, now);
+  add(s, gain);
+  return { away: dt > RULES.awayAfterSeconds * 1000, gain, ms: dt };
+}
+
+function add(s, zen) {
+  s.zen += zen;
+  s.earned += zen;
+}
+
+// ---- Tapping -----------------------------------------------------------------------------------
+
+/** One tap on Bun. `rush`: one of the last taps before his peak (double). `tired`: he's resting (1 zen). */
+export function tap(s, now, { rush = false, tired = false } = {}) {
+  const gain = tired ? 1 : tapPower(s, now) * (rush ? 2 : 1);
+  add(s, gain);
+  s.taps += 1;
+  return gain;
+}
+
+// ---- The tea of the day ------------------------------------------------------------------------
+
+export const brewedToday = (s, now) => s.days.includes(dayKey(now));
+
+/** Which tea Bun brews today: one from the table or the collection, else the cat's house Long Jing. */
+export function teaOfTheDay(s, now) {
+  const pool = s.teas.length ? s.teas : ['longjing'];
+  const day = Math.floor((now - new Date(now).getTimezoneOffset() * 60e3) / DAY);
+  return pool[((day % pool.length) + pool.length) % pool.length];
+}
+
+/**
+ * Brews the tea of the day: once a day it gives qi and zen, counts the day for the altar
+ * and earned items, and pours over the toad. Returns what happened, or null if already done.
+ */
+export function brewDaily(s, now) {
+  if (brewedToday(s, now)) return null;
+  const levelBefore = level(s.qi);
+  const first = s.days.length === 0;
+  let qi = RULES.dailyQi;
+  if (first && levelBefore + 1 < LEVELS.length) qi = Math.max(qi, LEVELS[levelBefore + 1].qi - s.qi);
+  const zen = (RULES.dailyBaseZen + RULES.dailyIdleSeconds * zenPerSecond(s, now)) * (1 + dailyBonus(s, now));
+  s.qi += qi;
+  add(s, zen);
+  s.days.push(dayKey(now));
+  s.toadPours += 1;
+  const tea = teaOfTheDay(s, now);
+  // The cat's first gift: the clay cup, on the table.
+  let gift = null;
+  if (first && !s.cups.includes('clay')) { placeNewCup(s, 'clay'); gift = 'clay'; }
+  const earned = [];
+  for (const r of ROBES) if (r.earnedDays && s.days.length >= r.earnedDays && !s.robes.includes(r.id)) { s.robes.push(r.id); earned.push({ kind: 'robe', id: r.id }); }
+  for (const a of ACCESSORIES) if (a.earnedDays && s.days.length >= a.earnedDays && !s.accessories.includes(a.id)) { s.accessories.push(a.id); earned.push({ kind: 'accessory', id: a.id }); }
+  return { tea, qi, zen, day: s.days.length, levelBefore, levelAfter: level(s.qi), gift, earned };
+}
+
+/** The toad: lighter clay, darker and glossier with every pour (full after 60). */
+export const toadPatina = (s) => Math.min(1, s.toadPours / 60);
+
+// ---- Prices ------------------------------------------------------------------------------------
+
+export function item(kind, id) {
+  return kind === 'teaware' ? BY_ID.teaware[id] : kind === 'cup' ? BY_ID.cup[id] : kind === 'tea' ? BY_ID.tea[id]
+    : kind === 'robe' ? BY_ID.robe[id] : BY_ID.accessory[id];
+}
+
+/** What it costs here: the catalogue (iOS) price, scaled. */
+export const priceOf = (it) => Math.round(it.price * RULES.priceScale);
+
+/** Why it can't be bought, or null. */
+export function cantBuy(s, kind, id) {
+  const it = item(kind, id);
+  if (!it) return 'unknown';
+  if (owns(s, kind, id)) return 'owned';
+  if (it.earnedDays) return 'earned';
+  if (kind === 'cup' && id === 'clay') return 'gift';
+  if (s.zen < priceOf(it)) return 'zen';
+  return null;
+}
+
+/**
+ * Buys something. Teaware goes on the table (a new vessel replaces the one in use), a cup takes
+ * an empty place (or waits in the collection: `needsPlace`), a tea goes into the first empty slot
+ * (or the picked one). Returns { ok, reason?, needsPlace? }.
+ */
+export function buy(s, kind, id, now, { slot = null } = {}) {
+  const why = cantBuy(s, kind, id);
+  if (why) return { ok: false, reason: why };
+  const it = item(kind, id);
+  s.zen -= priceOf(it);
+  if (kind === 'teaware') {
+    s.teaware.push(id);
+    if (it.kind === 'vessel') s.vessel = id;
+    return { ok: true };
+  }
+  if (kind === 'cup') return { ok: true, needsPlace: !placeNewCup(s, id) };
+  if (kind === 'tea') {
+    s.teas.push(id);
+    if (it.restHours) s.unpacked[id] = now;
+    const n = teaSlots(s);
+    const empty = s.slots.findIndex((x, i) => i < n && !x);
+    const at = empty >= 0 ? empty : slot != null && slot < n ? slot : -1;
+    if (at >= 0) s.slots[at] = id;
+    return { ok: true, slot: at };
+  }
+  if (kind === 'robe') { s.robes.push(id); s.outfit.robe = id; return { ok: true }; }
+  s.accessories.push(id);
+  s.outfit[it.slot] = id;
+  return { ok: true };
+}
+
+function placeNewCup(s, id) {
+  if (!s.cups.includes(id)) s.cups.push(id);
+  const empty = s.table.indexOf(null);
+  if (empty < 0) return false;
+  s.table[empty] = id;
+  return true;
+}
+
+// ---- Using what you own ------------------------------------------------------------------------
+
+export function useVessel(s, id) {
+  if (!s.teaware.includes(id) || BY_ID.teaware[id].kind !== 'vessel') return false;
+  s.vessel = id;
+  return true;
+}
+
+/** Puts an owned cup on the table at `place` (0–2). The cup there goes back to the collection, still earning. */
+export function placeCup(s, id, place) {
+  if (!s.cups.includes(id) || place < 0 || place >= CUP_PLACES) return false;
+  const from = s.table.indexOf(id);
+  if (from >= 0) s.table[from] = s.table[place];
+  s.table[place] = id;
+  return true;
+}
+
+/** Puts an owned tea in a slot; a tea already in another slot swaps over. `null` takes it off. */
+export function setTeaSlot(s, slot, id) {
+  if (slot < 0 || slot >= teaSlots(s)) return false;
+  if (id == null) { s.slots[slot] = null; return true; }
+  if (!s.teas.includes(id)) return false;
+  const from = s.slots.indexOf(id);
+  if (from >= 0) s.slots[from] = s.slots[slot];
+  s.slots[slot] = id;
+  return true;
+}
+
+export function wear(s, kind, id) {
+  if (kind === 'robe') {
+    if (!s.robes.includes(id)) return false;
+    s.outfit.robe = id;
+    return true;
+  }
+  if (id == null) { s.outfit[kind] = null; return true; }
+  const a = BY_ID.accessory[id];
+  if (!a || a.slot !== kind || !s.accessories.includes(id)) return false;
+  s.outfit[kind] = id;
+  return true;
+}
+
+// ---- Upgrades ----------------------------------------------------------------------------------
+
+/** What the next level of an owned vessel or cup costs. */
+export function upgradeCost(s, kind, id) {
+  const it = kind === 'vessel' ? BY_ID.teaware[id] : BY_ID.cup[id];
+  const growth = kind === 'vessel' ? RULES.seasonGrowthVessel : RULES.seasonGrowthCup;
+  const base = Math.max(RULES.seasonFloor, priceOf(it) * RULES.seasonPriceFactor);
+  return Math.round(base * growth ** upgradeLevel(s, kind, id));
+}
+
+export function upgrade(s, kind, id) {
+  const ok = kind === 'vessel' ? s.teaware.includes(id) && BY_ID.teaware[id].kind === 'vessel' : s.cups.includes(id);
+  if (!ok) return { ok: false, reason: 'owned' };
+  const cost = upgradeCost(s, kind, id);
+  if (s.zen < cost) return { ok: false, reason: 'zen' };
+  s.zen -= cost;
+  s.levels[`${kind}:${id}`] = upgradeLevel(s, kind, id) + 1;
+  return { ok: true, cost };
+}
+
+/** A vessel's patina from its level: half way at level 20, never quite full. */
+export const patina = (lvl) => lvl / (lvl + 20);
+
+// ---- Goals -------------------------------------------------------------------------------------
+
+/**
+ * The goal rule shared with the iOS shop: of the items not owned and not affordable, the three
+ * cheapest show in full (dimmed, with a lock); the rest are blurred. Returns a Set of ids to blur.
+ */
+export function blurred(s, kind, items) {
+  const waiting = items.filter((it) => !owns(s, kind, it.id) && !it.earnedDays && priceOf(it) > s.zen)
+    .sort((a, b) => a.price - b.price);
+  return new Set(waiting.slice(3).map((it) => it.id));
+}
+
+export { VESSELS, CHABAN, SHELF, CUPS, TEAS, ROBES, ACCESSORIES, LEVELS, MAX_TEA_SLOTS };
