@@ -101,12 +101,16 @@ export function journalSheet(el, ctx) {
 
 export function settingsSheet(el, ctx) {
   const muted = localStorage.getItem('zentea.muted') === '1';
+  const musicOff = localStorage.getItem('zentea.musicOff') === '1';
   el.innerHTML = `
     <div class="a-head"><div class="a-title">${t('Settings')}</div><button class="sh-close" data-close aria-label="${t('Close')}">×</button></div>
     <div class="set-row"><span>${t('Language')}</span><div class="seg">
       <button data-lang="ru" aria-pressed="${lang === 'ru'}">Русский</button><button data-lang="en" aria-pressed="${lang === 'en'}">English</button></div></div>
     <div class="set-row"><span>${t('Sounds')}</span><div class="seg">
       <button data-sound="on" aria-pressed="${!muted}">${t('On')}</button><button data-sound="off" aria-pressed="${muted}">${t('Off')}</button></div></div>
+    <div class="set-row"><span>${t('Music')}</span><div class="seg">
+      <button data-music="on" aria-pressed="${!musicOff}">${t('On')}</button><button data-music="off" aria-pressed="${musicOff}">${t('Off')}</button></div></div>
+    <p class="set-small">${t('Sound follows the silent switch, like other games.')}</p>
     <p class="a-caption">${t('You can buy tea. You can’t buy enlightenment.')}</p>
     <button class="secondary danger" data-reset>${t('Reset all progress…')}</button>
     <p class="set-small">Zen Tea · ${isRu ? 'шрифты' : 'fonts'}: Fredoka, Ma Shan Zheng (OFL)</p>`;
@@ -120,6 +124,13 @@ export function settingsSheet(el, ctx) {
       localStorage.setItem('zentea.muted', off ? '1' : '0');
       S.setMuted(off);
       el.querySelectorAll('[data-sound]').forEach((x) => x.setAttribute('aria-pressed', String((x.dataset.sound === 'off') === off)));
+      return;
+    }
+    if (b.dataset.music) {
+      const off = b.dataset.music === 'off';
+      localStorage.setItem('zentea.musicOff', off ? '1' : '0');
+      S.setMusicOff(off);
+      el.querySelectorAll('[data-music]').forEach((x) => x.setAttribute('aria-pressed', String((x.dataset.music === 'off') === off)));
       return;
     }
     if (b.dataset.reset != null) {

@@ -9,6 +9,7 @@ import { t, tc, lang, apply as applyI18n, zen as fmtZen, rate as fmtRate } from 
 import { store } from './storage.js';
 import * as P from './platform.js';
 import * as S from './sound.js';
+import * as SS from './soundscape.js';
 import { openSheet, closeSheet, sheetOpen, registerSheet } from './sheets.js';
 import { shopSheet } from './ui/shop.js';
 import { wardrobeSheet } from './ui/wardrobe.js';
@@ -101,6 +102,7 @@ function renderHUD() {
 export function renderScene() {
   const n = now();
   const night = isNight();
+  SS.setNight(night);
   app.classList.toggle('is-night', night);
   app.classList.toggle('is-day', !night);
   SC.drawBun(stage, state.outfit);
@@ -388,8 +390,9 @@ function everySecond() {
   renderHUD();
 }
 
-function onHide() { G.tick(state, now()); save(); store.flush(); }
+function onHide() { G.tick(state, now()); save(); store.flush(); S.pause(true); }
 function onShow() {
+  S.pause(false);
   const r = G.tick(state, now());
   if (r.away) showAway(r.gain);
   render();
@@ -409,6 +412,10 @@ async function boot() {
   P.setup();
   loadBrushFont();
   S.setMuted(localStorage.getItem('zentea.muted') === '1');
+  S.setMusicOff(localStorage.getItem('zentea.musicOff') === '1');
+  // Browsers start audio only from a tap: the first touch anywhere starts the soundscape.
+  SS.start(isNight());
+  document.addEventListener('pointerdown', () => S.unlock(), { capture: true });
   applyI18n();
   SC.buildStage(stage);
   scaleStage();

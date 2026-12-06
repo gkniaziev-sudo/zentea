@@ -14,6 +14,7 @@ export const lang = pick();
 export const isRu = lang === 'ru';
 
 const RU = {
+  'Music': 'Музыка', 'Sound follows the silent switch, like other games.': 'Звук следует беззвучному режиму, как в других играх.',
   'Shop': 'Магазин', 'Style': 'Стиль', 'Settings': 'Настройки',
   'Raw Dough': 'Сырое тесто', 'Rising Dough': 'Тесто подходит', 'Steamed Bun': 'Паровая булочка',
   'Golden Bun': 'Золотая булочка', 'Cloud Bun': 'Облачная булочка', 'Celestial Bun': 'Небесная булочка',

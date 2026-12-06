@@ -1,17 +1,45 @@
 // Small synthesised sounds, like the iOS game: no audio files. Audio starts only after a tap.
+// Two buses, as in iOS: sounds (effects and ambience) and music, each switched in Settings.
 let ctx = null;
-let muted = false;
+let sfx = null, music = null;
+let muted = false, musicOff = false;
+const listeners = [];
 
 export function unlock() {
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
+    // Like the iOS game outside a sit: follow the silent switch and mix with the player's own music.
+    try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (_) {}
     ctx = new AC();
+    sfx = ctx.createGain(); sfx.gain.value = muted ? 0 : 1; sfx.connect(ctx.destination);
+    music = ctx.createGain(); music.gain.value = musicOff ? 0 : 1; music.connect(ctx.destination);
+    listeners.forEach((fn) => fn());
   }
-  if (ctx.state === 'suspended') ctx.resume();
+  if (ctx.state === 'suspended' && !document.hidden) ctx.resume();
 }
 
-export const setMuted = (m) => { muted = m; };
+/** Called once the audio context exists (the soundscape starts then). */
+export function onReady(fn) { listeners.push(fn); if (ctx) fn(); }
+export const audio = () => ({ ctx, sfx, music });
+
+export function setMuted(m) {
+  muted = m;
+  if (sfx) sfx.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, 0.1);
+}
+export function setMusicOff(m) {
+  musicOff = m;
+  if (music) music.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, 0.3);
+}
+export const isMuted = () => muted;
+export const isMusicOff = () => musicOff;
+
+/** The page went to the background or came back: nothing plays while it's hidden. */
+export function pause(hidden) {
+  if (!ctx) return;
+  if (hidden) ctx.suspend();
+  else ctx.resume();
+}
 
 function tone(freq, start, dur, gain, type = 'sine') {
   const o = ctx.createOscillator(), g = ctx.createGain();
@@ -19,7 +47,7 @@ function tone(freq, start, dur, gain, type = 'sine') {
   g.gain.setValueAtTime(0, start);
   g.gain.linearRampToValueAtTime(gain, start + 0.01);
   g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-  o.connect(g).connect(ctx.destination);
+  o.connect(g).connect(sfx);
   o.start(start); o.stop(start + dur + 0.05);
 }
 
@@ -39,7 +67,7 @@ export function plip() {
   o.frequency.exponentialRampToValueAtTime(380, t + 0.09);
   g.gain.setValueAtTime(0.12, t);
   g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
-  o.connect(g).connect(ctx.destination);
+  o.connect(g).connect(sfx);
   o.start(t); o.stop(t + 0.15);
 }
 
@@ -70,7 +98,7 @@ export function tok(height = 0, mode = 'plain') {
   g.gain.setValueAtTime(0, t);
   g.gain.linearRampToValueAtTime(mode === 'rush' ? 0.12 : 0.08, t + 0.004);
   g.gain.exponentialRampToValueAtTime(0.0001, t + (mode === 'tired' ? 0.08 : 0.16));
-  o.connect(lp).connect(g).connect(ctx.destination);
+  o.connect(lp).connect(g).connect(sfx);
   o.start(t); o.stop(t + 0.2);
 }
 
@@ -83,7 +111,7 @@ export function plop() {
   o.frequency.exponentialRampToValueAtTime(70, t + 0.18);
   g.gain.setValueAtTime(0.18, t);
   g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
-  o.connect(g).connect(ctx.destination);
+  o.connect(g).connect(sfx);
   o.start(t); o.stop(t + 0.25);
 }
 
@@ -108,7 +136,7 @@ export function pour(seconds = 1.6) {
   g.gain.linearRampToValueAtTime(0.07, t + 0.25);
   g.gain.linearRampToValueAtTime(0.05, t + seconds - 0.4);
   g.gain.linearRampToValueAtTime(0, t + seconds);
-  src.connect(bp).connect(g).connect(ctx.destination);
+  src.connect(bp).connect(g).connect(sfx);
   src.start(t);
 }
 
@@ -123,6 +151,6 @@ export function slurp() {
   g.gain.setValueAtTime(0.0001, t);
   g.gain.linearRampToValueAtTime(0.05, t + 0.04);
   g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
-  o.connect(g).connect(ctx.destination);
+  o.connect(g).connect(sfx);
   o.start(t); o.stop(t + 0.2);
 }
