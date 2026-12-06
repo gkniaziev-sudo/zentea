@@ -1,0 +1,295 @@
+// The tea shop, as design/TeaShop.dc.html: the cat with a line, the zen balance, tabs Teaware and
+// Tea collection, rows with art, name, origin, a short fact and the effect. Buttons: Buy (gold
+// outline), the cat's pick (filled gold), Use (green outline), On the table (filled green). Goals
+// are never hidden: the three cheapest out of reach show dimmed with a lock, the rest are blurred.
+// Cups and vessels open a card with their upgrade.
+import * as G from '../core/game.js';
+import { VESSELS, CHABAN, SHELF, CUPS, TEAS, TEA_GROUPS, TEA_GROUP_NAMES, BY_ID } from '../core/catalog.js';
+import * as A from '../art/art.js';
+import { t, tc, zen, rate, isRu } from '../i18n.js';
+import * as S from '../sound.js';
+import * as P from '../platform.js';
+import { deliver } from './parcel.js';
+import * as SC from '../scene.js';
+import { decorList, tryOn } from './decor.js';
+
+const LOCK = '<svg class="lock" viewBox="0 0 12 14" aria-hidden="true"><rect x="1.5" y="6" width="9" height="7" rx="1.6" fill="currentColor"/><path d="M3.5 6 V4.2 a2.5 2.5 0 0 1 5 0 V6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+const COIN = '<span class="coin-dot" aria-hidden="true"></span>';
+
+const CAT_LINES = {
+  teaware: ['One pot on the table at a time. Take your time, I’ll keep the kettle warm.', 'Tap a cup or a pot to see it up close and upgrade it.', 'Every cup earns, on the table or not. I counted.'],
+  decor: ['None of this brews tea, but it makes any place feel like home. Try anything on.', 'Try it on first, no rush. Bun likes a pretty corner too.'],
+  tea: ['Pick a slot, then Use a tea to put it there. Teas in use add up.', 'Every tea you own adds 2% to all zen. Collecting pays.', 'Smell this one. No, really. Go on.'],
+};
+
+const n1 = (v) => rate(v);
+export function effectText(kind, it, lvl = 0) {
+  const m = G.upgradeMultiplier(lvl);
+  if (kind === 'cup') return t('+{n} zen/sec, always', { n: n1(it.zps * m) });
+  if (kind === 'teaware') {
+    if (it.kind === 'tray') return t('+{a} zen/sec, +{b} per tap, a second tea slot', { a: n1(it.zps), b: it.tap });
+    if (it.kind === 'shelf') return t('Opens a third tea slot');
+    return it.tap ? t('+{a} zen/sec, +{b} per tap', { a: n1(it.zps * m), b: n1(it.tap * m) }) : t('+{a} zen/sec', { a: n1(it.zps * m) });
+  }
+  const e = it.effect;
+  let s = e.zps ? t('+{n} zen/sec', { n: n1(e.zps) }) : e.tap ? t('+{n} per tap', { n: e.tap })
+    : e.daily ? t('+{n}% zen from the tea of the day', { n: e.daily }) : t('+{n}% income while away', { n: e.away });
+  s = t('{effect} while on the table', { effect: s });
+  if (it.restHours) s += t(' · after a day of rest');
+  return s;
+}
+
+function artFor(kind, it, size = 52) {
+  if (kind === 'cup') return A.cupSVG(it, { liquor: null }, size);
+  if (kind === 'tea') return A.jarSVG(it, { size: size * 0.8 });
+  if (it.kind === 'tray') return A.teaIconSVG('chaban', size);
+  if (it.kind === 'shelf') return `<svg viewBox="282 648 52 90" width="${size}" height="${size}">${A.shelfShapes()}</svg>`;
+  return A.vesselSVG(it, 0, it.art.teapot ? size * 1.25 : size);
+}
+
+export function shopSheet(el, ctx, arg = {}) {
+  const st = () => ctx.state;
+  let tab = arg.tab || (st().teas.length ? 'teaware' : 'tea');
+  let pickedSlot = 0;
+  let view = null;   // null: the list; { card: [kind, id] } or { place: cupId }
+  const catLine = { teaware: t(pickFrom(CAT_LINES.teaware)), tea: t(pickFrom(CAT_LINES.tea)), decor: t(pickFrom(CAT_LINES.decor)) };
+  if (!st().flags.upgradesExplained && tab === 'teaware') catLine.teaware = t('The more tea a pot brews, the better it gets. Tap one to upgrade it and it’ll earn more.');
+  const scroll = {};
+
+  function draw() {
+    const s = st();
+    el.innerHTML = `
+      <div class="sh-head">
+        <div class="sh-cat">${A.catSVG({ size: 46 })}</div>
+        <div class="sh-line">${catLine[tab]}</div>
+        <div class="sh-zen">${COIN}<span class="zen-n">${zen(s.zen)}</span></div>
+        <button class="sh-close" data-close aria-label="${t('Close')}">×</button>
+      </div>
+      <div class="tabs" role="tablist">
+        <button role="tab" data-tab="teaware" aria-selected="${tab === 'teaware'}">${t('Teaware')}</button>
+        <button role="tab" data-tab="tea" aria-selected="${tab === 'tea'}">${t('Tea collection')}</button>
+        <button role="tab" data-tab="decor" aria-selected="${tab === 'decor'}">${t('Decor')}</button>
+        <button class="tab-room" data-room aria-label="${t('My collection')}. ${t('Opens your tea cabinet')}">${t('My collection')}</button>
+      </div>
+      ${tab === 'tea' && !view ? slotPicker(s) : ''}
+      <div class="sh-body" id="shBody">${view ? (view.card ? card(s, ...view.card) : placeChoice(s, view.place)) : tab === 'teaware' ? teawareList(s) : tab === 'decor' ? decorList(s) : teaList(s)}</div>`;
+    const body = el.querySelector('#shBody');
+    if (!view) body.scrollTop = scroll[tab] || 0;
+    body.addEventListener('scroll', () => { if (!view) scroll[tab] = body.scrollTop; });
+    if (tab === 'teaware' && !s.flags.upgradesExplained) { s.flags.upgradesExplained = true; ctx.save(); }
+  }
+
+  // ------------------------------------------------------------ rows
+
+  function button(s, kind, it, blurredSet, pick) {
+    const price = G.priceOf(it);
+    if (kind === 'cup' && it.id === 'clay' && !s.cups.includes('clay')) return `<span class="btn static">${t('Free')}</span>`;
+    if (G.owns(s, kind, it.id)) {
+      if (kind === 'teaware' && it.kind !== 'vessel') return `<span class="btn on">${t('Owned')}</span>`;
+      const onTable = kind === 'teaware' ? s.vessel === it.id : kind === 'cup' ? s.table.includes(it.id) : s.slots.includes(it.id);
+      return onTable ? `<span class="btn on">${t('On the table')}</span>` : `<button class="btn use" data-use="${kind}:${it.id}">${t('Use')}</button>`;
+    }
+    const can = s.zen >= price;
+    const cls = can ? (pick === it.id ? 'buy pick' : 'buy') : 'buy locked';
+    return `<button class="btn ${cls}" data-buy="${kind}:${it.id}" ${can ? '' : 'aria-disabled="true"'}>${can ? '' : LOCK}${zen(price)}</button>`;
+  }
+
+  function row(s, kind, it, blurredSet, pick) {
+    const owned = G.owns(s, kind, it.id);
+    const blur = blurredSet.has(it.id);
+    const dim = !owned && !blur && G.priceOf(it) > s.zen && !(kind === 'cup' && it.id === 'clay');
+    const lvlKind = kind === 'cup' ? 'cup' : it.kind === 'vessel' ? 'vessel' : null;
+    const lvl = lvlKind ? G.upgradeLevel(s, lvlKind, it.id) : 0;
+    const canUp = owned && lvlKind && s.zen >= G.upgradeCost(s, lvlKind, it.id);
+    const sub = kind === 'tea' ? `${tc(it.style)} · ${tc(it.region)}` : tc(it.material);
+    const opens = owned && lvlKind ? `data-card="${lvlKind}:${it.id}"` : (lvlKind && !blur ? `data-card="${lvlKind}:${it.id}"` : '');
+    let fact = tc(it.fact);
+    if (kind === 'cup' && it.id === 'clay' && !owned) fact = t('The cat brings it with your first tea of the day.');
+    const rest = kind === 'tea' && owned ? G.restLeftHours(s, it.id, Date.now()) : 0;
+    return `<div class="row${dim ? ' dim' : ''}${blur ? ' blur' : ''}">
+      <div class="row-main" ${opens}>
+        <div class="row-art">${artFor(kind, it)}${lvl ? `<span class="lv">${t('Lv {n}', { n: lvl })}</span>` : ''}${canUp ? '<span class="up" aria-label="upgrade">▲</span>' : ''}</div>
+        <div class="row-text">
+          <div class="row-name">${kind === 'tea' ? `<span class="row-no">${TEAS.indexOf(it) + 1}</span>` : ''}${tc(it.name)}${it.tier && it.tier !== 'common' ? ` <span class="tier ${it.tier}">${t(cap(it.tier))}</span>` : ''}</div>
+          <div class="row-sub">${sub}</div>
+          <div class="row-fact">${fact}</div>
+          <div class="row-effect">${rest > 0 ? t('Resting {n}h', { n: Math.ceil(rest) }) : effectText(kind === 'teaware' ? 'teaware' : kind, it, lvl)}</div>
+        </div>
+      </div>
+      ${button(s, kind, it, blurredSet, pick)}
+    </div>`;
+  }
+
+  /** The cat's pick: the cheapest affordable new item on the tab. */
+  function catPick(s, list) {
+    const can = list.filter(([k, it]) => !G.owns(s, k, it.id) && !(k === 'cup' && it.id === 'clay') && G.priceOf(it) <= s.zen).sort((a, b) => a[1].price - b[1].price);
+    return can.length ? can[0][1].id : null;
+  }
+
+  function teawareList(s) {
+    const cups = CUPS.map((c) => ['cup', c]);
+    const vessels = VESSELS.map((v) => ['teaware', v]);
+    const rest = [['teaware', CHABAN], ['teaware', SHELF]];
+    const all = [...cups, ...vessels, ...rest];
+    const blurCups = G.blurred(s, 'cup', CUPS.filter((c) => c.id !== 'clay'));
+    const blurWare = G.blurred(s, 'teaware', [...VESSELS, CHABAN, SHELF]);
+    const pick = catPick(s, all);
+    const section = (title, items, set) => `<div class="group">${title}</div>` + items.map(([k, it]) => row(s, k, it, set, pick)).join('');
+    return section(t('Cups'), cups, blurCups)
+      + section(t('Teapots and gaiwans'), vessels.filter(([, v]) => v.tier === 'common'), blurWare)
+      + section(t('Rare teapots'), vessels.filter(([, v]) => v.tier === 'rare'), blurWare)
+      + section(t('Legendary teapots'), vessels.filter(([, v]) => v.tier === 'legendary'), blurWare)
+      + section(t('For the table'), rest, blurWare);
+  }
+
+  function teaList(s) {
+    const blur = G.blurred(s, 'tea', TEAS);
+    const pick = catPick(s, TEAS.map((x) => ['tea', x]));
+    return TEA_GROUPS.map((g) => `<div class="group">${tc(TEA_GROUP_NAMES[g])}</div>` + TEAS.filter((x) => x.group === g).map((x) => row(s, 'tea', x, blur, pick)).join('')).join('')
+      + `<p class="sh-note">${t('Every tea you own adds 2% to all zen.')}</p>`;
+  }
+
+  function slotPicker(s) {
+    const n = G.teaSlots(s);
+    if (pickedSlot >= n) pickedSlot = 0;
+    return `<div class="slots" role="radiogroup" aria-label="${t('Tea slots')}">${[0, 1, 2].map((i) => {
+      const id = s.slots[i];
+      if (i >= n) return `<div class="slot locked">${LOCK}<span>${i === 1 ? t('with the chaban') : t('with the shelf')}</span></div>`;
+      const tea = id && BY_ID.tea[id];
+      return `<button class="slot${i === pickedSlot ? ' picked' : ''}" data-slot="${i}" role="radio" aria-checked="${i === pickedSlot}">
+        ${tea ? A.jarSVG(tea, { size: 26 }) : '<span class="slot-empty"></span>'}<span>${tea ? tc(tea.name) : t('Slot {n}', { n: i + 1 })}</span></button>`;
+    }).join('')}</div>`;
+  }
+
+  // ------------------------------------------------------------ the item card with its upgrade
+
+  function card(s, kind, id) {
+    const it = kind === 'vessel' ? BY_ID.teaware[id] : BY_ID.cup[id];
+    const owned = kind === 'vessel' ? s.teaware.includes(id) : s.cups.includes(id);
+    const lvl = G.upgradeLevel(s, kind, id);
+    const big = kind === 'cup' ? A.cupSVG(it, { liquor: A.LIQUOR.oolong, steam: true }, 170) : A.vesselSVG(it, G.patina(lvl), it.art.teapot ? 200 : 170);
+    const out = (l) => kind === 'cup' ? it.zps * G.upgradeMultiplier(l) : it.zps * G.upgradeMultiplier(l);
+    let up = '';
+    if (owned) {
+      const cost = G.upgradeCost(s, kind, id);
+      const can = s.zen >= cost;
+      const tapPart = kind === 'vessel' && it.tap ? t(', +{n} per tap', { n: n1(it.tap * 0.25) }) : '';
+      up = `<button class="btn-wide ${can ? 'gold' : 'locked'}" data-upgrade="${kind}:${id}">${can ? '' : LOCK}${t('Upgrade')} <b>+${n1(out(lvl + 1) - out(lvl))} ${t('zen/sec')}${tapPart}</b> ${t('for {n}', { n: zen(cost) })}</button>
+        <div class="card-small">${t('Now {a} zen/sec, next {b}', { a: n1(out(lvl)), b: n1(out(lvl + 1)) })}</div>`;
+    }
+    const k = kind === 'vessel' ? 'teaware' : 'cup';
+    return `<div class="card">
+      <button class="back" data-back>‹ ${t('Back')}</button>
+      <div class="card-art">${big}</div>
+      <div class="card-name">${tc(it.name)}${lvl ? ` <span class="lv">${t('Lv {n}', { n: lvl })}</span>` : ''}</div>
+      <div class="card-sub">${t(cap(it.tier))} · ${tc(it.material)}</div>
+      <p class="card-story">${tc(it.story || it.fact)}</p>
+      <div class="card-effect">${effectText(k, it, lvl)}</div>
+      <div class="card-small">${kind === 'vessel' ? t('Earns while it’s in use. Gets darker and glossier with every level.') : t('Earns all the time, on the table or not.')}</div>
+      ${up}
+      <div class="card-buy">${button(s, k, it, new Set(), null)}</div>
+    </div>`;
+  }
+
+  // ------------------------------------------------------------ which cup makes way
+
+  function placeChoice(s, cupId) {
+    const c = BY_ID.cup[cupId];
+    return `<div class="card">
+      <div class="card-name">${t('Where does {cup} go?', { cup: tc(c.name) })}</div>
+      <p class="card-story">${t('All your cups earn wherever they are. Tap the one that makes way on the table.')}</p>
+      <div class="places">${s.table.map((id, i) => {
+        const o = BY_ID.cup[id];
+        return `<button class="place" data-place="${i}">${A.cupSVG(o, { liquor: null }, 64)}<b>${tc(o.name)}</b><span>${t('{n} zen/sec', { n: n1(o.zps * G.upgradeMultiplier(G.upgradeLevel(s, 'cup', id))) })}</span></button>`;
+      }).join('')}</div>
+      <p class="card-small">${t('The cup you swap out stays in your collection and keeps earning.')}</p>
+      <button class="secondary" data-back>${t('Not now')}</button>
+    </div>`;
+  }
+
+  // ------------------------------------------------------------ actions
+
+  function buy(kind, id) {
+    const s = st();
+    const it = G.item(kind, id);
+    if (s.zen < G.priceOf(it)) { P.haptic('warning'); ctx.toast(t('Not enough zen yet')); return; }
+    const before = { slots: [...s.slots], vessel: s.vessel, teaware: [...s.teaware] };
+    const r = G.buy(s, kind, id, Date.now(), { slot: kind === 'tea' ? pickedSlot : null });
+    if (!r.ok) return;
+    S.coin(); P.haptic('success');
+    ctx.save();
+    if (kind === 'cup') {
+      if (r.needsPlace) { view = { place: id }; draw(); return; }
+      ctx.close();
+      ctx.renderScene(); ctx.renderHUD();
+      ctx.glowCup(s.table.indexOf(id));
+      return;
+    }
+    // Tea and teaware come by parcel, carried up by the cat; the table waits for it.
+    SC.holdTable(before);
+    ctx.close();
+    deliver(ctx, kind, id, r);
+  }
+
+  function use(kind, id) {
+    const s = st();
+    if (kind === 'teaware') G.useVessel(s, id);
+    else if (kind === 'tea') G.setTeaSlot(s, Math.min(pickedSlot, G.teaSlots(s) - 1), id);
+    else if (kind === 'cup') {
+      const empty = s.table.indexOf(null);
+      if (empty >= 0) G.placeCup(s, id, empty);
+      else { view = { place: id }; draw(); return; }
+    }
+    P.haptic('light');
+    ctx.save(); ctx.renderScene(); ctx.renderHUD();
+    draw();
+  }
+
+  el.onclick = (e) => {
+    const b = e.target.closest('button, [data-card]');
+    if (!b) return;
+    if (b.dataset.close != null) { ctx.close(); return; }
+    if (b.dataset.try) { const [k, id] = b.dataset.try.split(':'); tryOn(ctx, k, id); return; }
+    if (b.dataset.tab) { tab = b.dataset.tab; view = null; draw(); return; }
+    if (b.dataset.room != null) { ctx.openSheet('collection'); return; }
+    if (b.dataset.back != null) { view = null; draw(); return; }
+    if (b.dataset.slot) { pickedSlot = Number(b.dataset.slot); P.haptic('light'); draw(); return; }
+    if (b.dataset.buy) { const [k, id] = b.dataset.buy.split(':'); buy(k, id); return; }
+    if (b.dataset.use) { const [k, id] = b.dataset.use.split(':'); use(k, id); return; }
+    if (b.dataset.upgrade) {
+      const [k, id] = b.dataset.upgrade.split(':');
+      const r = G.upgrade(st(), k, id);
+      if (!r.ok) { P.haptic('warning'); ctx.toast(t('Not enough zen yet')); return; }
+      S.upgrade(); P.haptic('success'); ctx.save(); ctx.renderScene(); ctx.renderHUD(); draw();
+      return;
+    }
+    if (b.dataset.place) {
+      G.placeCup(st(), view.place, Number(b.dataset.place));
+      const place = Number(b.dataset.place);
+      view = null; ctx.save(); ctx.close(); ctx.renderScene(); ctx.renderHUD(); ctx.glowCup(place);
+      return;
+    }
+    if (b.dataset.card) { const [k, id] = b.dataset.card.split(':'); view = { card: [k, id] }; draw(); el.querySelector('#shBody').scrollTop = 0; }
+  };
+
+  // Long-press a slot to take its tea off the table.
+  let press = null;
+  el.onpointerdown = (e) => {
+    const b = e.target.closest('[data-slot]');
+    if (!b) return;
+    press = setTimeout(() => {
+      const i = Number(b.dataset.slot);
+      if (st().slots[i]) { G.setTeaSlot(st(), i, null); P.haptic('medium'); ctx.save(); ctx.renderScene(); ctx.renderHUD(); draw(); }
+    }, 600);
+  };
+  el.onpointerup = el.onpointercancel = () => clearTimeout(press);
+
+  draw();
+  const tick = setInterval(() => { const z = el.querySelector('.sh-zen .zen-n'); if (z) z.textContent = zen(st().zen); }, 1000);
+  return () => { clearInterval(tick); el.onclick = el.onpointerdown = el.onpointerup = el.onpointercancel = null; };
+}
+
+function pickFrom(list) { return list[Math.floor(Math.random() * list.length)]; }
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+export { cap, LOCK, COIN };
+void isRu;
