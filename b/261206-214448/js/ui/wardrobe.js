@@ -1,0 +1,136 @@
+// The wardrobe: Bun large at the top, tabs Robes, Head, Face, Hands. Tapping an item tries it on at
+// once; buying is a separate button after ("Buy X for N zen"). Owned items say "Wear it". Robes are
+// grouped Common / Rare / Legendary; accessory tabs start with a None card. Same goal rule as the
+// shop. Earned items (Old master, Zenith) show days of tea instead of a price. Closing drops
+// anything only tried on.
+import * as G from '../core/game.js';
+import { ROBES, ACCESSORIES, BY_ID } from '../core/catalog.js';
+import * as A from '../art/art.js';
+import { t, tc, zen } from '../i18n.js';
+import * as S from '../sound.js';
+import * as P from '../platform.js';
+import { cap, LOCK, COIN } from './shop.js';
+
+const TABS = ['robe', 'head', 'face', 'hand'];
+const TAB_NAMES = { robe: 'Robes', head: 'Head', face: 'Face', hand: 'Hands' };
+
+export function wardrobeSheet(el, ctx) {
+  const st = () => ctx.state;
+  let tab = 'robe';
+  const trying = { ...st().outfit };
+  const scroll = {};
+
+  const kindOf = (slot) => (slot === 'robe' ? 'robe' : 'accessory');
+  const items = (slot) => (slot === 'robe' ? ROBES : ACCESSORIES.filter((a) => a.slot === slot));
+  const owned = (slot, id) => id == null || G.owns(st(), kindOf(slot), id);
+
+  function cardArt(slot, it) {
+    if (slot !== 'robe') return it ? A.itemSVG(it.id, 54) : '<span class="none-mark"></span>';
+    const legend = it.tier === 'legendary';
+    return `<svg viewBox="0 0 60 60" width="54" height="54"><circle cx="30" cy="30" r="24" fill="${it.c}" stroke="${it.t}" stroke-width="5"/>${legend || it.c1 ? `<text x="30" y="38" font-size="20" text-anchor="middle" fill="${it.t}" font-family="${A.BRUSH}">${it.c1 || ''}</text>` : ''}</svg>`;
+  }
+
+  function cardState(slot, it) {
+    const s = st();
+    const id = it ? it.id : null;
+    const worn = s.outfit[slot] === id;
+    if (worn) return `<span class="w-state on">${t('Wearing')}</span>`;
+    if (owned(slot, id)) return `<span class="w-state">${t('Owned')}</span>`;
+    if (it.earnedDays) return `<span class="w-state">${t('{a} / {b} days', { a: s.days.length, b: it.earnedDays })}</span>`;
+    return `<span class="w-state price">${G.priceOf(it) > s.zen ? LOCK : ''}${zen(G.priceOf(it))}</span>`;
+  }
+
+  function grid(slot) {
+    const s = st();
+    const list = items(slot);
+    const blur = G.blurred(s, kindOf(slot), list);
+    const cardFor = (it) => {
+      const id = it ? it.id : 'none';
+      const isTrying = (trying[slot] ?? null) === (it ? it.id : null);
+      const dim = it && !owned(slot, it.id) && !it.earnedDays && !blur.has(it.id) && G.priceOf(it) > s.zen;
+      return `<button class="w-card${isTrying ? ' trying' : ''}${blur.has(id) ? ' blur' : ''}${dim ? ' dim' : ''}${it && it.rarest ? ' rarest' : ''}" data-try="${id}">
+        <span class="w-art">${cardArt(slot, it)}</span><span class="w-name">${it ? (slot === 'robe' ? it.name : tc(it.name)) : t('None')}</span>${cardState(slot, it)}</button>`;
+    };
+    if (slot !== 'robe') return `<div class="w-grid">${cardFor(null)}${list.map(cardFor).join('')}</div>`;
+    return ['common', 'rare', 'legendary'].map((tier) => `<div class="group">${t(cap(tier))}</div><div class="w-grid">${list.filter((r) => r.tier === tier).map(cardFor).join('')}</div>`).join('');
+  }
+
+  function action() {
+    const s = st();
+    const id = trying[tab] ?? null;
+    const it = id && (tab === 'robe' ? BY_ID.robe[id] : BY_ID.accessory[id]);
+    if (s.outfit[tab] === id) return `<span class="btn-wide static">${t('Wearing now')}</span>`;
+    if (owned(tab, id)) return `<button class="btn-wide jade" data-wear>${t('Wear it')}</button>`;
+    if (it.earnedDays) return `<span class="btn-wide static">${t('Brew tea on {n} days · {a} / {n}', { n: it.earnedDays, a: s.days.length })}</span>`;
+    const name = tab === 'robe' ? it.name : tc(it.name);
+    if (G.priceOf(it) > s.zen) return `<span class="btn-wide static">${LOCK} ${t('Not enough zen yet')} · ${zen(G.priceOf(it))}</span>`;
+    return `<button class="btn-wide gold" data-buy>${t('Buy {name} for {n} zen', { name, n: zen(G.priceOf(it)) })}</button>`;
+  }
+
+  function hint() {
+    const id = trying[tab] ?? null;
+    const it = id && (tab === 'robe' ? BY_ID.robe[id] : BY_ID.accessory[id]);
+    if (it && it.earnedDays && !owned(tab, id)) return t('Can’t be bought. Brew the tea of the day on {n} days in total to unlock ({a} so far).', { n: it.earnedDays, a: st().days.length });
+    return '';
+  }
+
+  function bun() {
+    const robe = BY_ID.robe[trying.robe] || BY_ID.robe.saffron;
+    return A.bunSVG(robe, trying, { blink: true, size: 220 });
+  }
+
+  function draw(full = true) {
+    const s = st();
+    if (full) {
+      el.innerHTML = `
+        <div class="w-top">
+          <div class="w-bun" id="wBun">${bun()}</div>
+          <div class="w-zen">${COIN}<span class="zen-n">${zen(s.zen)}</span></div>
+          <button class="sh-close" data-close aria-label="${t('Close')}">×</button>
+        </div>
+        <div class="tabs" role="tablist">${TABS.map((k) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${t(TAB_NAMES[k])}</button>`).join('')}</div>
+        <div class="sh-body" id="wBody">${grid(tab)}</div>
+        <div class="w-action"><div class="w-hint" id="wHint">${hint()}</div><div id="wAct">${action()}</div></div>`;
+      const body = el.querySelector('#wBody');
+      body.scrollTop = scroll[tab] || 0;
+      body.addEventListener('scroll', () => { scroll[tab] = body.scrollTop; });
+    } else {
+      el.querySelector('#wBun').innerHTML = bun();
+      const body = el.querySelector('#wBody');
+      const top = body.scrollTop;
+      body.innerHTML = grid(tab);
+      body.scrollTop = top;
+      el.querySelector('#wAct').innerHTML = action();
+      el.querySelector('#wHint').textContent = hint();
+      el.querySelector('.w-zen .zen-n').textContent = zen(s.zen);
+    }
+  }
+
+  el.onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.close != null) { ctx.close(); return; }
+    if (b.dataset.tab) { tab = b.dataset.tab; draw(); return; }
+    if (b.dataset.try) {
+      trying[tab] = b.dataset.try === 'none' ? null : b.dataset.try;
+      P.haptic('light');
+      draw(false);
+      return;
+    }
+    if (b.dataset.wear != null) {
+      G.wear(st(), tab === 'robe' ? 'robe' : tab, trying[tab] ?? null);
+      S.chime(); P.haptic('light'); ctx.save(); ctx.renderScene();
+      draw(false);
+      return;
+    }
+    if (b.dataset.buy != null) {
+      const r = G.buy(st(), kindOf(tab), trying[tab], Date.now());
+      if (!r.ok) { P.haptic('warning'); ctx.toast(t('Not enough zen yet')); return; }
+      S.coin(); P.haptic('success'); ctx.save(); ctx.renderScene(); ctx.renderHUD();
+      draw(false);
+    }
+  };
+
+  draw();
+  return () => { el.onclick = null; ctx.renderScene(); };
+}
