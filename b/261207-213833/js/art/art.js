@@ -75,8 +75,47 @@ export function bunSVG(robe, outfit = {}, { closed = false, blink = false, size 
   });
   // Face items added in iOS after the design go over his face, under the hand items.
   svg = svg.replace('<!--extra-->', isExtra(f) ? extraArt(f) : '');
+  // The Old master's long beard hangs behind his paws and whatever they hold (the user's call; the design
+  // and iOS draw it over them). Brows and moustache stay where they are.
+  if (f === 'master') {
+    const beard = svg.match(/<path d="M66 102 Q80 110 94 102[^>]*><\/path><path d="M74 112 q2 10 0 18[^>]*><\/path>/);
+    const paws = svg.indexOf('<ellipse cx="68" cy="127"');
+    if (beard && paws > 0) svg = svg.replace(beard[0], '').replace('<ellipse cx="68" cy="127"', beard[0] + '<ellipse cx="68" cy="127"');
+  }
   return svg.replace(/font-family="[^"]*Ma Shan Zheng[^"]*"/g, `font-family="${BRUSH}"`);
 }
+
+// ------------------------------------------------------------------ guests
+
+/**
+ * The guests who come for tea (js/core/guests.js) are the design's pets (Bun.dc.html: the panda, the frog
+ * and the bluebird, taken out of the wardrobe), cut out of Bun's template, each in its own box.
+ */
+const GUEST_BOX = { panda: [-25, 86, 50, 58], frog: [112, 90, 30, 28], bird: [33, 9, 43, 27] };
+const guestArt = {};
+function guestGroup(id) {
+  if (guestArt[id] != null) return guestArt[id];
+  const t = D.BUN_T, at = t.indexOf(`{{d.${id}}}`);
+  if (at < 0) return (guestArt[id] = '');
+  const start = t.lastIndexOf('<g', at);
+  let depth = 0, i = start, end = -1;
+  while (end < 0) {
+    const open = t.indexOf('<g', i + 1), close = t.indexOf('</g>', i + 1);
+    if (close < 0) break;
+    if (open >= 0 && open < close) { depth += 1; i = open; } else if (depth === 0) { end = close + 4; } else { depth -= 1; i = close; }
+  }
+  return (guestArt[id] = t.slice(start, end).replace(/^<g style="display: \{\{d\.\w+\}\}">/, '<g>'));
+}
+/** A guest's shapes scaled into a w×h box at (x, y), feet on its bottom, centred. */
+export function guestShapes(id, x, y, h) {
+  const [bx, by, bw, bh] = GUEST_BOX[id];
+  const k = h / bh;
+  return `<g transform="translate(${x - (bw * k) / 2} ${y - h}) scale(${k}) translate(${-bx} ${-by})">${guestGroup(id)}</g>`;
+}
+export const guestSVG = (id, size = 64) => {
+  const [bx, by, bw, bh] = GUEST_BOX[id];
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${bx} ${by} ${bw} ${bh}" width="${size}" height="${size * bh / bw}">${guestGroup(id)}</svg>`;
+};
 
 // ------------------------------------------------------------------ teaware and tea
 
@@ -150,21 +189,31 @@ function cupPattern(cup) {
 }
 
 /** The inside of a cup (viewBox 0 0 60 60), without the <svg>. `liquor` null: no tea. */
-export function cupShapes(cup, { liquor = null, empty = false, steam = false } = {}) {
+/**
+ * `ms`: how many upgrade milestones the cup has passed (web only), so a well-loved cup shows it:
+ * 1 (Lv 5) a gold rim, 2 (Lv 10) a gold line round its foot and a tea stain inside (seen when it's empty),
+ * 3 (Lv 25) a soft gold glow behind it, 4 (Lv 50) two small glints, 5 (Lv 100) a brighter glow and a third glint.
+ */
+export function cupShapes(cup, { liquor = null, empty = false, steam = false, ms = 0 } = {}) {
   const [body, rimY, rimX, rimRy] = CUP_OUTLINE[cup.shape];
   const id = uid();
-  const gold = cup.pattern === 'cloisonne' || cup.pattern === 'goldCracks';
+  const gold = ms >= 1 || cup.pattern === 'cloisonne' || cup.pattern === 'goldCracks';
   let s = `<defs><linearGradient id="cs${id}" x1="0" x2="1" y1="0" y2="0"><stop offset="0.45" stop-color="${cup.shade}" stop-opacity="0"/><stop offset="0.95" stop-color="${cup.shade}"/></linearGradient></defs>`;
   if (steam && liquor && !empty) s += st(`M24 ${rimY - 6} q-3 -5 0 -10 M34 ${rimY - 6} q-3 -5 0 -10`, '#fff', 1.8, `${round} opacity="0.6"`);
   if (cup.shape === 'eared') {
     const ears = 'M15.5 29 q-4 0 -3.6 4 q0.4 3.2 5 2.6 M44.5 29 q4 0 3.6 4 q-0.4 3.2 -5 2.6';
     s += st(ears, cup.line, 3.4, round) + st(ears, cup.shade, 1.8, round);
   }
+  if (ms >= 3) s += `<defs><radialGradient id="cg${id}"><stop offset="0" stop-color="#F2C94C" stop-opacity="${ms >= 5 ? 0.85 : 0.55}"/><stop offset="1" stop-color="#F2C94C" stop-opacity="0"/></radialGradient></defs><ellipse cx="30" cy="${rimY + 8}" rx="27" ry="22" fill="url(#cg${id})"/>`;
   s += `<path d="${body}" fill="${cup.glaze}"/><path d="${body}" fill="url(#cs${id})"/>${cupPattern(cup)}`;
+  if (ms >= 2) s += `<clipPath id="cf${id}"><path d="${body}"/></clipPath><rect x="0" y="45.6" width="60" height="1.5" fill="#F2C94C" clip-path="url(#cf${id})"/>`;
   s += `<path d="${body}" fill="none" stroke="${cup.line}" stroke-width="2" stroke-linejoin="round"/>`;
   s += `<ellipse cx="30" cy="${rimY}" rx="${rimX}" ry="${rimRy}" fill="${cup.inside}"/>`;
+  if (ms >= 2) s += `<ellipse cx="30" cy="${rimY + 0.6}" rx="${rimX - 1.2}" ry="${Math.max(0.6, rimRy - 0.9)}" fill="#B9823F" opacity="0.32"/>`;
   if (liquor) s += `<ellipse class="liquor" cx="30" cy="${rimY + 0.4}" rx="${rimX - 1.6}" ry="${rimRy - 0.7}" fill="${liquor}" opacity="${empty ? 0 : 1}"/>`;
-  s += `<ellipse cx="30" cy="${rimY}" rx="${rimX}" ry="${rimRy}" fill="none" stroke="${gold ? '#F2B652' : cup.line}" stroke-width="1.5"/>`;
+  s += `<ellipse cx="30" cy="${rimY}" rx="${rimX}" ry="${rimRy}" fill="none" stroke="${gold ? '#F2B652' : cup.line}" stroke-width="${ms >= 1 ? 1.9 : 1.5}"/>`;
+  if (ms >= 4) for (const [x, y, r] of [[30 - rimX + 3, rimY - 1, 1.6], [30 + rimX - 6, rimY + 9, 1.2], ...(ms >= 5 ? [[30 + rimX + 1, rimY - 5, 1.3]] : [])])
+    s += `<path d="M${x} ${y - r * 2}L${x + r * 0.4} ${y - r * 0.4}L${x + r * 2} ${y}L${x + r * 0.4} ${y + r * 0.4}L${x} ${y + r * 2}L${x - r * 0.4} ${y + r * 0.4}L${x - r * 2} ${y}L${x - r * 0.4} ${y - r * 0.4}Z" fill="#FFF6D8"/>`;
   return s;
 }
 

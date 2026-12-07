@@ -243,7 +243,7 @@ export function tableSheet(el, ctx) {
     <div class="pc-buttons">${change('table', 'Change table', 'Table', true)}${chaban ? change('tray', 'Change tray', 'Chaban') : ''}${shelf ? change('shelf', 'Change shelf', 'Shelf') : ''}</div>
     <div class="tc-rule"></div>
     <div class="pc-kind">${t('On the table')}</div>
-    <div class="tc-things" aria-hidden="true"><span class="tc-vessel">${A.vesselSVG(vessel, G.patina(level), vessel.art.teapot ? 58 : 46)}${level > 0 ? `<span class="lv">${level}</span>` : ''}</span>${teas.map((x) => A.jarSVG(x, { size: 34 })).join('')}${cups.map((c) => A.cupSVG(c, { liquor: null }, 30)).join('')}</div>
+    <div class="tc-things" aria-hidden="true"><span class="tc-vessel">${A.vesselSVG(vessel, G.patina(level), vessel.art.teapot ? 58 : 46)}${level > 0 ? `<span class="lv">${level}</span>` : ''}</span>${teas.map((x) => A.jarSVG(x, { size: 34 })).join('')}${cups.map((c) => A.cupSVG(c, { liquor: null, ms: G.cupMilestones(s, c.id) }, 30)).join('')}</div>
     <p class="tc-line">${line}</p>
     <div class="pc-buttons"><button class="pc-change gold" data-shop="teaware">${t('Teaware')}</button><button class="pc-change gold" data-shop="tea">${t('Teas')}</button></div>`;
   el.onclick = (e) => {

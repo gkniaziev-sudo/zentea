@@ -99,7 +99,7 @@ export function profileSheet(el, ctx) {
     const piece = (key) => {
       const [kind, id] = key.split(':');
       const it = kind === 'vessel' ? BY_ID.teaware[id] : BY_ID[kind][id];
-      return `<div class="pf-piece"><div class="pf-piece-art">${artFor(kind === 'vessel' ? 'teaware' : kind, it, 54)}</div><span>${tc(it.name)}</span></div>`;
+      return `<div class="pf-piece"><div class="pf-piece-art">${artFor(kind === 'vessel' ? 'teaware' : kind, it, 54, kind === 'cup' ? G.cupMilestones(s, id) : 0)}</div><span>${tc(it.name)}</span></div>`;
     };
     const head = `<div class="a-head"><div class="a-title">${t('Profile')}</div><button class="sh-close" data-close aria-label="${t('Close')}">×</button></div>`;
     if (!editing) {

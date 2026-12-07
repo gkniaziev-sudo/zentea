@@ -11,7 +11,7 @@ import { t, tc, lang } from '../i18n.js';
 import * as S from '../sound.js';
 import * as P from '../platform.js';
 import { effectText } from './shop.js';
-import { SUITS } from '../core/catalog.js';
+import { SUITS, bestIn } from '../core/catalog.js';
 import * as SC from '../scene.js';
 import { brewSVG, brewHeading, BREW_TIME } from './brew.js';
 
@@ -89,7 +89,7 @@ function cardInfo(kind, it) {
     return {
       banner: t('Added to your collection'), label: t('Tea no. {n}', { n: G.TEAS.indexOf(it) + 1 }), seal: it.glyph,
       sub: lang === 'ru' ? `${tc(it.style)} · ${tc(it.region)}` : `${it.style} from ${it.region}`,
-      tags: (it.tags || []).map(tc), story: tc(it.story || it.fact), effect: effectText('tea', it),
+      tags: (it.tags || []).map(tc), story: tc(it.story || it.fact), hint: tc(bestIn(it)), effect: effectText('tea', it),
     };
   }
   // No tier or clay (a player found them pointless next to the teas' tastes): a vessel says what it suits.
@@ -250,7 +250,7 @@ export function deliver(ctx, kind, id, result = {}) {
         <div class="pf-card-name">${name}</div>
         <div class="pf-card-sub">${c.sub}</div>
         <div class="pf-card-tags">${c.tags.map((x) => `<span>${x}</span>`).join('')}</div>
-        <div class="pf-card-story">${c.story}</div>
+        <div class="pf-card-story">${c.story}</div>${c.hint ? `<div class="pf-card-hint">${c.hint}</div>` : ''}
         <div class="pf-card-effect">${c.effect}</div>
       </div>
       <button class="pf-place" data-place>${where}</button></div>`);
