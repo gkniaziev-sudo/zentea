@@ -42,6 +42,18 @@ const slotSVG = (name, inner = '') => `<svg class="layer place-slot" data-slot="
  * Puts a place's scene into the stage: #placeBack (the sky, behind #skyLife's shooting stars),
  * #placeFront (the rest) and #placeLanterns. `state` fills the tea house's shelves.
  */
+/**
+ * The two lanterns' light on the deck (the user's request, Dec 2026): a soft warm pool under each, wide enough
+ * that they meet and cross behind Bun, as the Moon terrace's palace lanterns do in iOS. Faint by day, warmer at
+ * night when the lanterns are lit; it breathes with their flicker. Clipped to the deck, below the railing.
+ */
+const FLOOR_GLOW = (() => {
+  const pool = (id, a) => `<radialGradient id="${id}"><stop offset="0" stop-color="#FFC56E" stop-opacity="${a}"/><stop offset="0.45" stop-color="#FFB45A" stop-opacity="${(a * 0.55).toFixed(2)}"/><stop offset="1" stop-color="#FFB45A" stop-opacity="0"/></radialGradient>`;
+  const draw = (id) => `<g clip-path="url(#floorGlowClip)"><ellipse cx="108" cy="650" rx="138" ry="58" fill="url(#${id})"/><ellipse cx="282" cy="650" rx="138" ry="58" fill="url(#${id})"/></g>`;
+  return `<svg class="layer floor-glow" viewBox="0 0 390 844" aria-hidden="true"><defs>${pool('floorGlowDay', 0.22)}${pool('floorGlowNight', 0.4)}<clipPath id="floorGlowClip"><rect x="0" y="598" width="390" height="246"/></clipPath></defs>
+    <g class="scene day">${draw('floorGlowDay')}</g><g class="scene night">${draw('floorGlowNight')}</g></svg>`;
+})();
+
 export async function mount(stage, id, night, state) {
   if (!PLACE[id]) id = 'terrace';
   const ticket = ++mounting;
@@ -58,7 +70,7 @@ export async function mount(stage, id, night, state) {
     // Both times of day stay in the page, as before places: CSS shows the one in use.
     back.innerHTML = `<div class="layer scene day">${TERRACE_DAY_BACK}</div><div class="layer scene night">${TERRACE_NIGHT_BACK}</div>`;
     front.innerHTML = `<div class="layer scene day">${TERRACE_DAY_FRONT}</div><div class="layer scene night">${TERRACE_NIGHT_FRONT}</div>`;
-    lanterns.innerHTML = `<div class="layer scene day lanterns">${LANTERNS_DAY}</div><div class="layer scene night lanterns">${LANTERNS_NIGHT}</div>`;
+    lanterns.innerHTML = `${FLOOR_GLOW}<div class="layer scene day lanterns">${LANTERNS_DAY}</div><div class="layer scene night lanterns">${LANTERNS_NIGHT}</div>`;
   } else {
     back.innerHTML = art.BACK ? svgLayer(art.BACK) : '';
     front.innerHTML = art.FRONT.map((l) => (typeof l === 'string' ? svgLayer(l) : l.svg ? svgLayer(l.svg, `place-slot" data-slot="${l.slot}`) : slotSVG(l.slot))).join('');

@@ -4,6 +4,7 @@
 import * as D from './designs.js';
 import { isExtra, extraArt, extraIcon } from './accessories.js';
 import * as DC from './decor.js';
+import { PLANTS_DETAILED } from './plants.js';
 import { furnitureSVG } from './furniture.js';
 import { teapotSVG, jarSVG, JAR_BOTTOM } from './teaart.js';
 export { teapotSVG, jarSVG, JAR_BOTTOM };
@@ -275,7 +276,7 @@ export function altarSVG(day, opts = {}) {
 /** The pot with its shadow and soil (water under the lotus), in the plant's 100×120 box. */
 export const potShapes = (potId, plantId = 'pine') =>
   DC.PLANT_SHADOW + (DC.POTS[potId] || DC.POTS.cobalt) + (plantId === 'lotus' ? '' : DC.SOIL);
-export const plantShapes = (plantId) => DC.PLANTS[plantId] || DC.PLANTS.pine;
+export const plantShapes = (plantId) => PLANTS_DETAILED[plantId] || DC.PLANTS[plantId] || DC.PLANTS.pine;
 
 /** At night it dims like the tea table's things, and to 90% (iOS PlantArt). */
 const PLANT_NIGHT = '<filter id="plantNight" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.68 0 0 0 0  0 0.66 0 0 0  0 0 0.66 0 0  0 0 0 0.9 0"/></filter>';
