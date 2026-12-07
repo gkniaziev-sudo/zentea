@@ -16,6 +16,7 @@ import { openSheet, closeSheet, sheetOpen, registerSheet } from './sheets.js';
 import { shopSheet } from './ui/shop.js';
 import { wardrobeSheet } from './ui/wardrobe.js';
 import { altarSheet, journalSheet, settingsSheet } from './ui/misc.js';
+import { profileSheet } from './ui/profile.js';
 import { collectionSheet } from './ui/collection.js';
 import { placesSheet } from './ui/places.js';
 import * as DE from './ui/decor.js';
@@ -27,6 +28,7 @@ registerSheet('shop', shopSheet);
 registerSheet('wardrobe', wardrobeSheet);
 registerSheet('altar', altarSheet);
 registerSheet('journal', journalSheet);
+registerSheet('profile', profileSheet);
 registerSheet('settings', settingsSheet);
 registerSheet('places', placesSheet);
 registerSheet('plant', DE.plantSheet);
@@ -354,25 +356,17 @@ function startBrew() {
   drawBrewStep();
 }
 
-/** The scene of the current step, redrawn every frame while it moves (js/ui/teaday.js). */
-function brewFrame() {
-  if (!ui.brewing || $('brew').hidden) { brew.raf = 0; return; }
-  const e = (performance.now() - brew.t0) / 1000;
-  const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  $('brewStage').innerHTML = TD.teaDaySVG(brew.steps[brew.step], brew.art, e, rm);
-  brew.raf = (!rm && e < 5) ? requestAnimationFrame(brewFrame) : 0;
-}
-
 function drawBrewStep() {
   const step = brew.steps[brew.step];
   const name = tc(brew.tea.name);
   const v = BY_ID.teaware[state.vessel];
   brew.art = { tea: brew.tea, vessel: v, cup: BY_ID.cup[state.table.find(Boolean) || 'clay'],
     patina: G.toadPatina(state), nextPatina: Math.min(1, (state.toadPours + 1) / 60) };
-  brew.t0 = performance.now();
-  if (brew.raf) cancelAnimationFrame(brew.raf);
-  brewFrame();
-  $('brewStage').dataset.step = step;
+  // a still picture per step, fading in over the last
+  const stage = $('brewStage');
+  stage.innerHTML = TD.teaDaySVG(step, brew.art);
+  stage.classList.remove('step-in'); void stage.offsetWidth; stage.classList.add('step-in');
+  stage.dataset.step = step;
   [...$('brewDots').children].forEach((d, i) => d.classList.toggle('on', i <= brew.step));
   const titles = { intro: t('Today: {tea}', { tea: name }), leaves: t('A pinch of leaves'), water: t('Pour the water'), cup: t('Into the cup'), toad: t('A drop for the toad') };
   $('brewTitle').textContent = titles[step];
@@ -383,8 +377,8 @@ function drawBrewStep() {
   if (step === 'water') { S.pour(1.8); P.haptic('light'); }
   if (step === 'cup') { S.pour(1.1); }
   if (step === 'toad') {
-    setTimeout(() => { S.plip(); P.haptic('light'); }, 1100);
-    setTimeout(() => { S.plip(); }, 1400);
+    setTimeout(() => { S.plip(); P.haptic('light'); }, 300);
+    setTimeout(() => { S.plip(); }, 600);
   }
 }
 
@@ -556,7 +550,7 @@ async function boot() {
   $('plantHit').addEventListener('click', () => { if (!DE.isTrying()) openSheet('plant', ctx); });
   // Not for a second after a delivery: its "Place it on the table" button lies over the table (iOS tableTapsFrom).
   $('tableHit').addEventListener('click', () => { if (!DE.isTrying() && !app.classList.contains('delivering') && Date.now() >= +(app.dataset.tableFrom || 0)) openSheet('table', ctx); });
-  $('levelCard').addEventListener('click', () => openSheet('journal', ctx));
+  $('levelCard').addEventListener('click', () => openSheet('profile', ctx));
   $('settingsBtn').addEventListener('click', () => openSheet('settings', ctx));
   $('houseBtn').addEventListener('click', () => openSheet('teaHouse', ctx));
   $('placeBtn').addEventListener('click', () => openSheet('places', ctx));

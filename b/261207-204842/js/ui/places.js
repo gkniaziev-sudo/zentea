@@ -17,12 +17,28 @@ async function preview(id) {
   if (id === 'terrace') parts = [TERRACE_DAY_BACK, TERRACE_DAY_FRONT, LANTERNS_DAY];
   else {
     const art = await import(`../art/places/${PL.PLACE[id].module}-day.js`);
-    parts = [art.BACK, ...art.FRONT.map((l) => (typeof l === 'string' ? l : l.svg || ''))];
+    parts = [art.BACK, ...art.FRONT.map((l) => (typeof l === 'string' ? l : l.svg || roomPiece(art.DATA, l.slot)))];
   }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 300 390 407" width="390" height="407">${parts.filter(Boolean).map(inner).join('')}</svg>`;
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
   previews.set(id, url);
   return url;
+}
+
+/**
+ * The tea house is drawn into slots by style (js/places.js drawRoom), so its preview builds the starting
+ * room from the same pieces; without this its card was a black square (a player's bug report).
+ */
+function roomPiece(D, slot) {
+  if (!D || !D.styles) return '';
+  const st = D.styles, r = PL.TH_START;
+  const [x, y, w, h] = D.window;
+  const svg = (inner) => `<svg viewBox="0 0 390 844">${inner}</svg>`;
+  if (slot === 'thWall') return svg(`<defs><clipPath id="plThWin"><rect x="${x}" y="${y}" width="${w}" height="${h}"/></clipPath></defs>${st.walls[r.thWall] || ''}<g clip-path="url(#plThWin)">${st.gardens[r.thWindow] || ''}</g>`);
+  if (slot === 'thFrame') return svg((st.frames[`${r.thFrame}.${r.thShelves}`] || '') + (st.ceilings[r.thShelves] || '') + (st.shelves[r.thShelves] || ''));
+  if (slot === 'thLower') return svg(D.keepsakes + D.glow + (st.floors[r.thFloor] || '') + (st.cabinets[r.thShelves] || ''));
+  if (slot === 'lamp0' || slot === 'lamp1') return svg(st[`lamps${slot.slice(-1)}`][r.thLamps] || '');
+  return '';
 }
 
 export function placesSheet(el, ctx) {
