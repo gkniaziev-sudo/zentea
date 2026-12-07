@@ -34,7 +34,7 @@ export const isTrying = () => !!trying;
 const hasBase = (s, kind) => (kind === 'tray' ? s.teaware.includes('chaban') : kind === 'shelf' ? s.teaware.includes('shelf') : true);
 /** What a card says (iOS DecorGoals.stateLabel). */
 const label = (s, it) => {
-  if (!hasBase(s, it.kind)) return it.price === 0 ? t('Comes with it') : t('{n} zen', { n: zen(G.priceOf(it)) });
+  if (!hasBase(s, it.kind)) return it.price === 0 ? t(it.kind === 'tray' ? 'Comes with the chaban' : 'Comes with the shelf') : t('{n} zen', { n: zen(G.priceOf(it)) });
   if (s.deco[it.kind] === it.id) return t('In use');
   if (G.owns(s, it.kind, it.id)) return t('Use');
   if (it.earnedLevel != null) return t('At {level}', { level: t(LEVELS[it.earnedLevel].name) });
@@ -45,7 +45,7 @@ const FLAT = new Set(['cushion', 'rug', 'table', 'tray']);
 const isRoom = (kind) => kind.startsWith('th');
 let roomArt = null;   // the tea house's day art, for its cards' swatches (loaded by the sheet)
 
-/** One card: the art as on the board, name, tier, and where it stands. */
+/** One card: the art as on the board, name, and where it stands. The tier shows only in the frame's colour (a player found the words pointless). */
 export function decorCard(s, it, { small = false, selected = false } = {}) {
   const look = selected ? 'normal' : G.decorLook(s, it.kind, it.id);
   const inUse = hasBase(s, it.kind) && s.deco[it.kind] === it.id;
@@ -55,7 +55,6 @@ export function decorCard(s, it, { small = false, selected = false } = {}) {
   return `<button class="dc-card ${it.tier} k-${it.kind}${small ? ' small' : ''}${selected ? ' selected' : ''}${look !== 'normal' ? ` ${look}` : ''}" data-try="${it.kind}:${it.id}" aria-label="${tc(it.name)}, ${t(cap(it.tier)).toLowerCase()}, ${label(s, it)}">
     <span class="dc-art">${art}</span>
     <span class="dc-name">${tc(it.name)}</span>
-    ${small ? '' : `<span class="dc-tier">${t(cap(it.tier))}</span>`}
     <span class="dc-state${inUse ? ' in-use' : ''}">${look === 'locked' ? LOCK : ''}${label(s, it)}</span>
   </button>`;
 }
@@ -100,7 +99,7 @@ function drawBar(ctx, scrollToPick = false) {
   } else action = `<span class="tryon-label">${t('Not enough zen yet')}</span>`;
   const strip = bar.querySelector('.tryon-strip');
   const keep = strip ? strip.scrollLeft : 0;
-  bar.innerHTML = `<div class="tryon-zen">${COIN}<span>${zen(s.zen)}</span></div>
+  bar.innerHTML = `<div class="tryon-zen">${COIN}<span class="zen-n">${zen(s.zen)}</span></div>
     <div class="tryon-panel">
       <div class="tryon-strip">${DECOR[trying.kind].map((x) => decorCard(s, x, { small: true, selected: x.id === trying.id })).join('')}</div>
       <div class="tryon-row"><button class="tryon-back" data-back aria-label="${t('Back to the shop')}">‹</button>${action}</div>
@@ -156,9 +155,9 @@ function liftFor(ctx, kind) {
   ctx.app.classList.toggle('trying-table', kind === 'table' || kind === 'tray' || kind === 'shelf');
 }
 
-/** Keeps the balance on the bar current. */
+/** Keeps the balance on the bar current (the number's own span: the coin is a span too, and once got the number). */
 export function tickBar(s) {
-  const z = bar && bar.querySelector('.tryon-zen span');
+  const z = bar && bar.querySelector('.tryon-zen .zen-n');
   if (z) z.textContent = zen(s.zen);
 }
 
