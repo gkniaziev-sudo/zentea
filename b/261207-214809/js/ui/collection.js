@@ -25,7 +25,7 @@ function shelves(s) {
   const cups = CUPS.map((cup) => {
     const level = G.upgradeLevel(s, 'cup', cup.id);
     return {
-      id: `cup.${cup.id}`, art: (w) => A.cupSVG(cup, { liquor: null }, w), wide: 1, name: tc(cup.name),
+      id: `cup.${cup.id}`, art: (w) => A.cupSVG(cup, { liquor: null, ms: G.milestonesReached(level) }, w), wide: 1, name: tc(cup.name),
       kicker: t('Cup'), subtitle: tc(cup.material), story: tc(cup.fact),
       effect: t('+{n} zen/sec', { n: rate(cup.zps * G.upgradeMultiplier(level)) }),
       level, onTable: s.table.includes(cup.id), owned: s.cups.includes(cup.id),

@@ -9,6 +9,8 @@ import { t, tc, zen } from '../i18n.js';
 import * as S from '../sound.js';
 import * as P from '../platform.js';
 import { COIN } from './shop.js';
+import * as GU from '../core/guests.js';
+import { dayKey } from '../core/game.js';
 
 const CHECK = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4 10.5 L8.2 14.5 L16 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
@@ -58,12 +60,19 @@ export function daySheet(el, ctx) {
     const all = d.tasks.every((x) => x.claimed);
     const bonus = d.bonus ? `<div class="dy-bonus done">${CHECK}<span>${t('All done for today. New tasks tomorrow.')}</span></div>`
       : `<div class="dy-bonus"><span>${t('All three')}: ${COIN}+${zen(DY.bonusZen(s, now))}</span>${all ? `<button class="dy-claim gold" data-bonus>${t('Collect')}</button>` : ''}</div>`;
+    // Today's guest, a row into the guests sheet (with the guest book).
+    const g = s.guest && s.guest.day === dayKey(now) && s.guest.seen ? s.guest : null;
+    const guest = g ? `<button class="dy-card dy-guest" data-guests>
+        <span class="dy-guest-art">${A.guestSVG(g.id, 40)}</span>
+        <span class="dy-guest-text"><span class="dy-kicker">${t('Guest of the day')}</span><b>${tc(GU.GUEST[g.id].name)}</b>
+          <span>${g.served ? t('Had tea. Stays till the day ends.') : t(DY.WHIM[g.wish].line)}</span></span><span class="dy-guest-go">›</span></button>`
+      : Object.keys(GU.book(s)).length ? `<button class="dy-card dy-guest" data-guests><span class="dy-guest-text"><b>${t('Guest book')}</b></span><span class="dy-guest-go">›</span></button>` : '';
     el.innerHTML = `<div class="a-head"><div class="a-title">${t('Today')}</div><button class="sh-close" data-close aria-label="${t('Close')}">×</button></div>
-      <div class="dy-scroll">${whim}<section class="dy-card"><div class="dy-kicker">${t('Tasks of the day')}</div>${rows}${bonus}</section></div>`;
+      <div class="dy-scroll">${whim}${guest}<section class="dy-card"><div class="dy-kicker">${t('Tasks of the day')}</div>${rows}${bonus}</section></div>`;
   }
 
   // Redrawn only when something on it changes: replacing the buttons under a finger loses the tap.
-  const key = () => { const s = ctx.state, d = s.daily; return d ? JSON.stringify([d.tasks.map((x) => [DY.progress(s, x), x.claimed]), d.bonus, d.whim, Math.round(DY.taskZen(s, Date.now()))]) : ''; };
+  const key = () => { const s = ctx.state, d = s.daily; return d ? JSON.stringify([d.tasks.map((x) => [DY.progress(s, x), x.claimed]), d.bonus, d.whim, s.guest, Math.round(DY.taskZen(s, Date.now()))]) : ''; };
   let shown = key();
   draw();
   const timer = setInterval(() => { const k = key(); if (k !== shown) { shown = k; draw(); } }, 1000);
@@ -71,6 +80,7 @@ export function daySheet(el, ctx) {
     const s = ctx.state, now = Date.now();
     if (e.target.closest('[data-close]')) { ctx.close(); return; }
     if (e.target.closest('[data-shop]')) { ctx.openShop('tea'); return; }
+    if (e.target.closest('[data-guests]')) { ctx.openSheet('guest'); return; }
     const offer = e.target.closest('[data-offer]');
     if (offer) {
       const r = DY.serve(s, offer.dataset.offer, now);
