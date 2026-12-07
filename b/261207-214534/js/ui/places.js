@@ -2,18 +2,24 @@
 // its name and a line about it, and Here, Go, or Locked with the days so far ("5 / 7 days").
 import * as PL from '../places.js';
 import { t } from '../i18n.js';
-import { TERRACE_DAY_BACK, TERRACE_DAY_FRONT, LANTERNS_DAY, TERRACE_NIGHT_BACK, TERRACE_NIGHT_FRONT, LANTERNS_NIGHT } from '../art/designs.js';
+import { TERRACE_DAY_BACK, TERRACE_DAY_FRONT, LANTERNS_DAY, TERRACE_NIGHT_BACK, TERRACE_NIGHT_FRONT, LANTERNS_NIGHT, VINE_DAY, VINE_NIGHT } from '../art/designs.js';
 
 const LOCK_ICON = '<svg viewBox="0 0 12 14" width="20" height="23" aria-hidden="true"><rect x="1.5" y="6" width="9" height="7" rx="1.6" fill="#F3E6CF"/><path d="M3.5 6 V4.2 a2.5 2.5 0 0 1 5 0 V6" fill="none" stroke="#F3E6CF" stroke-width="1.6"/></svg>';
 
 // Each preview is the place's still layers in one SVG, drawn once as an image (the big ones would
-// otherwise sit in the page twice). The view: the scene at 0.27, from y 300 down, 110 points tall.
+// otherwise sit in the page twice). The view: the scene at 0.27, 110 points tall, from where each place's view is.
 const previews = new Map();
 const inner = (svg) => svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
 
 /** A place's still layers as SVG strings in scene units, by day or night; the tea house in `look`. */
 export async function sceneParts(id, { night = false, look = PL.TH_START } = {}) {
-  if (id === 'terrace') return night ? [TERRACE_NIGHT_BACK, TERRACE_NIGHT_FRONT, LANTERNS_NIGHT] : [TERRACE_DAY_BACK, TERRACE_DAY_FRONT, LANTERNS_DAY];
+  if (id === 'terrace') {
+    // The flowering vines down the walls sway on the terrace in their own layer (js/scene.js), so the still
+    // picture gets them here at their place: 60 by 200 at (20, 186), the right one mirrored.
+    const vine = inner(night ? VINE_NIGHT : VINE_DAY);
+    const vines = `<svg><svg x="20" y="186" width="60" height="200" viewBox="0 0 60 200">${vine}</svg><g transform="translate(370 0) scale(-1 1)"><svg x="0" y="186" width="60" height="200" viewBox="0 0 60 200">${vine}</svg></g></svg>`;
+    return night ? [TERRACE_NIGHT_BACK, TERRACE_NIGHT_FRONT, vines, LANTERNS_NIGHT] : [TERRACE_DAY_BACK, TERRACE_DAY_FRONT, vines, LANTERNS_DAY];
+  }
   const art = await import(`../art/places/${PL.PLACE[id].module}-${night ? 'night' : 'day'}.js`);
   return [art.BACK, ...art.FRONT.map((l) => (typeof l === 'string' ? l : l.svg || roomPiece(art.DATA, l.slot, look)))];
 }
@@ -27,7 +33,9 @@ export function sceneImage(parts, viewBox) {
 
 async function preview(id) {
   if (previews.has(id)) return previews.get(id);
-  const url = sceneImage(await sceneParts(id), '0 300 390 407');
+  // Each card shows the place's view, not its floor (a player found Bangkok all floorboards).
+  const top = { terrace: 120, hongKong: 90, teaHouse: 80, bangkok: 30 }[id] ?? 120;
+  const url = sceneImage(await sceneParts(id), `0 ${top} 390 407`);
   previews.set(id, url);
   return url;
 }

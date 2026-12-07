@@ -45,6 +45,8 @@ export function buildStage(stage) {
     <svg class="layer lip" id="lip" viewBox="0 0 390 844" aria-hidden="true"></svg>
     <svg class="layer table-layer" viewBox="0 0 390 844" id="tableLayer" aria-hidden="true"></svg>
     <svg class="layer steam-layer" viewBox="0 0 390 844" id="steamLayer" aria-hidden="true"></svg>
+    <svg class="layer guest-layer" viewBox="0 0 390 844" id="guestLayer" aria-hidden="true"></svg>
+    <button class="guest-hit" id="guestHit" hidden></button>
     <button class="table-hit" id="tableHit" data-label="Tea table"></button>
     <div id="cupHits"></div>
     <div class="bubble" id="bubble" role="status" aria-live="polite"></div>`;
@@ -132,7 +134,7 @@ export function tableSVG(s, now, { night = false, empty = [], look = null } = {}
   s.table.forEach((id, i) => {
     if (!id) return;
     const x = T.cupCenters[i], y = T.top - (i < 2 ? lift : 0) - 48 * k;
-    g += `<g class="cup-on-table" data-place="${i}" transform="translate(${x - 30 * k} ${y}) scale(${k})">${A.cupShapes(BY_ID.cup[id], { liquor, empty: !!empty[i] })}</g>`;
+    g += `<g class="cup-on-table" data-place="${i}" transform="translate(${x - 30 * k} ${y}) scale(${k})">${A.cupShapes(BY_ID.cup[id], { liquor, empty: !!empty[i], ms: G.cupMilestones(s, id) })}</g>`;
   });
   const slots = G.teaSlots(s);
   for (const slot of [1, 0, 2]) {
@@ -180,6 +182,36 @@ export function steamSVG(s, { empty = [], look = null } = {}) {
     g += wisp(x - 2.5, y, n++, 9) + wisp(x + 2.5, y, n++, 9);
   });
   return `<g fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round">${g}</g>`;
+}
+
+// ------------------------------------------------------------------ today's guest
+
+/** Each guest's height on the deck: the panda sits tall, the frog and the bird are small. */
+const GUEST_H = { panda: 80, frog: 66, bird: 64 };
+const ASK_AT = { panda: [24, -4], frog: [24, -6], bird: [30, -14] };   // the bubble beside the head, clear of the altar's label
+const GUEST_AT = [50, 754];   // the deck's free front corner, left of the table, below the altar's label
+
+/**
+ * Today's guest (js/core/guests.js) on a little cushion: before tea, a bubble with a cup asks for one;
+ * after it, a full cup stands beside them. `liquor` is the served tea's colour.
+ */
+export function guestSVG(g, liquor) {
+  if (!g) return '';
+  const [x, y] = GUEST_AT, h = GUEST_H[g.id] || 40;
+  let out = `<ellipse cx="${x}" cy="${y + 3}" rx="38" ry="8.5" fill="#2B2420" opacity="0.22"/>
+    <ellipse cx="${x}" cy="${y}" rx="36" ry="8" fill="#4F5E96"/><ellipse cx="${x}" cy="${y - 1.6}" rx="31" ry="5.6" fill="#6676B0"/>
+    <path d="M${x - 31} ${y - 1.6} a31 5.6 0 0 0 62 0" fill="none" stroke="#F2B652" stroke-width="0.9" opacity="0.8"/>`;
+  out += `<g class="guest-bob">${A.guestShapes(g.id, x, y - 1, h)}</g>`;
+  if (g.served) {
+    const k = 0.42;
+    out += `<g transform="translate(${x + 24 - 30 * k} ${y + 2 - 48 * k}) scale(${k})">${A.cupShapes(BY_ID.cup.clay, { liquor, steam: true })}</g>`;
+  } else {
+    const [ax, ay] = ASK_AT[g.id] || [24, -4], bx = x + ax, by = y - h + ay;
+    out += `<g class="guest-ask"><path d="M${bx} ${by} h26 a6 6 0 0 1 6 6 v9 a6 6 0 0 1 -6 6 h-15 l-6 6 l1 -6 h-6 a6 6 0 0 1 -6 -6 v-9 a6 6 0 0 1 6 -6z" fill="#FFF8EC" stroke="#E2C9A0" stroke-width="0.8"/>
+      <path d="M${bx + 5} ${by + 7} h16 q0 9 -8 9 q-8 0 -8 -9z" fill="#C8452E"/><path d="M${bx + 21} ${by + 9} q4 0 3 3 q-1 2 -4 2" fill="none" stroke="#C8452E" stroke-width="1.4"/>
+      <path d="M${bx + 10} ${by + 4} q-1.5 -2 0 -3.5 M${bx + 15} ${by + 4} q-1.5 -2 0 -3.5" fill="none" stroke="#B9A88C" stroke-width="1" stroke-linecap="round"/></g>`;
+  }
+  return out;
 }
 
 /** Tap targets over the cups, so a cup gives Bun a sip. */

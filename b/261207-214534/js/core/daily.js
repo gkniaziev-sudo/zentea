@@ -49,6 +49,8 @@ function counters(s) {
     tryons: c.tryons || 0,
     trips: c.trips || 0,
     whims: c.whims || 0,
+    guests: c.guests || 0,
+    pots: c.pots || 0,
     days: s.days.length,
     bought: s.teaware.length + s.cups.length + s.teas.length + s.robes.length + s.accessories.length + s.decor.length,
     upgrades: Object.values(s.levels).reduce((a, b) => a + b, 0),
@@ -71,6 +73,8 @@ export const TASKS = {
   upgrade: { counter: 'upgrades', line: 'Upgrade a cup or a teapot', goal: () => 1, when: (s) => s.cups.length > 0 && s.days.length >= 3 },
   trip: { counter: 'trips', line: 'Go to another place', goal: () => 1, when: (s, c) => c.places > 1 },
   whim: { counter: 'whims', line: 'Give Bun the tea he wants', goal: () => 1, when: (s, c) => c.whimFits },
+  pot: { counter: 'pots', line: 'Brew a pot on the timer', goal: () => 1 },
+  guest: { counter: 'guests', line: 'Treat the guest to tea', goal: () => 1, when: (s, c) => c.guestFits },
 };
 
 /** A small seeded random for the day, so the same day always gives the same picks. */
@@ -102,7 +106,8 @@ function chooseWhim(s, r) {
 }
 
 /**
- * Today's tasks and whim, made when the day is first seen. `ctx`: { places } (how many are open).
+ * Today's tasks and whim, made when the day is first seen. `ctx`: { places (how many are open), guestFits
+ * (a tea owned answers today's guest, js/core/guests.js) }.
  * Returns s.daily: { day, base, tasks: [{ id, goal, claimed }], bonus, whim: { id, served } }.
  */
 export function today(s, now, ctx = {}) {
@@ -115,7 +120,7 @@ export function today(s, now, ctx = {}) {
   const r = rng(`zentea/${day}`);
   const brewed = s.days.includes(day);
   const whim = chooseWhim(s, r);
-  const c = { places: ctx.places || 1, brewed, whimFits: !!whim && s.teas.some((id) => fits(WHIM[whim], id)) };
+  const c = { places: ctx.places || 1, brewed, guestFits: !!ctx.guestFits, whimFits: !!whim && s.teas.some((id) => fits(WHIM[whim], id)) };
   const able = Object.keys(TASKS).filter((k) => !TASKS[k].when || TASKS[k].when(s, c));
   // One about tapping Bun, then two others.
   const first = pick(r, able.filter((k) => k === 'tap' || k === 'peak'));
