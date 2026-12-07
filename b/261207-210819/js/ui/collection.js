@@ -7,14 +7,12 @@
 // turning once in 90 s, with its story, effect and status, and arrows through everything owned. Dust
 // drifts up through the room. Reduce Motion: no rays, the light only fades, dust fades in place.
 import * as G from '../core/game.js';
-import { VESSELS, CUPS, TEAS, TRAYS, TABLES } from '../core/catalog.js';
+import { VESSELS, CUPS, TEAS, TRAYS, TABLES, SUITS } from '../core/catalog.js';
 import * as A from '../art/art.js';
 import { t, tc, rate } from '../i18n.js';
 import * as P from '../platform.js';
 import { effectText } from './shop.js';
 
-const cap = (s) => s[0].toUpperCase() + s.slice(1);
-const tier = (it) => t(cap(it.tier));
 
 /** Everything, from what's saved. Read once on opening: nothing here changes while looking. */
 function shelves(s) {
@@ -28,7 +26,7 @@ function shelves(s) {
     const level = G.upgradeLevel(s, 'cup', cup.id);
     return {
       id: `cup.${cup.id}`, art: (w) => A.cupSVG(cup, { liquor: null }, w), wide: 1, name: tc(cup.name),
-      kicker: t('Cup · {tier}', { tier: tier(cup) }), subtitle: tc(cup.material), story: tc(cup.fact),
+      kicker: t('Cup'), subtitle: tc(cup.material), story: tc(cup.fact),
       effect: t('+{n} zen/sec', { n: rate(cup.zps * G.upgradeMultiplier(level)) }),
       level, onTable: s.table.includes(cup.id), owned: s.cups.includes(cup.id),
     };
@@ -37,14 +35,14 @@ function shelves(s) {
     const level = G.upgradeLevel(s, 'vessel', v.id), k = G.upgradeMultiplier(level);
     return {
       id: `ware.${v.id}`, art: (w) => A.vesselSVG(v, G.patina(level), v.art.teapot ? w * 1.2 : w), wide: 1, name: tc(v.name),
-      kicker: t('Vessel · {tier}', { tier: tier(v) }), subtitle: tc(v.material), story: tc(v.story),
+      kicker: t('Vessel'), subtitle: t(SUITS[v.id] || ''), story: tc(v.story),
       effect: t('+{a} zen/sec, +{b} per tap', { a: rate(v.zps * k), b: rate(v.tap * k) }),
       level, onTable: s.vessel === v.id, owned: s.teaware.includes(v.id),
     };
   });
   const flat = (kind, list, kicker, subtitle) => list.map((it) => ({
     id: `${kind}.${it.id}`, art: (w) => A.furnitureSVG(kind, it.id, w), flat: true, name: tc(it.name),
-    kicker: t(kicker, { tier: tier(it) }), subtitle: t(subtitle), story: tc(it.fact || ''),
+    kicker: t(kicker), subtitle: t(subtitle), story: tc(it.fact || ''),
     onTable: (kind === 'table' || chaban) && s.deco[kind] === it.id,
     owned: (kind === 'table' || chaban) && G.owns(s, kind, it.id),
   }));
@@ -52,8 +50,8 @@ function shelves(s) {
     { title: t('Cups'), columns: 3, pieces: cups },
     { title: t('Teapots and gaiwans'), columns: 3, pieces: vessels },
     { title: t('Teas'), columns: 3, pieces: teas },
-    { title: t('Chaban trays'), columns: 2, pieces: flat('tray', TRAYS, 'Chaban tray · {tier}', 'On the tea table') },
-    { title: t('Tea tables'), columns: 2, pieces: flat('table', TABLES, 'Tea table · {tier}', 'In front of Bun') },
+    { title: t('Chaban trays'), columns: 2, pieces: flat('tray', TRAYS, 'Chaban tray', 'On the tea table') },
+    { title: t('Tea tables'), columns: 2, pieces: flat('table', TABLES, 'Tea table', 'In front of Bun') },
   ];
 }
 

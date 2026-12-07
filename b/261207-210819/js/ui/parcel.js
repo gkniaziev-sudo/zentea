@@ -10,7 +10,8 @@ import * as G from '../core/game.js';
 import { t, tc, lang } from '../i18n.js';
 import * as S from '../sound.js';
 import * as P from '../platform.js';
-import { effectText, cap } from './shop.js';
+import { effectText } from './shop.js';
+import { SUITS, bestIn } from '../core/catalog.js';
 import * as SC from '../scene.js';
 import { brewSVG, brewHeading, BREW_TIME } from './brew.js';
 
@@ -88,15 +89,15 @@ function cardInfo(kind, it) {
     return {
       banner: t('Added to your collection'), label: t('Tea no. {n}', { n: G.TEAS.indexOf(it) + 1 }), seal: it.glyph,
       sub: lang === 'ru' ? `${tc(it.style)} · ${tc(it.region)}` : `${it.style} from ${it.region}`,
-      tags: (it.tags || []).map(tc), story: tc(it.story || it.fact), effect: effectText('tea', it),
+      tags: (it.tags || []).map(tc), story: tc(it.story || it.fact), hint: tc(bestIn(it)), effect: effectText('tea', it),
     };
   }
-  const tier = t(cap(it.tier || 'common'));
-  const base = { banner: t('Added to your tea table'), seal: it.seal || '茶', sub: tc(it.material), story: tc(it.story || it.fact) };
+  // No tier or clay (a player found them pointless next to the teas' tastes): a vessel says what it suits.
+  const base = { banner: t('Added to your tea table'), seal: it.seal || '茶', sub: SUITS[it.id] ? t(SUITS[it.id]) : '', story: tc(it.story || it.fact) };
   if (it.kind === 'tray') return { ...base, label: t('Teaware'), tags: [t('Gongfu'), t('Tray')], effect: effectText('teaware', it) };
   if (it.kind === 'shelf') return { ...base, label: t('Teaware'), tags: [t('Bamboo'), t('Shelf')], effect: effectText('teaware', it) };
-  const label = !it.art.teapot ? t('Gaiwan · {tier}', { tier }) : it.art.teapot === 'celadon' ? t('Teapot · {tier}', { tier }) : t('Yixing teapot · {tier}', { tier });
-  return { ...base, label, tags: [tier, t('Brewing vessel')], effect: t('{effect} while on the table', { effect: effectText('teaware', it) }) };
+  const label = !it.art.teapot ? t('Gaiwan') : it.art.teapot === 'celadon' ? t('Teapot') : t('Yixing teapot');
+  return { ...base, label, tags: [t('Brewing vessel')], effect: t('{effect} while on the table', { effect: effectText('teaware', it) }) };
 }
 
 export function deliver(ctx, kind, id, result = {}) {
@@ -249,7 +250,7 @@ export function deliver(ctx, kind, id, result = {}) {
         <div class="pf-card-name">${name}</div>
         <div class="pf-card-sub">${c.sub}</div>
         <div class="pf-card-tags">${c.tags.map((x) => `<span>${x}</span>`).join('')}</div>
-        <div class="pf-card-story">${c.story}</div>
+        <div class="pf-card-story">${c.story}</div>${c.hint ? `<div class="pf-card-hint">${c.hint}</div>` : ''}
         <div class="pf-card-effect">${c.effect}</div>
       </div>
       <button class="pf-place" data-place>${where}</button></div>`);

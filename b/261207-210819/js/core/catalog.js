@@ -5,6 +5,38 @@
 
 export const TIERS = ['common', 'rare', 'legendary'];
 
+/**
+ * What a vessel suits, as tea lovers' custom (iOS Tea.bestIn, from the tea-loving playtester): shown under its
+ * name where the shop used to show its tier and clay, which a player found pointless next to the teas' tastes.
+ */
+export const SUITS = {
+  gaiwan: 'For any tea', dragongaiwan: 'For any tea',
+  xishi: 'For black tea', bamboo: 'For black tea',
+  shipiao: 'For oolong', lotus: 'For oolong',
+  fanggu: 'For sheng pu’er',
+  panhu: 'For roasted oolong and shou pu’er', dragon: 'For roasted oolong and shou pu’er',
+  celadon: 'For green and white tea',
+};
+
+/**
+ * Which vessels suit a tea, as tea people would say (iOS Tea.bestIn, worded with the tea-loving playtester).
+ * Only a hint on its card: any tea brews in any vessel with the same effect.
+ */
+export function bestIn(tea) {
+  switch (tea.id) {
+    case 'ginseng': return 'Tea lovers would pick a gaiwan: the sweet coating would cling to a clay pot.';
+    case 'lapsang': return 'Tea lovers would pick a gaiwan: its smoke would stay in a clay pot for good.';
+    case 'dahongpao': case 'dongding': return 'Tea lovers would pick Shi Piao, Pan Hu or Dragon: roasted oolongs like hot, dense clay.';
+    case 'sheng': case 'oldtree': return 'Tea lovers would pick a gaiwan or Fang Gu: sandy duanni softens young sheng.';
+    default: return {
+      oolong: 'Tea lovers would pick a gaiwan, Shi Piao or Lotus: red clay lifts the aroma of oolong.',
+      greenWhite: 'Tea lovers would pick a gaiwan or Moon Ru: they stay cool enough for tender leaves.',
+      black: 'Tea lovers would pick Xi Shi or Bamboo: purple clay makes black tea rounder.',
+      puer: 'Tea lovers would pick Pan Hu or Dragon: ripe pu’er likes black clay that holds the heat.',
+    }[tea.group] || '';
+  }
+}
+
 // ---- Teaware ---------------------------------------------------------------------------------
 
 const pot = (id, name, shape, clay, material, tier, fact, story, zps, tap, price) =>
@@ -137,7 +169,7 @@ export const TEAS = [
     'Green Snail Spring. The tiny leaves are rolled into spirals, and the bushes grow among fruit trees by Lake Tai.',
     { tap: 3 }, 60000),
   tea('dianhong', 'Dian Hong', '滇', 'black', 'Black tea', 'Fengqing, Yunnan', J('tall', '#9A3A26', '#6E2618', '#9A3A26', 'goldBand'), ['Malty', 'Cocoa', 'Sweet potato'],
-    'Golden-tipped black tea from Yunnan’s big-leaf trees.',
+    'Golden-tipped black tea from Yunnan\'s big-leaf trees.',
     'Dian is an old name for Yunnan. Its big-leaf tea trees give golden buds and a malty, cocoa sweetness.',
     { zps: 0.6 }, 90000),
   tea('maofeng', 'Huangshan Mao Feng', '峰', 'greenWhite', 'Green tea', 'Anhui', J('tin', '#E6EFD8', '#C2D4A8', '#6A8A4A', 'mountainPine'), ['Orchid', 'Sweet', 'Light'],

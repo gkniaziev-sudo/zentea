@@ -5,6 +5,7 @@ import * as D from './designs.js';
 import { isExtra, extraArt, extraIcon } from './accessories.js';
 import * as DC from './decor.js';
 import { PLANTS_DETAILED } from './plants.js';
+import { CUSHIONS_DETAILED } from './cushions.js';
 import { furnitureSVG } from './furniture.js';
 import { teapotSVG, jarSVG, JAR_BOTTOM } from './teaart.js';
 export { teapotSVG, jarSVG, JAR_BOTTOM };
@@ -95,7 +96,9 @@ export function itemSVG(id, size = 44) {
   if (isExtra(id)) return extraIcon(id, size);
   const o = { none: on(id === 'none') };
   for (const k of Object.keys(ITEM_VB).concat(['bird', 'frog', 'panda'])) o[k] = on(k === id);
-  return fill(D.ITEM_T, { uid: uid(), w: size, vb: ITEM_VB[id] || '50 45 60 60', on: o });
+  const svg = fill(D.ITEM_T, { uid: uid(), w: size, vb: ITEM_VB[id] || '50 45 60 60', on: o });
+  // The glasses' dark frames vanish on a dark card: a patch of dough behind them, as the dark face extras.
+  return id === 'glasses' ? svg.replace(/(<svg\b[^>]*>)/, '$1<rect x="33" y="71" width="94" height="28" rx="12" fill="#F4DFC0"/>') : svg;
 }
 
 /** Tea colour in a cup, by kind of tea. */
@@ -298,7 +301,7 @@ export function plantSVG(plantId, potId, { night = false, sway = false, size = 1
 // ------------------------------------------------------------------ cushions and rugs (iOS CushionArt, RugArt)
 
 /** A cushion in its 140×56 box, with its shadow. Night dims it (iOS colorMultiply). */
-export const cushionShapes = (id) => DC.CUSHION_SHADOW + (DC.CUSHIONS[id] || DC.CUSHIONS.red);
+export const cushionShapes = (id) => DC.CUSHION_SHADOW + (CUSHIONS_DETAILED[id] || DC.CUSHIONS[id] || DC.CUSHIONS.red);
 export const CUSHION_NIGHT = '<filter id="cushNight" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.78 0 0 0 0  0 0.76 0 0 0  0 0 0.77 0 0  0 0 0 1 0"/></filter>';
 /** On the deck its top ellipse (r 62 at y 30 in its box) is r 68 at (195, 640) (iOS terraceCushionScale). */
 export const CUSHION_K = 68 / 62;
