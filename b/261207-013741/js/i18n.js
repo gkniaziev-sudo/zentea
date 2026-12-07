@@ -14,15 +14,54 @@ export const lang = pick();
 export const isRu = lang === 'ru';
 
 const RU = {
-  "Bun is a steamed bun who dreams of floating. Help him with tea.": "Бун — паровая булочка, которая мечтает летать. Помоги ему чаем.",
-  "Tap Bun": "Касайся Буна",
-  "He hops and brings zen, the terrace’s coins.": "Он подпрыгивает и приносит дзен — монетки террасы.",
-  "Brew the tea of the day": "Заваривай чай дня",
-  "Once a day, with the cat. Tea lifts Bun higher, and the altar gets a new piece.": "Раз в день, вместе с котом. От чая Бун поднимается выше, а на алтаре появляется новая вещь.",
-  "Build your tea table": "Собирай чайный стол",
-  "Buy teas, teapots and cups with zen. The table brews on its own and earns, even while you’re away.": "На дзен покупай чаи, чайники и чашки. Стол заваривает сам и копит дзен, даже когда тебя нет.",
-  "A few minutes a day is plenty. A missed day takes nothing away.": "Пары минут в день хватит. Пропущенный день ничего не отнимает.",
-  "Each tea of the day lifts Bun a little higher, and the altar gets a new piece.": "Каждый чай дня поднимает Буна чуть выше, а на алтаре появляется новая вещь.",
+  "Bun wants to fly. Help him.": "Бун хочет летать. Помоги ему.",
+  "Each tap gives zen, the game’s coins.": "За каждый тап — дзен, это монеты игры.",
+  "Brew the tea of the day": "Завари чай дня",
+  "Once a day. Bun flies higher.": "Раз в день. Бун взлетит выше.",
+  "Buy tea and teaware": "Покупай чай и посуду",
+  "They earn zen, even when you’re away.": "Они приносят дзен, даже когда тебя нет.",
+  "Miss a day, lose nothing.": "Пропустишь день — ничего не сгорит.",
+  "Start": "Начать",
+  "Tap Bun": "Тапай Буна",
+  "New tea tomorrow, and Bun flies higher again.": "Завтра новый чай, и Бун взлетит ещё выше.",
+  "The cat gave you a clay cup. It earns zen.": "Кот подарил глиняную чашку. Она приносит дзен.",
+  "While you were away: +{n} zen": "Пока тебя не было: +{n} дзен",
+  "New level: {level}.": "Новый уровень: {level}.",
+  "One pot on the table. Pick yours.": "На столе один чайник. Выбирай.",
+  "Tap a cup or a pot to upgrade it.": "Нажми на чашку или чайник, чтобы улучшить.",
+  "Cups earn even off the table. I checked.": "Чашки приносят дзен, даже не на столе. Я проверял.",
+  "Pick a slot, then a tea. Teas on the table add up.": "Выбери слот, потом чай. Чаи на столе складываются.",
+  "Every tea you own: +2% zen.": "Каждый чай в коллекции: +2% дзена.",
+  "Smell it. Go on, smell it!": "Понюхай. Ну понюхай!",
+  "This is just for looks. Try anything.": "Это для красоты. Примеряй что хочешь.",
+  "Try first, buy later.": "Сначала примерь, потом купишь.",
+  "Teaware can be upgraded. Tap a pot to earn more.": "Посуду можно улучшать. Нажми на чайник — будет приносить больше.",
+  "Home again.": "Снова дома.",
+  "So many lights! Let's sit.": "Сколько огней! Посидим?",
+  "All our tea is here. And rain.": "Тут весь наш чай. И дождь.",
+  "So high up! And so quiet.": "Как высоко! И тихо.",
+  "Mountains and a valley. Bun's home.": "Горы и долина. Дом Буна.",
+  "Your tea on the shelves, rain at the window.": "Твой чай на полках, дождь за окном.",
+  "Miss a day, lose nothing.": "Пропустишь день — ничего не сгорит.",
+  "Brew the tea of the day, and the altar starts to grow.": "Завари чай дня, и алтарь начнёт расти.",
+  "Each day of tea adds a piece": "Каждый день чая — новая вещь",
+  "Delivery! {name}.": "Доставка! {name}.",
+  "{name}! Carried it in my paws.": "{name}! Нёс в лапках.",
+  "Here: {name}. Still warm.": "Держи: {name}. Ещё тёплый.",
+  "Mrrp! {name}. I only sniffed it twice.": "Мрр! {name}. Понюхал всего два раза.",
+  "Delivery! {name}. No chips, I checked.": "Доставка! {name}. Без сколов, я проверил.",
+  "{name}! Carried it very carefully.": "{name}! Нёс очень осторожно.",
+  "Here: {name}. Wrapped it twice.": "Держи: {name}. Завернул два раза.",
+  "Mrrp! {name}. Took the stairs slowly.": "Мрр! {name}. По лестнице шёл медленно.",
+  "Only for this room. Tap to try it.": "Только для этой комнаты. Нажми, чтобы примерить.",
+  
+  
+  
+  
+  
+  
+  
+  
   "First brew": "Первая заварка",
   "Rinse it first: the first pour goes over the toad": "Сначала промой: первый пролив — на жабу",
   "Not too hot: let the leaves open": "Не кипяток: пусть листья раскроются",
@@ -64,8 +103,7 @@ const RU = {
   ", on the table": ", на столе",
   ", level {n}": ", уровень {n}",
   "Decor": "Декор",
-  "None of this brews tea, but it makes any place feel like home. Try anything on.": "Чай тут не заваришь, зато станет уютнее, где бы Бун ни сидел. Примеряй что хочешь.",
-  "Try it on first, no rush. Bun likes a pretty corner too.": "Сначала примерь, не спеши. Бун тоже любит, когда вокруг красиво.",
+  
   "Plants": "Растения",
   "Pots": "Горшки",
   "Plant": "Растение",
@@ -75,7 +113,6 @@ const RU = {
   "In use": "Выбрано",
   "Comes with it": "Идёт в комплекте",
   "Your tea house": "Твой чайный дом",
-  "Only here, around your collection. Tap to try it in the room.": "Только здесь, вокруг твоей коллекции. Нажми, чтобы примерить в комнате.",
   "At {level}": "С уровня «{level}»",
   "Unlocks when Bun reaches {level}": "Откроется, когда Бун достигнет уровня «{level}»",
   "Buy the Chaban tray first, in Teaware": "Сначала купи чабань во вкладке «Посуда»",
@@ -95,14 +132,11 @@ const RU = {
   "Hong Kong": "Гонконг",
   "Tea house": "Чайный дом",
   "Bangkok": "Бангкок",
-  "Quiet mountains, where it all began.": "Тихие горы, где всё началось.",
   "The harbour from Victoria Peak.": "Гавань с пика Виктория.",
-  "Shelves of your own tea, and rain at the window.": "Полки с твоим чаем и дождь за окном.",
   "A penthouse over the city lights.": "Пентхаус над огнями города.",
-  "Home again. The mountains kept my spot.": "Снова дома. Горы сберегли моё место.",
-  "So many lights. Let's sit and watch the boats.": "Сколько огней. Давай посидим и посмотрим на лодки.",
-  "Every tea we have, in one room. Listen to the rain.": "Весь наш чай в одной комнате. Слышишь дождь?",
-  "All those lights, and it's so quiet up here. Let's sit by the window.": "Столько огней, а здесь так тихо. Посидим у окна.",
+  
+  
+  
   "As the phone": "Как в системе",
   "Birds, wind, tea and the little things": "Птицы, ветер, чай и всякие мелочи",
   "A quiet plucked string over a soft drone": "Тихий перебор струны над мягким гулом",
@@ -124,14 +158,13 @@ const RU = {
   "New teaware": "Новая посуда",
   "Open the paper": "Разверни бумагу",
   "Tap again to lift it out": "Коснись ещё раз, чтобы достать",
-  "Special delivery! One {name}, handled with paws only.": "Особая доставка! {name}, нёс только лапами.",
-  "{name}, carried all the way up in my own little paws.": "{name}! Сам нёс всю дорогу в своих лапках.",
-  "Here’s your {name}! I hugged it the whole way so it wouldn’t get cold.": "Держи: {name}! Всю дорогу прижимал к себе, чтобы не замёрзло.",
-  "Mrrp! {name} for you. I only sniffed it twice.": "Мрр! {name} для тебя. Я понюхал всего два раза.",
-  "Special delivery! One {name}. Not a single chip, I checked.": "Особая доставка! {name}. Ни одного скола, я проверил.",
-  "{name}, carried up the mountain in my own little paws. Careful, it’s precious.": "{name}! Сам нёс на гору в своих лапках. Осторожно, это ценная вещь.",
-  "I wrapped your {name} in my softest paper. Twice.": "{name}! Завернул в самую мягкую бумагу. Дважды.",
-  "Mrrp! {name} for you. I walked very, very slowly on the stairs.": "Мрр! {name} для тебя. По лестнице шёл очень-очень медленно.",
+  
+  
+  
+  
+  
+  
+  
   'Music': 'Музыка', 'Full': 'Полная громкость', 'Sound follows the silent switch, like other games.': 'Звук следует беззвучному режиму, как в других играх.',
   'Shop': 'Магазин', 'Style': 'Стиль', 'Settings': 'Настройки',
   'Raw Dough': 'Сырое тесто', 'Rising Dough': 'Тесто подходит', 'Steamed Bun': 'Паровая булочка',
@@ -142,8 +175,7 @@ const RU = {
   'Tap Bun for zen. A few minutes a day is plenty.': 'Тапай Буна, он даёт дзен. Пары минут в день хватит.',
   'Once a day, brew the tea of the day: Bun rises and the altar grows.': 'Раз в день завари чай дня: Бун поднимается выше, алтарь растёт.',
   'Zen buys teas, teapots, cups and robes. The table keeps brewing while you’re away.': 'За дзен — чаи, чайники, чашки и робы. Пока тебя нет, стол заваривает сам.',
-  'Meet Bun': 'Познакомиться с Буном',
-  'While you were away, Bun brewed +{n} zen': 'Пока тебя не было, Бун заварил +{n} дзен',
+  
   'I want to float… Tap me!': 'Хочу летать… Коснись меня!',
   'Enough. Let’s have tea instead.': 'Хватит. Давай лучше чаю.',
   'Phew. Shall we brew the tea of the day?': 'Уф. Заварим чай дня?',
@@ -154,14 +186,15 @@ const RU = {
   'A pinch of leaves': 'Щепотка листа',
   'Pour the water': 'Залей воду',
   'Into the cup': 'В чашку',
-  'The last drops for the toad': 'Последние капли — жабе',
+  'A drop for the toad': 'Капля для жабы',
+  'The last drops are the best.': 'Последние капли — самые вкусные.',
+  'The toad darkens with every pour.': 'От каждой капли жаба темнеет.',
   'Tap': 'Нажми',
   'Day {n}': 'День {n}',
   '+{n} qi': '+{n} ци',
   '+{n} zen': '+{n} дзен',
   'Thank you, Bun': 'Спасибо, Бун',
-  'Bun rises: {level}.': 'Бун поднялся: {level}.',
-  'The cat left you a clay cup. It earns on the table.': 'Кот оставил тебе глиняную чашку. Она приносит дзен на столе.',
+  
   '{item} is now in the wardrobe.': '{item} теперь в гардеробе.',
   'Come back tomorrow for the next tea.': 'Завтра будет новый чай.',
   'Next tea in {h}': 'Следующий чай через {h}',
@@ -181,12 +214,11 @@ const RU = {
   ", +{n} per tap": ", +{n} за касание",
   "A simple wooden table and one candle.": "Простой деревянный столик и одна свеча.",
   "A simple wooden table, already set: a candle, a small incense burner, a cup of tea.": "Простой деревянный столик, уже накрытый: свеча, маленькая курильница, чашка чая.",
-  "All your cups earn wherever they are. Tap the one that makes way on the table.": "Все твои чашки приносят дзен, где бы они ни стояли. Выбери ту, что уступит место на столе.",
+  "No room on the table. Which cup goes?": "На столе нет места. Какую чашку убрать?",
   "Back": "Назад",
   "Brew tea on {n} days · {a} / {n}": "Чай дня {n} дн. · {a} / {n}",
-  "Brew the tea of the day once, and your altar starts to grow.": "Завари чай дня один раз, и твой алтарь начнёт расти.",
   "Buy {name} for {n} zen": "Купить «{name}» за {n} дзен",
-  "Can’t be bought. Brew the tea of the day on {n} days in total to unlock ({a} so far).": "Не продаётся. Заваривай чай дня {n} дн. в сумме, чтобы открыть (пока {a}).",
+  "Not for sale. Brew the tea of the day: {a} of {n} days.": "Не продаётся. Заваривай чай дня: {a} из {n} дней.",
   "Carved": "Резной",
   "Carved gold apron, a second shelf and the scroll 静 on the wall.": "Резная золотая царга, вторая полка и свиток 静 на стене.",
   "Close": "Закрыть",
@@ -198,11 +230,9 @@ const RU = {
   "Day {d}. The grand shrine is complete.": "День {d}. Большое святилище готово.",
   "Day {d}. {m} more {days} until {what}.": "День {d}. Ещё {m} {days} до {what}.",
   "Earns all the time, on the table or not.": "Приносит дзен всегда, на столе или нет.",
-  "Earns while it’s in use. Gets darker and glossier with every level.": "Приносит дзен, пока на столе. С каждым уровнем темнеет и становится глянцевее.",
-  "Every cup earns, on the table or not. I counted.": "Каждая чашка приносит дзен, на столе или нет. Я считал.",
-  "Every day of tea adds something": "Каждый день чая что-то добавляет",
+  "Earns while on the table. Darker with each level.": "Приносит дзен, пока на столе. С каждым уровнем темнее.",
+  
   "Every tea you own adds 2% to all zen.": "Каждый чай в коллекции добавляет 2% ко всему дзен.",
-  "Every tea you own adds 2% to all zen. Collecting pays.": "Каждый чай в коллекции добавляет 2% ко всему дзен. Собирать выгодно.",
   "Face": "Лицо",
   "Hands": "Руки",
   "Head": "Голова",
@@ -216,7 +246,6 @@ const RU = {
   "Rare teapots": "Редкие чайники",
   "Locked": "Закрыто",
   "Lv {n}": "Ур. {n}",
-  "Missed a day? Nothing is lost. Bun and his altar simply wait for you.": "Пропущен день? Ничего не потеряно. Бун и его алтарь просто ждут тебя.",
   "None": "Ничего",
   "Not enough zen yet": "Пока не хватает дзен",
   "Not now": "Не сейчас",
@@ -224,20 +253,16 @@ const RU = {
   "Off": "Выкл.",
   "On": "Вкл.",
   "On the table": "На столе",
-  "One pot on the table at a time. Take your time, I’ll keep the kettle warm.": "На столе помещается один чайник. Выбирай не спеша, я пока подогрею воду.",
   "Opens a third tea slot": "Открывает третий слот для чая",
   "Owned": "Есть",
-  "Pick a slot, then Use a tea to put it there. Teas in use add up.": "Выбери слот, потом нажми «Выбрать» у чая, чтобы поставить его туда. Чаи на столе действуют вместе.",
   "Place it on the table": "Поставить на стол",
   "Put it in the collection": "Убрать в коллекцию",
   "Reset all progress…": "Сбросить весь прогресс…",
   "Shrine": "Святилище",
   "Statue": "Статуэтка",
   "Slot {n}": "Слот {n}",
-  "Smell this one. No, really. Go on.": "Понюхай этот. Нет, правда. Давай.",
   "Sounds": "Звуки",
-  "Start over? Bun, the altar and everything bought go back to the first day.": "Начать заново? Бун, алтарь и всё купленное вернутся к первому дню.",
-  "Tap a cup or a pot to see it up close and upgrade it.": "Нажми на чашку или чайник, чтобы рассмотреть и улучшить.",
+  "Start over? Everything will be lost.": "Начать заново? Всё пропадёт.",
   "Tap the parcel to untie it": "Нажми на посылку, чтобы развязать",
   "Tap to lift it out": "Нажми, чтобы достать",
   "Tap to open the paper": "Нажми, чтобы развернуть бумагу",
@@ -247,9 +272,8 @@ const RU = {
   "Teapots and gaiwans": "Чайники и гайвани",
   "The cat brings it with your first tea of the day.": "Кот принесёт её бесплатно к твоему первому чаю дня.",
   "The cat delivered a golden Bun statue and the table became red lacquer with gold trim.": "Кот принёс золотую статуэтку Буна, а столик стал красным лаком с золотой каймой.",
-  "The cup you swap out stays in your collection and keeps earning.": "Чашка, которую ты уберёшь, останется в коллекции и будет и дальше приносить дзен.",
+  "It stays in your collection and keeps earning.": "Она останется в коллекции и будет приносить дзен.",
   "The highest level. Bun floats among the clouds.": "Высший уровень. Бун парит среди облаков.",
-  "The more tea a pot brews, the better it gets. Tap one to upgrade it and it’ll earn more.": "Чем дольше в посуде заваривают чай, тем она лучше. Коснись её, чтобы улучшить, и она будет приносить больше.",
   "Today": "Сегодня",
   "Upgrade": "Улучшить",
   "Use": "Выбрать",
@@ -271,7 +295,7 @@ const RU = {
   "zen earned": "дзен заработано",
   "zen/sec": "дзен/с",
   "{a} / {b} days": "{a} / {b} дн.",
-  "{a} of {b} qi to the next level. Qi comes only from the tea of the day.": "{a} из {b} ци до следующего уровня. Ци даёт только чай дня.",
+  "{a} of {b} qi to the next level. Qi comes from the tea of the day.": "{a} из {b} ци до нового уровня. Ци даёт чай дня.",
   "{effect} while on the table": "{effect}, пока на столе",
   "{m} more {days} of tea with Bun to get here.": "Ещё {m} {days} чая с Буном, чтобы дойти сюда.",
   "Round glasses": "Круглые очки",
@@ -288,10 +312,8 @@ export function t(key, vars) {
   if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
   return s;
 }
-
 /** A catalogue string (name, fact, story): Russian from the iOS strings when there is one. */
 export const tc = (s) => (isRu && s ? CATALOG_RU[s] ?? RU[s] ?? s : s);
-
 /** Russian plural: one / few / many. English: one / other. */
 export function plural(n, en, ru) {
   if (!isRu) return n === 1 ? en[0] : en[1];
@@ -301,7 +323,6 @@ export function plural(n, en, ru) {
   if (b >= 2 && b <= 4) return ru[1];
   return ru[2];
 }
-
 /** Zen as the iOS shop shows it: 1,200 below ten thousand, 14k and 6M above. */
 export function zen(n) {
   n = Math.floor(n);
@@ -316,13 +337,11 @@ export function zen(n) {
   if (n < 1e9) return short(n / 1e6, 'M');
   return short(n / 1e9, 'B');
 }
-
 /** A rate with one decimal, 0.1 → "0.1" / "0,1". */
 export function rate(v) {
   const s = v >= 10 ? zen(v) : v >= 1 ? (Math.round(v * 10) / 10).toFixed(1) : v >= 0.1 || v === 0 ? String(Math.round(v * 100) / 100) : String(Math.round(v * 1000) / 1000);
   return s.replace('.', isRu ? ',' : '.');
 }
-
 /** Fills [data-t] elements with their text. */
 export function apply(root = document) {
   document.documentElement.lang = lang;

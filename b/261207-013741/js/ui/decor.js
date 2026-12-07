@@ -174,7 +174,7 @@ export function teaHouseSheet(el, ctx) {
     const s = ctx.state;
     el.innerHTML = `<div class="th-head"><div class="th-title">${t('Your tea house')}</div><span class="th-zen">${COIN}${zen(s.zen)}</span>
         <button class="sh-close" data-close aria-label="${t('Close')}">×</button></div>
-      <p class="th-note">${t('Only here, around your collection. Tap to try it in the room.')}</p>
+      <p class="th-note">${t('Only for this room. Tap to try it.')}</p>
       <div class="th-list">${roomArt ? decorList(s, TH_KINDS) : ''}</div>`;
   };
   draw();

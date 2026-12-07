@@ -11,10 +11,10 @@ import { TEAS, VESSELS, CUPS, BY_ID } from './core/catalog.js';
 import { TERRACE_DAY_BACK, TERRACE_DAY_FRONT, TERRACE_NIGHT_BACK, TERRACE_NIGHT_FRONT, LANTERNS_DAY, LANTERNS_NIGHT } from './art/designs.js';
 
 export const PLACES = [
-  { id: 'terrace', name: 'Temple terrace', note: 'Quiet mountains, where it all began.', days: 0, line: 'Home again. The mountains kept my spot.' },
-  { id: 'hongKong', name: 'Hong Kong', note: 'The harbour from Victoria Peak.', days: 7, line: "So many lights. Let's sit and watch the boats.", module: 'hongkong' },
-  { id: 'teaHouse', name: 'Tea house', note: 'Shelves of your own tea, and rain at the window.', days: 14, line: 'Every tea we have, in one room. Listen to the rain.', module: 'teahouse' },
-  { id: 'bangkok', name: 'Bangkok', note: 'A penthouse over the city lights.', days: 21, line: "All those lights, and it's so quiet up here. Let's sit by the window.", module: 'bangkok' },
+  { id: 'terrace', name: 'Temple terrace', note: "Mountains and a valley. Bun's home.", days: 0, line: 'Home again.' },
+  { id: 'hongKong', name: 'Hong Kong', note: 'The harbour from Victoria Peak.', days: 7, line: "So many lights! Let's sit.", module: 'hongkong' },
+  { id: 'teaHouse', name: 'Tea house', note: 'Your tea on the shelves, rain at the window.', days: 14, line: 'All our tea is here. And rain.', module: 'teahouse' },
+  { id: 'bangkok', name: 'Bangkok', note: 'A penthouse over the city lights.', days: 21, line: "So high up! And so quiet.", module: 'bangkok' },
 ];
 export const PLACE = Object.fromEntries(PLACES.map((p) => [p.id, p]));
 export const isOpen = (s, id) => s.days.length >= (PLACE[id] || PLACES[0]).days;

@@ -17,9 +17,9 @@ const LOCK = '<svg class="lock" viewBox="0 0 12 14" aria-hidden="true"><rect x="
 const COIN = '<span class="coin-dot" aria-hidden="true"></span>';
 
 const CAT_LINES = {
-  teaware: ['One pot on the table at a time. Take your time, I’ll keep the kettle warm.', 'Tap a cup or a pot to see it up close and upgrade it.', 'Every cup earns, on the table or not. I counted.'],
-  decor: ['None of this brews tea, but it makes any place feel like home. Try anything on.', 'Try it on first, no rush. Bun likes a pretty corner too.'],
-  tea: ['Pick a slot, then Use a tea to put it there. Teas in use add up.', 'Every tea you own adds 2% to all zen. Collecting pays.', 'Smell this one. No, really. Go on.'],
+  teaware: ['One pot on the table. Pick yours.', 'Tap a cup or a pot to upgrade it.', 'Cups earn even off the table. I checked.'],
+  decor: ['This is just for looks. Try anything.', 'Try first, buy later.'],
+  tea: ['Pick a slot, then a tea. Teas on the table add up.', 'Every tea you own: +2% zen.', 'Smell it. Go on, smell it!'],
 };
 
 const n1 = (v) => rate(v);
@@ -53,7 +53,7 @@ export function shopSheet(el, ctx, arg = {}) {
   let pickedSlot = 0;
   let view = null;   // null: the list; { card: [kind, id] } or { place: cupId }
   const catLine = { teaware: t(pickFrom(CAT_LINES.teaware)), tea: t(pickFrom(CAT_LINES.tea)), decor: t(pickFrom(CAT_LINES.decor)) };
-  if (!st().flags.upgradesExplained && tab === 'teaware') catLine.teaware = t('The more tea a pot brews, the better it gets. Tap one to upgrade it and it’ll earn more.');
+  if (!st().flags.upgradesExplained && tab === 'teaware') catLine.teaware = t('Teaware can be upgraded. Tap a pot to earn more.');
   const scroll = {};
 
   function draw() {
@@ -185,7 +185,7 @@ export function shopSheet(el, ctx, arg = {}) {
       <div class="card-sub">${t(cap(it.tier))} · ${tc(it.material)}</div>
       <p class="card-story">${tc(it.story || it.fact)}</p>
       <div class="card-effect">${effectText(k, it, lvl)}</div>
-      <div class="card-small">${kind === 'vessel' ? t('Earns while it’s in use. Gets darker and glossier with every level.') : t('Earns all the time, on the table or not.')}</div>
+      <div class="card-small">${kind === 'vessel' ? t('Earns while on the table. Darker with each level.') : t('Earns all the time, on the table or not.')}</div>
       ${up}
       <div class="card-buy">${button(s, k, it, new Set(), null)}</div>
     </div>`;
@@ -197,12 +197,12 @@ export function shopSheet(el, ctx, arg = {}) {
     const c = BY_ID.cup[cupId];
     return `<div class="card">
       <div class="card-name">${t('Where does {cup} go?', { cup: tc(c.name) })}</div>
-      <p class="card-story">${t('All your cups earn wherever they are. Tap the one that makes way on the table.')}</p>
+      <p class="card-story">${t('No room on the table. Which cup goes?')}</p>
       <div class="places">${s.table.map((id, i) => {
         const o = BY_ID.cup[id];
         return `<button class="place" data-place="${i}">${A.cupSVG(o, { liquor: null }, 64)}<b>${tc(o.name)}</b><span>${t('{n} zen/sec', { n: n1(o.zps * G.upgradeMultiplier(G.upgradeLevel(s, 'cup', id))) })}</span></button>`;
       }).join('')}</div>
-      <p class="card-small">${t('The cup you swap out stays in your collection and keeps earning.')}</p>
+      <p class="card-small">${t('It stays in your collection and keeps earning.')}</p>
       <button class="secondary" data-back>${t('Not now')}</button>
     </div>`;
   }

@@ -19,6 +19,8 @@ import { altarSheet, journalSheet, settingsSheet } from './ui/misc.js';
 import { collectionSheet } from './ui/collection.js';
 import { placesSheet } from './ui/places.js';
 import * as DE from './ui/decor.js';
+import * as TD from './ui/teaday.js';
+import { brewHeading } from './ui/brew.js';
 import * as PL from './places.js';
 
 registerSheet('shop', shopSheet);
@@ -352,54 +354,29 @@ function startBrew() {
   drawBrewStep();
 }
 
-function brewScene(step) {
-  const tea = brew.tea;
-  const v = BY_ID.teaware[state.vessel];
-  const vessel = A.vesselSVG(v, G.patina(G.upgradeLevel(state, 'vessel', v.id)), v.art.teapot ? 80 : 60);
-  const vw = v.art.teapot ? 150 : 130, vh = v.art.teapot ? 120 : 130;
-  const cupId = state.table.find(Boolean) || 'clay';
-  const liquor = A.LIQUOR[tea.group];
-  const vesselAt = (x, y) => A.place(vessel, x - vw / 2, y - vh, vw, vh);
-  const jar = A.place(A.jarSVG(tea, { size: 40 }), 0, 0, 72, 90);
-  const steam = (x, y) => `<g class="brew-steam" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path class="wisp" d="M${x - 10} ${y} q-6 -10 0 -20 q6 -10 0 -20"/><path class="wisp" style="animation-delay:-1.2s" d="M${x} ${y - 4} q6 -10 0 -20 q-6 -10 0 -20"/><path class="wisp" style="animation-delay:-2.3s" d="M${x + 10} ${y} q-6 -10 0 -20 q6 -10 0 -20"/></g>`;
-  const glow = '<defs><radialGradient id="brewGlow"><stop offset="0" stop-color="#F2B652" stop-opacity="0.35"/><stop offset="1" stop-color="#F2B652" stop-opacity="0"/></radialGradient></defs><ellipse cx="150" cy="170" rx="150" ry="120" fill="url(#brewGlow)"/>';
-  let g = glow;
-  if (step === 'intro') {
-    g += `<g class="cat-in">${A.place(A.catSVG({ size: 70 }), 150, 96, 112, 134)}</g><g class="jar-in"><g transform="translate(64 120)">${jar}</g></g>`;
-  } else if (step === 'leaves') {
-    let leaves = '';
-    for (let i = 0; i < 9; i++) leaves += `<ellipse class="leaf" style="animation-delay:${i * 0.12}s" cx="${136 + (i % 3) * 9}" cy="60" rx="4.5" ry="1.8" transform="rotate(${i * 37} ${136 + (i % 3) * 9} 60)" fill="${tea.group === 'black' || tea.group === 'puer' ? '#4A2E1E' : '#6E8A3A'}"/>`;
-    g += vesselAt(150, 236) + `<g class="jar-tip"><g transform="translate(160 20) rotate(-35)">${A.place(A.jarSVG(tea, { size: 40 }), 0, 0, 56, 70)}</g></g>${leaves}`;
-  } else if (step === 'water') {
-    g += vesselAt(150, 236) + `<g class="kettle"><ellipse cx="224" cy="86" rx="34" ry="26" fill="#5A5E62"/><ellipse cx="216" cy="78" rx="12" ry="6" fill="#8A9096" opacity="0.6"/><path d="M192 90 q-22 -4 -34 -22" fill="none" stroke="#5A5E62" stroke-width="7" stroke-linecap="round"/><path d="M200 66 q24 -34 48 0" fill="none" stroke="#3A3E42" stroke-width="4"/><rect x="216" y="56" width="16" height="7" rx="3" fill="#3A3E42"/></g>
-      <path class="stream" d="M158 70 Q150 110 150 150" fill="none" stroke="#CFE6F2" stroke-width="3" stroke-linecap="round" opacity="0.85"/>${steam(150, 140)}`;
-  } else if (step === 'cup') {
-    g += `<g class="vessel-tip">${vesselAt(118, 200)}</g>${A.place(A.cupSVG(BY_ID.cup[cupId], { liquor }, 60), 168, 150, 96, 96)}
-      <path class="stream" d="M150 150 Q200 150 214 196" fill="none" stroke="${liquor}" stroke-width="3" stroke-linecap="round"/>${steam(216, 186)}`;
-  } else if (step === 'toad') {
-    g += `<g transform="translate(150 196) scale(4.2) translate(-119 -694)"><ellipse cx="119" cy="701.5" rx="14" ry="2.2" fill="#000" opacity="0.25"/><g id="bigToad">${A.toadShapes(G.toadPatina(state))}</g></g>
-      <g class="cup-tip">${A.place(A.cupSVG(BY_ID.cup[cupId], { liquor }, 60), 168, 50, 80, 80)}</g>
-      <g class="drops" fill="${liquor}"><circle cx="186" cy="118" r="3"/><circle class="d2" cx="186" cy="118" r="2.6"/><circle class="d3" cx="186" cy="118" r="2.2"/></g>`;
-  }
-  return `<svg viewBox="0 0 300 260" xmlns="http://www.w3.org/2000/svg">${g}</svg>`;
-}
-
 function drawBrewStep() {
   const step = brew.steps[brew.step];
   const name = tc(brew.tea.name);
-  $('brewStage').innerHTML = brewScene(step);
-  $('brewStage').dataset.step = step;
+  const v = BY_ID.teaware[state.vessel];
+  brew.art = { tea: brew.tea, vessel: v, cup: BY_ID.cup[state.table.find(Boolean) || 'clay'],
+    patina: G.toadPatina(state), nextPatina: Math.min(1, (state.toadPours + 1) / 60) };
+  // a still picture per step, fading in over the last
+  const stage = $('brewStage');
+  stage.innerHTML = TD.teaDaySVG(step, brew.art);
+  stage.classList.remove('step-in'); void stage.offsetWidth; stage.classList.add('step-in');
+  stage.dataset.step = step;
   [...$('brewDots').children].forEach((d, i) => d.classList.toggle('on', i <= brew.step));
-  const titles = { intro: t('Today: {tea}', { tea: name }), leaves: t('A pinch of leaves'), water: t('Pour the water'), cup: t('Into the cup'), toad: t('The last drops for the toad') };
+  const titles = { intro: t('Today: {tea}', { tea: name }), leaves: t('A pinch of leaves'), water: t('Pour the water'), cup: t('Into the cup'), toad: t('A drop for the toad') };
   $('brewTitle').textContent = titles[step];
-  $('brewLine').textContent = step === 'intro' ? pick(CAT.brew, lang) : tc(brew.tea.region || '');
+  const lines = { intro: pick(CAT.brew, lang), leaves: tc(brew.tea.region || ''), water: brewHeading(brew.tea),
+    cup: t('The last drops are the best.'), toad: t('The toad darkens with every pour.') };
+  $('brewLine').textContent = lines[step];
   $('brewTap').textContent = step === 'intro' ? t('Tap to brew') : t('Tap');
   if (step === 'water') { S.pour(1.8); P.haptic('light'); }
   if (step === 'cup') { S.pour(1.1); }
   if (step === 'toad') {
-    setTimeout(() => { S.plip(); P.haptic('light'); }, 500);
-    setTimeout(() => { S.plip(); }, 800);
-    setTimeout(() => { const el = document.getElementById('bigToad'); if (el) el.innerHTML = A.toadShapes(Math.min(1, (state.toadPours + 1) / 60), 1); }, 1000);
+    setTimeout(() => { S.plip(); P.haptic('light'); }, 300);
+    setTimeout(() => { S.plip(); }, 600);
   }
 }
 
@@ -422,10 +399,10 @@ function finishBrew() {
   $('rewardSub').textContent = t('Day {n}', { n: r.day });
   $('rewardGains').innerHTML = `<div class="gain qi">${t('+{n} qi', { n: r.qi })}</div><div class="gain zen">${t('+{n} zen', { n: fmtZen(r.zen) })}</div>`;
   const lines = [];
-  if (r.levelAfter > r.levelBefore) lines.push(t('Bun rises: {level}.', { level: t(LEVELS[r.levelAfter].name) }));
-  if (r.gift === 'clay') lines.push(t('The cat left you a clay cup. It earns on the table.'));
+  if (r.levelAfter > r.levelBefore) lines.push(t('New level: {level}.', { level: t(LEVELS[r.levelAfter].name) }));
+  if (r.gift === 'clay') lines.push(t('The cat gave you a clay cup. It earns zen.'));
   for (const e of r.earned) lines.push(t('{item} is now in the wardrobe.', { item: tc(G.item(e.kind, e.id).name) }));
-  if (r.day === 1) lines.unshift(t('Each tea of the day lifts Bun a little higher, and the altar gets a new piece.'));
+  if (r.day === 1) lines.unshift(t('New tea tomorrow, and Bun flies higher again.'));
   if (!lines.length) lines.push(t('Come back tomorrow for the next tea.'));
   $('rewardLine').textContent = lines.join(' ');
   $('rewardBtn').textContent = t('Thank you, Bun');
@@ -472,7 +449,7 @@ function closeWelcome() {
 
 function showAway(gain) {
   if (gain < 1) return;
-  $('awayText').textContent = t('While you were away, Bun brewed +{n} zen', { n: fmtZen(gain) });
+  $('awayText').textContent = t('While you were away: +{n} zen', { n: fmtZen(gain) });
   $('awayCard').hidden = false;
   $('awayCard').classList.add('show');
   setTimeout(() => S.coin(), 300);

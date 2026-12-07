@@ -13,7 +13,7 @@ const days = (n) => plural(n, ['day', 'days'], ['день', 'дня', 'дней'
 const MILESTONES = [7, 14, 19, 23, 30, 36, 38, 48, 62, 76, 89, 90];
 
 export function altarLine(day) {
-  if (day <= 0) return t('Brew the tea of the day once, and your altar starts to grow.');
+  if (day <= 0) return t('Brew the tea of the day, and the altar starts to grow.');
   const more = (until, what) => t('Day {d}. {m} more {days} until {what}.', { d: day, m: until - day, days: days(until - day), what: t(what) });
   if (day < 7) return more(7, 'the golden statue');
   if (day < 30) return more(30, 'the carved altar');
@@ -47,7 +47,7 @@ export function altarSheet(el, ctx) {
     <div class="a-scroll">
       <div class="a-view"><div class="a-art"></div><span class="a-badge">${LOCK}${t('Locked')}</span></div>
       <div class="a-text"><div class="a-title"></div><div class="a-line"></div><p class="a-caption"></p></div>
-      <div class="a-strip-head">${t('Every day of tea adds something')}</div>
+      <div class="a-strip-head">${t('Each day of tea adds a piece')}</div>
       <div class="a-days">${stripDays.map((d) => `<button class="a-day${d > today ? ' ahead' : ''}${d === today ? ' today' : ''}${named[d] ? ' named' : ''}" data-day="${d}">
         <span class="a-mini">${A.altarSVG(d)}${d > today ? lock : ''}</span><span class="a-dl">${d === today ? t('Today') : named[d] ? t(named[d]) : t('Day {n}', { n: d })}</span></button>`).join('')}</div>
     </div>`;
@@ -117,7 +117,7 @@ export function journalSheet(el, ctx) {
   const { current, longest } = streaks(s.days);
   const tile = (n, label) => `<div class="j-tile"><b>${n}</b><span>${label}</span></div>`;
   el.innerHTML = `
-    <div class="a-head"><div><div class="a-title">${t(LEVELS[lv].name)}</div><div class="a-line">${lv + 1 < LEVELS.length ? t('{a} of {b} qi to the next level. Qi comes only from the tea of the day.', { a: s.qi, b: LEVELS[lv + 1].qi }) : t('The highest level. Bun floats among the clouds.')}</div></div>
+    <div class="a-head"><div><div class="a-title">${t(LEVELS[lv].name)}</div><div class="a-line">${lv + 1 < LEVELS.length ? t('{a} of {b} qi to the next level. Qi comes from the tea of the day.', { a: s.qi, b: LEVELS[lv + 1].qi }) : t('The highest level. Bun floats among the clouds.')}</div></div>
       <button class="sh-close" data-close aria-label="${t('Close')}">×</button></div>
     <div class="j-grid">
       ${tile(s.days.length, plural(s.days.length, ['day of tea', 'days of tea'], ['день чая', 'дня чая', 'дней чая']))}
@@ -127,7 +127,7 @@ export function journalSheet(el, ctx) {
       ${tile(zen(s.earned), t('zen earned'))}
       ${tile(s.teas.length, t('teas collected'))}
     </div>
-    <p class="a-caption">${t('Missed a day? Nothing is lost. Bun and his altar simply wait for you.')}</p>`;
+    <p class="a-caption">${t('Miss a day, lose nothing.')}</p>`;
   el.onclick = (e) => { if (e.target.closest('[data-close]')) ctx.close(); };
   return () => { el.onclick = null; };
 }
@@ -188,7 +188,7 @@ export function settingsSheet(el, ctx) {
       return;
     }
     if (b.dataset.reset != null) {
-      if (await P.ask(t('Start over? Bun, the altar and everything bought go back to the first day.'))) {
+      if (await P.ask(t('Start over? Everything will be lost.'))) {
         ctx.reset();
       }
     }

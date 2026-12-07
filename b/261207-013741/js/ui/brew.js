@@ -10,10 +10,10 @@ import { t } from '../i18n.js';
 
 export const BREW_TIME = 4;
 
-const ease = (u) => { const x = Math.max(0, Math.min(1, u)); return x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2; };
+export const ease = (u) => { const x = Math.max(0, Math.min(1, u)); return x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2; };
 const f = (v) => +v.toFixed(2);
-const SPOUT = [197, 84];
-const K = 3.4;   // a teapot drawn large
+export const SPOUT = [197, 84];
+export const K = 3.4;   // a teapot drawn large
 
 /** A word on how this kind of tea is brewed. */
 export function brewHeading(tea) {
@@ -25,7 +25,7 @@ export function brewHeading(tea) {
 }
 
 const GREENS = ['#6A9858', '#5E8A4E', '#7DA866', '#4E7A42', '#8BB874'];
-function colors(tea) {
+export function colors(tea) {
   if (!tea) return { top: '#EDBE6A', bottom: '#C8893A', leaves: GREENS };
   if (tea.group === 'oolong' && ['dahongpao', 'dongding'].includes(tea.id)) return { top: '#D89A48', bottom: '#9A5622', leaves: ['#5A4630', '#4A3A26', '#6A5236', '#3E3020', '#766040'] };
   if (tea.group === 'oolong') return { top: '#EDBE6A', bottom: '#C8893A', leaves: GREENS };
@@ -54,7 +54,7 @@ const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const dark = (h) => { const [r, g, b] = rgb(h); return 0.3 * r + 0.59 * g + 0.11 * b < 70; };
 
 /** The middle of the tea's surface in the vessel in use. */
-function surface(vessel) {
+export function surface(vessel) {
   if (!vessel.art.teapot) return [195, 214, 72, 11];
   const [ox, oy, rx] = TEAPOT_OPENING[vessel.art.teapot] || [38, 24, 11];
   const r = rx * K;
@@ -62,7 +62,7 @@ function surface(vessel) {
 }
 
 /** The tea with its leaves opening, fitted to the vessel's surface. */
-function teaSurface(tea, [cx, cy, rx, ry], story, elapsed, rm, id) {
+export function teaSurface(tea, [cx, cy, rx, ry], story, elapsed, rm, id) {
   const c = colors(tea);
   const open = rm ? 1 : ease(Math.min(1, story / 7));
   const grow = 0.35 + 0.65 * open;
@@ -81,7 +81,7 @@ function teaSurface(tea, [cx, cy, rx, ry], story, elapsed, rm, id) {
   return `<g opacity="${rm ? f(Math.min(1, story / 1.5)) : 1}">${g}</g></g>`;
 }
 
-function gaiwan(dragon) {
+export function gaiwan(dragon) {
   const porcelain = '#E8F0F4', rim = '#D7E4EA', line = '#5D7FA8', blue = '#2F5A9A';
   let g = `<ellipse cx="195" cy="318" rx="104" ry="16" fill="${rim}" stroke="${line}" stroke-width="2"/>
     <path d="M113 212 h164 q-12 96 -82 96 t-82 -96z" fill="${porcelain}" stroke="${line}" stroke-width="3"/>`;
@@ -105,7 +105,7 @@ function gaiwan(dragon) {
   return { body: g, lid };
 }
 
-function teapot(shape, clay) {
+export function teapot(shape, clay) {
   const lifted = dark(clay) ? A.mix(clay, '#8E7E72', 0.32) : clay;
   const [ox, oy, orx] = TEAPOT_OPENING[shape] || [38, 24, 11];
   const cx = 195 - 38 * K + ox * K, cy = 262 - 40 * K + oy * K, rx = orx * K;
@@ -119,7 +119,7 @@ function teapot(shape, clay) {
 }
 
 /** The iron kettle, tipping further as it pours, pivoting on its spout so the water stays attached. */
-function kettle(pouring) {
+export function kettle(pouring) {
   const tilt = 18 + 10 * ease(pouring);
   const iron = '#5C5450', handle = '#3E3734', edge = '#CFC5BC';
   const spout = 'M160 70 q22 -6 30 -24 l5 3 q-6 24 -32 30z';

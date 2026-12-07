@@ -25,10 +25,10 @@ const DIM = { arriving: 0.3, delivered: 0.3, untying: 0.3, paperClosed: 0.72, pa
 const UNWRAP = new Set(['paperClosed', 'paperOpen', 'lifting']);
 
 const LINES = {
-  tea: ['Special delivery! One {name}, handled with paws only.', '{name}, carried all the way up in my own little paws.',
-    'Here’s your {name}! I hugged it the whole way so it wouldn’t get cold.', 'Mrrp! {name} for you. I only sniffed it twice.'],
-  ware: ['Special delivery! One {name}. Not a single chip, I checked.', '{name}, carried up the mountain in my own little paws. Careful, it’s precious.',
-    'I wrapped your {name} in my softest paper. Twice.', 'Mrrp! {name} for you. I walked very, very slowly on the stairs.'],
+  tea: ['Delivery! {name}.', '{name}! Carried it in my paws.',
+    'Here: {name}. Still warm.', 'Mrrp! {name}. I only sniffed it twice.'],
+  ware: ['Delivery! {name}. No chips, I checked.', '{name}! Carried it very carefully.',
+    'Here: {name}. Wrapped it twice.', 'Mrrp! {name}. Took the stairs slowly.'],
 };
 
 /** The parcel on the cat's head (iOS ParcelArt, 110×86). `string`: 1 tied … 0 gone. */

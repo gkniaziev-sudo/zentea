@@ -157,9 +157,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* ---------- The tea of the day ---------- */
 .brew { position: absolute; inset: 0; z-index: 8; display: grid; grid-template-rows: 1fr auto; }
-.brew-dim { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, rgba(43, 36, 32, 0.86), rgba(20, 14, 10, 0.96)); animation: fadein 0.5s; }
-.brew-stage { position: relative; align-self: center; justify-self: center; width: min(92vw, 420px); animation: fadein 0.5s; }
+.brew-dim { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, rgb(36, 28, 22), rgb(16, 11, 8)); animation: fadein 0.5s; }
+.brew-stage { position: relative; align-self: center; justify-self: center; width: min(100vw, 440px); animation: fadein 0.5s; }
 .brew-stage svg { width: 100%; height: auto; overflow: visible; }
+.brew-stage.step-in svg { animation: fadein 0.6s ease-out; }
 .brew-text { position: relative; text-align: center; padding: 0 24px calc(var(--safe-bottom) + 96px); }
 .brew-title { font-size: 22px; font-weight: 600; }
 .brew-line { margin-top: 6px; font-size: 15px; color: var(--muted); min-height: 20px; }
