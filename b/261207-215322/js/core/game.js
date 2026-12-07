@@ -107,8 +107,10 @@ export function migrate(s, now) {
   for (const slot of ['head', 'face', 'hand']) if (out.outfit[slot] && !out.accessories.includes(out.outfit[slot])) out.outfit[slot] = null;
   out.decor = (Array.isArray(out.decor) ? out.decor : []).filter((k) => { const [kind, id] = k.split(':'); return DECOR[kind] && BY_ID[kind][id]; });
   // The first web saves with decor kept the plant and pot at the top.
-  out.deco = { ...base.deco, ...(s.deco || {}), ...(s.plant && !s.deco ? { plant: s.plant } : {}), ...(s.pot && !s.deco ? { pot: s.pot } : {}) };
-  delete out.plant; delete out.pot;
+  out.deco = { ...base.deco, ...(s.deco || {}), ...(s.plant && !s.deco ? { plant: s.plant } : {}), ...(typeof s.pot === 'string' && !s.deco ? { pot: s.pot } : {}) };
+  delete out.plant;
+  if (typeof out.pot === 'string') delete out.pot; // the decor pot's old place; s.pot is now the timer pot
+  if (out.pot && !(Number.isFinite(out.pot.end) && Number.isFinite(out.pot.zen))) delete out.pot;
   for (const kind of ALL_DECOR_KINDS) if (!owns(out, kind, out.deco[kind])) out.deco[kind] = base.deco[kind];
   const need = { terrace: 0, hongKong: 7, teaHouse: 14, bangkok: 21 };
   if (!(out.place in need) || (out.days || []).length < need[out.place]) out.place = 'terrace';

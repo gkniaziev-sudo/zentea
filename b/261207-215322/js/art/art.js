@@ -1,6 +1,7 @@
 // Fills the design templates (designs.js) the way each design's renderVals does, and draws the
 // few things that exist only in the iOS code: cups (TeaCup.swift CupArt), the table, the chaban,
 // the bamboo shelf and the growing altar's flames and lanterns. Everything is an SVG string.
+import { GUEST_ART } from './guests.js';
 import * as D from './designs.js';
 import { isExtra, extraArt, extraIcon } from './accessories.js';
 import * as DC from './decor.js';
@@ -84,6 +85,17 @@ export function bunSVG(robe, outfit = {}, { closed = false, blink = false, size 
   }
   return svg.replace(/font-family="[^"]*Ma Shan Zheng[^"]*"/g, `font-family="${BRUSH}"`);
 }
+
+// ------------------------------------------------------------------ guests
+
+/** The guests who come for tea (js/core/guests.js), drawn in js/art/guests.js in a 100×100 box, feet on y 98. */
+/** A guest's shapes scaled to height h with its feet at (x, y), centred. */
+export function guestShapes(id, x, y, h) {
+  const k = h / 100;
+  return `<g transform="translate(${x - 50 * k} ${y - 98 * k}) scale(${k})">${GUEST_ART[id] || ''}</g>`;
+}
+export const guestSVG = (id, size = 64) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${size}" height="${size}" style="overflow:visible">${GUEST_ART[id] || ''}</svg>`;
 
 // ------------------------------------------------------------------ teaware and tea
 

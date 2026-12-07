@@ -4,6 +4,7 @@
 // Tapping a card closes the shop and tries it on: the rest of its section in a strip, a back button
 // to the shop, and "Buy X for N zen" (owned: Use, then In use; or Not enough zen yet). Leaving
 // without buying drops the try-on. Decor is only looks, bought at once with no parcel.
+import { sectionNav, moreHint } from './scrollhints.js';
 import * as G from '../core/game.js';
 import { DECOR, DECOR_KINDS, TH_KINDS, DECOR_NAMES, DECOR_NOTES, BY_ID, LEVELS, CUPS } from '../core/catalog.js';
 import * as PL from '../places.js';
@@ -175,6 +176,7 @@ export function teaHouseSheet(el, ctx) {
         <button class="sh-close" data-close aria-label="${t('Close')}">×</button></div>
       <p class="th-note">${t('Only for this room. Tap to try it.')}</p>
       <div class="th-list">${roomArt ? decorList(s, TH_KINDS) : ''}</div>`;
+    if (roomArt) { const list = el.querySelector('.th-list'); sectionNav(el, '.dc-head', list); moreHint(el, el, true); }
   };
   draw();
   if (!roomArt) PL.teaHouseArt().then((d) => { roomArt = d; if (el.isConnected && !el.hidden) draw(); }).catch(() => {});

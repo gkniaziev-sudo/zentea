@@ -19,6 +19,10 @@ import { altarSheet, journalSheet, settingsSheet } from './ui/misc.js';
 import { profileSheet } from './ui/profile.js';
 import { daySheet } from './ui/daily.js';
 import * as DY from './core/daily.js';
+import * as GU from './core/guests.js';
+import { guestSheet } from './ui/guests.js';
+import * as PT from './core/pot.js';
+import { potSheet, potTime } from './ui/pot.js';
 import { collectionSheet } from './ui/collection.js';
 import { placesSheet } from './ui/places.js';
 import * as DE from './ui/decor.js';
@@ -32,6 +36,8 @@ registerSheet('altar', altarSheet);
 registerSheet('journal', journalSheet);
 registerSheet('profile', profileSheet);
 registerSheet('day', daySheet);
+registerSheet('guest', guestSheet);
+registerSheet('pot', potSheet);
 registerSheet('settings', settingsSheet);
 registerSheet('places', placesSheet);
 registerSheet('plant', DE.plantSheet);
@@ -64,6 +70,21 @@ function scaleStage() {
   const k = Math.max(w / 390, h / 844);
   stage.style.transform = `translateX(-50%) scale(${k})`;
   stage.dataset.k = k;
+  if (typeof renderScene === 'function' && $('guestLayer')?.innerHTML) renderScene();
+}
+
+/**
+ * Where today's guest can sit, in scene units: feet just above the dock (which is in screen pixels, so on
+ * a phone with a deep bottom inset it covers more of the deck) and head below the altar, or its label
+ * while that still shows; the guest shrinks a little if the gap is short. The user saw the Shop button
+ * over the frog in Telegram.
+ */
+function guestRoom() {
+  const k = +stage.dataset.k || 1, dock = $('dock');
+  const dockTop = dock ? 844 - (app.getBoundingClientRect().bottom - dock.getBoundingClientRect().top) / k : 844;
+  const feet = Math.min(754, dockTop - 6);
+  const top = app.classList.contains('altar-opened') ? 646 : 660;
+  return { feet, top, h: Math.max(40, feet - top) };
 }
 
 function isNight() {
@@ -122,6 +143,7 @@ function renderHUD() {
   $('placeName').textContent = t(PL.PLACE[state.place].name);
   // The tea house's own decor is sold only there, from a small house button (iOS).
   $('houseBtn').hidden = state.place !== 'teaHouse';
+  potHUD();
   $('brewBtn').classList.toggle('pulse', !brewed && (state.taps > 0 || state.days.length > 0));
   // Until the first tea is bought, the Shop glows once Bun has said there's enough zen for one.
   $('shopBtn').classList.toggle('pulse', !!state.flags.shopHinted && state.teas.length === 0);
@@ -137,7 +159,8 @@ function dayTasks() {
   const btn = $('dayBtn');
   btn.hidden = state.days.length === 0 || !state.flags.introSeen;
   if (btn.hidden) return;
-  const d = DY.today(state, now(), { places: PL.PLACES.filter((p) => PL.isOpen(state, p.id)).length });
+  guestCheck();
+  const d = DY.today(state, now(), { places: PL.PLACES.filter((p) => PL.isOpen(state, p.id)).length, guestFits: GU.canAnswer(state) });
   const ready = DY.waiting(state);
   btn.dataset.badge = ready ? String(ready) : '';
   btn.classList.toggle('fresh', !ready && !d.seen);
@@ -148,6 +171,59 @@ function dayTasks() {
     if (!ui.brewing && !sheetOpen('day')) { toast(t('Task done: {x}', { x: t(DY.TASKS[task.id].line, { n: task.goal }) })); S.chime(0.5); P.haptic('light'); }
     saveSoon();
   });
+}
+
+/**
+ * Today's guest (js/core/guests.js): made when the day is first seen; when one first shows up, the
+ * deck redraws, they fade in and Bun says so. Once served they stay with their cup till the day ends.
+ */
+function guestCheck() {
+  const g = GU.guestToday(state, now());
+  if (!g || g.seen || ui.brewing || app.classList.contains('delivering') || sheetOpen()) return;
+  g.seen = true;
+  renderScene();
+  const layer = $('guestLayer');
+  layer.classList.remove('arrive'); void layer.getBoundingClientRect(); layer.classList.add('arrive');
+  S.chime(0.35);
+  say(t('A guest! {name} came for tea. Tap to treat.', { name: tc(GU.GUEST[g.id].name) }), 5200);
+  saveSoon();
+}
+
+/**
+ * The pot on a timer (js/core/pot.js) in the dock's middle when the tea of the day isn't due: "Brew",
+ * the time left with a bar, or gold "Pour +N" when ready, which Bun says once.
+ */
+function potHUD() {
+  const on = state.days.length > 0 && !!state.flags.introSeen;
+  app.classList.toggle('pot-on', on);
+  if (!on) return;
+  const n = now(), st = PT.potState(state, n), btn = $('potBtn');
+  btn.classList.toggle('brewing', st === 'brewing');
+  btn.classList.toggle('ready', st === 'ready');
+  $('potLabel').textContent = st === 'idle' ? t('Brew') : st === 'ready' ? t('Pour +{n}', { n: fmtZen(state.pot.zen) }) : potTime(PT.potLeft(state, n));
+  $('potBar').style.width = `${Math.round(100 * PT.potProgress(state, n))}%`;
+  btn.setAttribute('aria-label', st === 'idle' ? t('Brew a pot') : $('potLabel').textContent);
+  if (st === 'ready' && !state.pot.told) {
+    state.pot.told = true; saveSoon();
+    if (!ui.brewing && !sheetOpen()) { S.chime(0.5); say(t('The tea is ready. Tap the pot.'), 4200); }
+  }
+}
+
+/** Pours a ready pot: tea into the cups, Bun sips, coins. */
+function pourPot() {
+  const got = PT.collectPot(state, now());
+  if (!got) return;
+  S.pour(1.6); setTimeout(() => S.coin(), 700); P.haptic('success');
+  toast(t('+{n} zen', { n: fmtZen(got) }));
+  ctx.glowTable();
+  setTimeout(sip, 900);
+  save(); renderHUD();
+}
+
+/** The guest on the deck, if one is here today and has been seen arriving. */
+function guestHere() {
+  const g = state.guest;
+  return g && g.day === G.dayKey(now()) && g.seen ? g : null;
 }
 
 /** Bun sips (from the whim, or a cup). */
@@ -204,6 +280,12 @@ export function renderScene() {
   $('tableLayer').innerHTML = SC.tableSVG(state, n, { night, empty: ui.emptyCups, look: d });
   $('steamLayer').innerHTML = SC.steamSVG(state, { empty: ui.emptyCups, look: d });
   $('cupHits').innerHTML = SC.cupHits(state);
+  const guest = guestHere();
+  const room = guestRoom();
+  $('guestLayer').innerHTML = SC.guestSVG(guest, guest && guest.served ? A.LIQUOR[BY_ID.tea[guest.served].group] : null, room);
+  $('guestHit').hidden = !guest;
+  if (guest) Object.assign($('guestHit').style, { top: `${room.feet - room.h - 6}px`, height: `${room.h + 16}px` });
+  if (guest) $('guestHit').setAttribute('aria-label', tc(GU.GUEST[guest.id].name));
   placeBun(false);
 }
 
@@ -565,7 +647,9 @@ async function boot() {
   if (params.has('zen')) state.zen = Number(params.get('zen')) || 0;
   // Testing: ?teas=milk,lapsang adds teas to the collection, ?daily=new makes today's tasks and whim again.
   if (params.has('teas')) for (const id of params.get('teas').split(',')) if (BY_ID.tea[id] && !state.teas.includes(id)) state.teas.push(id);
-  if (params.get('daily') === 'new') state.daily = null;
+  if (params.get('daily') === 'new') { state.daily = null; state.guest = null; }
+  // ?guest=panda brings that guest today (with ?days and ?teas, since guests come from the second day of tea).
+  if (params.has('guest') && GU.GUEST[params.get('guest')]) { state.guest = null; const g = GU.guestToday(state, now()); if (g) { GU.entry(state, g.id).visits -= 1; g.id = params.get('guest'); g.wish = GU.GUEST[g.id].wishes[0]; GU.entry(state, g.id).visits += 1; } }
   if (params.has('days')) { const n = Number(params.get('days')) || 0; state.days = Array.from({ length: n }, (_, i) => G.dayKey(now() - (n - i) * 86400e3)); state.qi = Math.max(state.qi, 20 + 10 * n); }
   const away = saved ? G.tick(state, now()) : { away: false };
   if (state.flags.altarOpened) app.classList.add('altar-opened');
@@ -592,6 +676,8 @@ async function boot() {
   $('altarHit').addEventListener('click', () => openSheet('altar', ctx));
   $('plantHit').addEventListener('click', () => { if (!DE.isTrying()) openSheet('plant', ctx); });
   // Not for a second after a delivery: its "Place it on the table" button lies over the table (iOS tableTapsFrom).
+  $('potBtn').addEventListener('click', () => { if (PT.potState(state, now()) === 'ready') pourPot(); else openSheet('pot', ctx); });
+  $('guestHit').addEventListener('click', () => { if (!DE.isTrying() && !app.classList.contains('delivering') && guestHere()) { P.haptic('light'); openSheet('guest', ctx); } });
   $('tableHit').addEventListener('click', () => { if (!DE.isTrying() && !app.classList.contains('delivering') && Date.now() >= +(app.dataset.tableFrom || 0)) openSheet('table', ctx); });
   $('levelCard').addEventListener('click', () => openSheet('profile', ctx));
   $('settingsBtn').addEventListener('click', () => openSheet('settings', ctx));
@@ -619,7 +705,7 @@ async function boot() {
 /** What the sheets need from the app. */
 export const ctx = {
   get state() { return state; },
-  render, renderScene, renderHUD, save, say, hush, toast, line, $, app, stage, reset, goTo, isNight, sip,
+  render, renderScene, renderHUD, save, say, hush, toast, line, $, app, stage, reset, goTo, isNight, sip, pourPot,
   close: () => closeSheet(ctx),
   openShop(tab) { closeSheet(ctx); openSheet('shop', ctx, { tab }); },
   openSheet(name, arg) { closeSheet(ctx); openSheet(name, ctx, arg); },

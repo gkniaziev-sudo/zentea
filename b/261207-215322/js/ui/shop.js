@@ -12,6 +12,7 @@ import * as P from '../platform.js';
 import { deliver } from './parcel.js';
 import * as SC from '../scene.js';
 import { decorList, tryOn } from './decor.js';
+import { sectionNav, moreHint } from './scrollhints.js';
 
 const LOCK = '<svg class="lock" viewBox="0 0 12 14" aria-hidden="true"><rect x="1.5" y="6" width="9" height="7" rx="1.6" fill="currentColor"/><path d="M3.5 6 V4.2 a2.5 2.5 0 0 1 5 0 V6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
 const COIN = '<span class="coin-dot" aria-hidden="true"></span>';
@@ -74,7 +75,9 @@ export function shopSheet(el, ctx, arg = {}) {
       ${tab === 'tea' && !view ? slotPicker(s) : ''}
       <div class="sh-body" id="shBody">${view ? (view.card ? card(s, ...view.card) : placeChoice(s, view.place)) : tab === 'teaware' ? teawareList(s) : tab === 'decor' ? decorList(s) : teaList(s)}</div>`;
     const body = el.querySelector('#shBody');
+    if (!view) sectionNav(body);
     if (!view) body.scrollTop = scroll[tab] || 0;
+    moreHint(el, body);
     body.addEventListener('scroll', () => { if (!view) scroll[tab] = body.scrollTop; });
     if (tab === 'teaware' && !s.flags.upgradesExplained) { s.flags.upgradesExplained = true; ctx.save(); }
   }
@@ -154,12 +157,13 @@ export function shopSheet(el, ctx, arg = {}) {
   function slotPicker(s) {
     const n = G.teaSlots(s);
     if (pickedSlot >= n) pickedSlot = 0;
-    return `<div class="slots" role="radiogroup" aria-label="${t('Tea slots')}">${[0, 1, 2].map((i) => {
+    return `<p class="slots-note">${t('Tap a slot, then Use on a tea.')}</p><div class="slots" role="radiogroup" aria-label="${t('Tea slots')}">${[0, 1, 2].map((i) => {
       const id = s.slots[i];
-      if (i >= n) return `<div class="slot locked">${LOCK}<span>${i === 1 ? t('with the chaban') : t('with the shelf')}</span></div>`;
+      // As iOS: three tiles, the jar large over its name; a locked one says what opens it.
+      if (i >= n) return `<div class="slot locked" aria-label="${i === 1 ? t('with the chaban') : t('with the shelf')}"><span class="slot-art">${LOCK}</span><span class="slot-name">${i === 1 ? t('Chaban') : t('Shelf')}</span></div>`;
       const tea = id && BY_ID.tea[id];
-      return `<button class="slot${i === pickedSlot ? ' picked' : ''}" data-slot="${i}" role="radio" aria-checked="${i === pickedSlot}">
-        ${tea ? A.jarSVG(tea, { size: 26 }) : '<span class="slot-empty"></span>'}<span>${tea ? tc(tea.name) : t('Slot {n}', { n: i + 1 })}</span></button>`;
+      return `<button class="slot${i === pickedSlot ? ' picked' : ''}${tea ? '' : ' empty'}" data-slot="${i}" role="radio" aria-checked="${i === pickedSlot}" aria-label="${t('Slot {n}', { n: i + 1 })}${tea ? `, ${tc(tea.name)}` : ''}">
+        <span class="slot-art">${tea ? A.jarSVG(tea, { size: 40 }) : '<span class="slot-plus">+</span>'}</span><span class="slot-name">${tea ? tc(tea.name) : t('Empty')}</span></button>`;
     }).join('')}</div>`;
   }
 
