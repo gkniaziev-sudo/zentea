@@ -5,10 +5,10 @@
 // to the shop, and "Buy X for N zen" (owned: Use, then In use; or Not enough zen yet). Leaving
 // without buying drops the try-on. Decor is only looks, bought at once with no parcel.
 import * as G from '../core/game.js';
-import { DECOR, DECOR_KINDS, TH_KINDS, DECOR_NAMES, DECOR_NOTES, BY_ID, LEVELS } from '../core/catalog.js';
+import { DECOR, DECOR_KINDS, TH_KINDS, DECOR_NAMES, DECOR_NOTES, BY_ID, LEVELS, CUPS } from '../core/catalog.js';
 import * as PL from '../places.js';
 import * as A from '../art/art.js';
-import { t, tc, zen } from '../i18n.js';
+import { t, tc, zen, isRu } from '../i18n.js';
 import * as S from '../sound.js';
 import * as P from '../platform.js';
 import { LOCK, COIN, cap } from './shop.js';
@@ -174,7 +174,7 @@ export function teaHouseSheet(el, ctx) {
     const s = ctx.state;
     el.innerHTML = `<div class="th-head"><div class="th-title">${t('Your tea house')}</div><span class="th-zen">${COIN}${zen(s.zen)}</span>
         <button class="sh-close" data-close aria-label="${t('Close')}">×</button></div>
-      <p class="th-note">${t('Only here, around your collection. Tap to try it in the room.')}</p>
+      <p class="th-note">${t('Only for this room. Tap to try it.')}</p>
       <div class="th-list">${roomArt ? decorList(s, TH_KINDS) : ''}</div>`;
   };
   draw();
@@ -210,6 +210,48 @@ export function plantSheet(el, ctx) {
     if (!b) return;
     if (b.dataset.change) tryOn(ctx, b.dataset.change, s.deco[b.dataset.change]);
     else if (b.dataset.shop != null) ctx.openShop('decor');
+  };
+  return () => { el.onclick = null; };
+}
+
+// ---------------------------------------------------------------- the tea table's card
+
+const SWAP = '<svg viewBox="0 0 14 12" width="13" height="11" aria-hidden="true"><path d="M1 3.5 H12 M9 1 L12 3.5 L9 6 M13 8.5 H2 M5 6 L2 8.5 L5 11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+/**
+ * Tapping the tea table on the deck (iOS Decor/TableCard.swift): the table and its tray (and shelf),
+ * with ways to change their looks, then what stands on the table, with the way to the shop's
+ * Teaware and Teas tabs. The cups' own buttons lie over the table, so a cup still gives Bun tea.
+ */
+export function tableSheet(el, ctx) {
+  const s = ctx.state;
+  const chaban = s.teaware.includes('chaban'), shelf = s.teaware.includes('shelf');
+  const table = BY_ID.table[s.deco.table];
+  const part = (label, it) => `<div class="pc-part"><div class="pc-kind ${it.tier}">${t(label)}</div><div class="pc-name">${tc(it.name)}</div>${it.fact ? `<p>${tc(it.fact)}</p>` : ''}</div>`;
+  // With all three the buttons say only what they change, after a swap icon, so the Russian fits.
+  const short = chaban && shelf;
+  const change = (kind, long, brief, filled) => `<button class="pc-change${filled ? ' filled' : ''}" data-change="${kind}" aria-label="${t(long)}">${short ? `${SWAP} ${t(brief)}` : t(long)}</button>`;
+  const vessel = BY_ID.teaware[s.vessel];
+  const level = G.upgradeLevel(s, 'vessel', s.vessel);
+  const teas = s.slots.filter(Boolean).map((id) => BY_ID.tea[id]);
+  const cups = s.table.filter(Boolean).map((id) => CUPS.find((c) => c.id === id)).filter(Boolean);
+  const vName = tc(vessel.name);
+  const line = (level > 0 ? t('{name}, level {n}.', { name: vName, n: level }) : `${vName}.`) + ' '
+    + (teas.length ? t('Brewing {teas}.', { teas: teas.map((x) => tc(x.name)).join(', ') }) : t('No tea in use yet.'));
+  el.innerHTML = `<div class="pc-top"><div class="pc-art tc-art">${A.furnitureSVG('table', table.id, 120)}</div>${part('Tea table', table)}</div>
+    ${chaban ? part('Chaban tray', BY_ID.tray[s.deco.tray]) : ''}
+    ${shelf ? part('Tea shelf', BY_ID.shelf[s.deco.shelf]) : ''}
+    <div class="pc-buttons">${change('table', 'Change table', 'Table', true)}${chaban ? change('tray', 'Change tray', 'Chaban') : ''}${shelf ? change('shelf', 'Change shelf', 'Shelf') : ''}</div>
+    <div class="tc-rule"></div>
+    <div class="pc-kind">${t('On the table')}</div>
+    <div class="tc-things" aria-hidden="true"><span class="tc-vessel">${A.vesselSVG(vessel, G.patina(level), vessel.art.teapot ? 58 : 46)}${level > 0 ? `<span class="lv">${level}</span>` : ''}</span>${teas.map((x) => A.jarSVG(x, { size: 34 })).join('')}${cups.map((c) => A.cupSVG(c, { liquor: null }, 30)).join('')}</div>
+    <p class="tc-line">${line}</p>
+    <div class="pc-buttons"><button class="pc-change gold" data-shop="teaware">${t('Teaware')}</button><button class="pc-change gold" data-shop="tea">${t('Teas')}</button></div>`;
+  el.onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.change) tryOn(ctx, b.dataset.change, s.deco[b.dataset.change]);
+    else if (b.dataset.shop) ctx.openShop(b.dataset.shop);
   };
   return () => { el.onclick = null; };
 }

@@ -4,7 +4,10 @@
 import * as D from './designs.js';
 import { isExtra, extraArt, extraIcon } from './accessories.js';
 import * as DC from './decor.js';
+import { PLANTS_DETAILED } from './plants.js';
 import { furnitureSVG } from './furniture.js';
+import { teapotSVG, jarSVG, JAR_BOTTOM } from './teaart.js';
+export { teapotSVG, jarSVG, JAR_BOTTOM };
 
 export const BRUSH = "'Ma Shan Zheng', 'LXGW WenKai TC', 'Kaiti SC', STKaiti, serif";
 
@@ -76,27 +79,11 @@ export function bunSVG(robe, outfit = {}, { closed = false, blink = false, size 
 
 // ------------------------------------------------------------------ teaware and tea
 
-export function teapotSVG(shape, clay, size = 80) {
-  const s = {};
-  for (const k of ['xishi', 'shipiao', 'fanggu', 'panhu', 'bamboo', 'lotus', 'dragon', 'celadon']) s[k] = on(k === shape);
-  return fill(D.TEAPOT_T, { uid: uid(), w: size, h: Math.round(size * 64 / 80), s, c: clay, dk: shade(clay, 0.75), hi: shade(clay, 1.35) });
-}
-
 export function teaIconSVG(id, size = 60) {
   const o = {};
   for (const k of ['cup', 'gaiwan', 'dragongaiwan', 'oolong', 'yixing', 'puer', 'chaban']) o[k] = on(k === id);
   return fill(D.TEAICON_T, { uid: uid(), w: size, on: o });
 }
-
-/** A tea's package, from design/Jar.dc.html. `aged` (0…1) darkens a raw pu’er cake's leaf. */
-export function jarSVG(tea, { size = 40, aged = 0 } = {}) {
-  const s = {};
-  for (const k of ['tall', 'round', 'tin', 'cake']) s[k] = on(k === tea.jar.shape);
-  const body = aged > 0 ? mix(tea.jar.body, '#3A2418', aged / 3) : tea.jar.body;
-  return fill(D.JAR_T, { uid: uid(), s, w: size, h: Math.round(size * 50 / 40), body, lid: tea.jar.lid, ink: tea.jar.ink, glyph: tea.glyph })
-    .replace(/font-family="[^"]*"/g, `font-family="${BRUSH}"`);
-}
-export const JAR_BOTTOM = { tall: 47, round: 48.5, tin: 47, cake: 46 };
 
 export function catSVG({ happy = false, size = 70 } = {}) {
   return fill(D.CAT_T, { uid: uid(), w: size, h: Math.round(size * 84 / 70), openDisp: on(!happy), closedDisp: on(happy) });
@@ -289,7 +276,7 @@ export function altarSVG(day, opts = {}) {
 /** The pot with its shadow and soil (water under the lotus), in the plant's 100×120 box. */
 export const potShapes = (potId, plantId = 'pine') =>
   DC.PLANT_SHADOW + (DC.POTS[potId] || DC.POTS.cobalt) + (plantId === 'lotus' ? '' : DC.SOIL);
-export const plantShapes = (plantId) => DC.PLANTS[plantId] || DC.PLANTS.pine;
+export const plantShapes = (plantId) => PLANTS_DETAILED[plantId] || DC.PLANTS[plantId] || DC.PLANTS.pine;
 
 /** At night it dims like the tea table's things, and to 90% (iOS PlantArt). */
 const PLANT_NIGHT = '<filter id="plantNight" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.68 0 0 0 0  0 0.66 0 0 0  0 0 0.66 0 0  0 0 0 0.9 0"/></filter>';
@@ -364,6 +351,6 @@ export function decorIconSVG(item, size = 64) {
 
 /** Every brush character the art and catalogue use, for the font request. */
 export function brushText(extra = '') {
-  const all = [D.BUN_T, D.JAR_T, D.ITEM_T, D.TERRACE_DAY_FRONT, D.TERRACE_NIGHT_FRONT, JSON.stringify(D.ALTAR), extra, '茶禅禪龍鳳福墨天光静道心空氣'].join('');
+  const all = [D.BUN_T, D.ITEM_T, D.TERRACE_DAY_FRONT, D.TERRACE_NIGHT_FRONT, JSON.stringify(D.ALTAR), extra, '茶禅禪龍鳳福墨天光静道心空氣'].join('');
   return [...new Set(all.match(/[㐀-鿿]/g) || [])].join('');
 }

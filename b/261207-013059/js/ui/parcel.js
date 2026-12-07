@@ -12,6 +12,7 @@ import * as S from '../sound.js';
 import * as P from '../platform.js';
 import { effectText, cap } from './shop.js';
 import * as SC from '../scene.js';
+import { brewSVG, brewHeading, BREW_TIME } from './brew.js';
 
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ease = (u) => { const x = Math.max(0, Math.min(1, u)); return x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2; };
@@ -20,14 +21,14 @@ const lerp = (a, b, k) => a + (b - a) * k;
 const WALK = 1.8, PLACE = 0.9;
 const CAT_HOME = { x: 160, y: 548 }, CAT_OFF = -120;
 /** How dark the terrace gets behind each part of the flow. */
-const DIM = { arriving: 0.3, delivered: 0.3, untying: 0.3, paperClosed: 0.72, paperOpen: 0.72, lifting: 0.72, card: 0.75, placing: 0, leaving: 0 };
+const DIM = { arriving: 0.3, delivered: 0.3, untying: 0.3, paperClosed: 0.72, paperOpen: 0.72, lifting: 0.72, brewing: 0.78, card: 0.75, placing: 0, leaving: 0 };
 const UNWRAP = new Set(['paperClosed', 'paperOpen', 'lifting']);
 
 const LINES = {
-  tea: ['Special delivery! One {name}, handled with paws only.', '{name}, carried all the way up in my own little paws.',
-    'Here’s your {name}! I hugged it the whole way so it wouldn’t get cold.', 'Mrrp! {name} for you. I only sniffed it twice.'],
-  ware: ['Special delivery! One {name}. Not a single chip, I checked.', '{name}, carried up the mountain in my own little paws. Careful, it’s precious.',
-    'I wrapped your {name} in my softest paper. Twice.', 'Mrrp! {name} for you. I walked very, very slowly on the stairs.'],
+  tea: ['Delivery! {name}.', '{name}! Carried it in my paws.',
+    'Here: {name}. Still warm.', 'Mrrp! {name}. I only sniffed it twice.'],
+  ware: ['Delivery! {name}. No chips, I checked.', '{name}! Carried it very carefully.',
+    'Here: {name}. Wrapped it twice.', 'Mrrp! {name}. Took the stairs slowly.'],
 };
 
 /** The parcel on the cat's head (iOS ParcelArt, 110×86). `string`: 1 tied … 0 gone. */
@@ -135,6 +136,9 @@ export function deliver(ctx, kind, id, result = {}) {
     <div class="pf-bubble">${catLine}</div>
     <div class="pf-pill pf-hint-deliver">${t('Tap the parcel to untie it')}</div>
     <div class="pf-head"><div class="pf-kicker">${kind === 'tea' ? t('New tea') : t('New teaware')}</div><div class="pf-title">${t('Open the paper')}</div></div>
+    <svg class="pf-brew" viewBox="0 0 390 844" aria-hidden="true"></svg>
+    <div class="pf-brew-head"><div class="pf-kicker">${t('First brew')}</div><div class="pf-title">${kind === 'tea' ? brewHeading(it) : ''}</div>
+      <div class="pf-brew-note">${t('Bun is brewing your first cup')}</div></div>
     <div class="pf-item">${art}</div>
     <div class="pf-steps"><div class="pf-dots"><i></i><i></i><i></i></div><div class="pf-pill pf-hint"></div></div>`;
   ctx.hush();
@@ -153,6 +157,7 @@ export function deliver(ctx, kind, id, result = {}) {
     box.style.setProperty('--dim', DIM[next]);
     $('.pf-hint').textContent = next === 'paperClosed' ? t('Tap to open the paper') : next === 'paperOpen' ? t('Tap again to lift it out') : '';
     box.querySelectorAll('.pf-dots i').forEach((d, i) => d.classList.toggle('on', i < (next === 'paperClosed' ? 1 : next === 'paperOpen' ? 2 : 3)));
+    if (next === 'brewing') { S.pour(); P.haptic('light'); }
     if (next === 'card') showCard();
     if (next === 'card') P.haptic('success');
   }
@@ -214,11 +219,14 @@ export function deliver(ctx, kind, id, result = {}) {
     } else {
       itemEl.style.opacity = '0';
     }
+    // 3. A new tea's first brew: 4 s, it can't be skipped (every tea gets it once, when bought).
+    if (stage === 'brewing') $('.pf-brew').innerHTML = brewSVG(it, G.item('teaware', ctx.state.vessel), el, rm);
 
     // Timed steps.
     if (stage === 'arriving' && el >= (rm ? 0.6 : WALK)) go('delivered');
     else if (stage === 'untying' && el >= 0.5) go('paperClosed');
-    else if (stage === 'lifting' && el >= 0.4) go('card');
+    else if (stage === 'lifting' && el >= 0.4) go(kind === 'tea' ? 'brewing' : 'card');
+    else if (stage === 'brewing' && el >= BREW_TIME) go('card');
     else if (stage === 'placing' && el >= PLACE) {
       S.clink(); P.haptic('light');
       SC.holdTable(null);
@@ -251,6 +259,7 @@ export function deliver(ctx, kind, id, result = {}) {
     cancelAnimationFrame(raf);
     box.remove();
     ctx.app.classList.remove('delivering');
+    ctx.app.dataset.tableFrom = Date.now() + 1000;
   }
 
   box.addEventListener('click', (e) => {

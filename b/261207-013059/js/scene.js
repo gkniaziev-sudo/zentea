@@ -45,6 +45,7 @@ export function buildStage(stage) {
     <svg class="layer lip" id="lip" viewBox="0 0 390 844" aria-hidden="true"></svg>
     <svg class="layer table-layer" viewBox="0 0 390 844" id="tableLayer" aria-hidden="true"></svg>
     <svg class="layer steam-layer" viewBox="0 0 390 844" id="steamLayer" aria-hidden="true"></svg>
+    <button class="table-hit" id="tableHit" data-label="Tea table"></button>
     <div id="cupHits"></div>
     <div class="bubble" id="bubble" role="status" aria-live="polite"></div>`;
 }

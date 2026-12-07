@@ -70,7 +70,7 @@ export function wardrobeSheet(el, ctx) {
   function hint() {
     const id = trying[tab] ?? null;
     const it = id && (tab === 'robe' ? BY_ID.robe[id] : BY_ID.accessory[id]);
-    if (it && it.earnedDays && !owned(tab, id)) return t('Can’t be bought. Brew the tea of the day on {n} days in total to unlock ({a} so far).', { n: it.earnedDays, a: st().days.length });
+    if (it && it.earnedDays && !owned(tab, id)) return t('Not for sale. Brew the tea of the day: {a} of {n} days.', { n: it.earnedDays, a: st().days.length });
     return '';
   }
 

@@ -16,8 +16,11 @@ import { openSheet, closeSheet, sheetOpen, registerSheet } from './sheets.js';
 import { shopSheet } from './ui/shop.js';
 import { wardrobeSheet } from './ui/wardrobe.js';
 import { altarSheet, journalSheet, settingsSheet } from './ui/misc.js';
+import { collectionSheet } from './ui/collection.js';
 import { placesSheet } from './ui/places.js';
 import * as DE from './ui/decor.js';
+import * as TD from './ui/teaday.js';
+import { brewHeading } from './ui/brew.js';
 import * as PL from './places.js';
 
 registerSheet('shop', shopSheet);
@@ -27,7 +30,9 @@ registerSheet('journal', journalSheet);
 registerSheet('settings', settingsSheet);
 registerSheet('places', placesSheet);
 registerSheet('plant', DE.plantSheet);
+registerSheet('table', DE.tableSheet);
 registerSheet('teaHouse', DE.teaHouseSheet);
+registerSheet('collection', collectionSheet);
 
 const params = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
@@ -102,12 +107,43 @@ function renderHUD() {
   $('zen').textContent = fmtZen(state.zen);
   $('zenRate').textContent = t('{n} zen/sec', { n: fmtRate(G.zenPerSecond(state, now())) });
   const brewed = G.brewedToday(state, now());
-  $('brewLabel').textContent = brewed ? t('Tea tomorrow') : t('Tea of the day');
-  $('brewBtn').classList.toggle('done', brewed);
+  // The tea of the day stands in the dock only while it's due (the user's call): it comes when the
+  // game opens or the new day starts, and leaves once it's brewed.
+  $('brewLabel').textContent = t('Tea of the day');
+  if (ui.teaDue === false && !brewed && state.flags.introSeen && !ui.brewing) teaArrived();
+  ui.teaDue = !brewed;
+  app.classList.toggle('tea-due', !brewed);
   $('placeName').textContent = t(PL.PLACE[state.place].name);
   // The tea house's own decor is sold only there, from a small house button (iOS).
   $('houseBtn').hidden = state.place !== 'teaHouse';
   $('brewBtn').classList.toggle('pulse', !brewed && (state.taps > 0 || state.days.length > 0));
+  // Until the first tea is bought, the Shop glows once Bun has said there's enough zen for one.
+  $('shopBtn').classList.toggle('pulse', !!state.flags.shopHinted && state.teas.length === 0);
+  guide();
+}
+
+/** A new day while the game is open: the tea of the day comes back to the dock with a word. */
+function teaArrived() {
+  S.chime(0.4);
+  if (!sheetOpen()) say(line(LINES.teaReady), 4200);
+}
+
+/**
+ * The first steps, taught by doing (each line once): what the numbers are, the tea of the day,
+ * the shop once there's enough zen for a first tea, and why collecting teas pays.
+ */
+function guide() {
+  const f = state.flags;
+  if (!f.introSeen || ui.brewing || sheetOpen() || app.classList.contains('delivering') || DE.isTrying() || Date.now() < (ui.quietUntil || 0)) return;
+  if (!f.shopHinted && f.tapped && state.teas.length === 0 && state.zen >= G.priceOf(G.TEAS[0]) && G.brewedToday(state, now())) {
+    f.shopHinted = true;
+    say(line(LINES.shopHint), 6500);
+    saveSoon();
+  } else if (!f.firstTeaTaught && state.teas.length > 0) {
+    f.firstTeaTaught = true;
+    setTimeout(() => say(line(LINES.firstTea), 5200), 600);
+    saveSoon();
+  }
 }
 
 export function renderScene() {
@@ -217,6 +253,7 @@ function onBunTap(e) {
   const r = motion.tap(tNow);
   const gain = G.tap(state, now(), { rush: r.rush, tired: r.tired });
   if (!state.flags.tapped) { state.flags.tapped = true; hush(); }
+  if (!state.flags.tapTaught && state.taps >= 12) { state.flags.tapTaught = true; say(line(LINES.tapTaught), 4200); }
   // The hop: a tiny squash on touch, then he lifts.
   const body = $('bunBody');
   body.classList.remove('hop'); void body.offsetWidth; body.classList.add('hop');
@@ -317,54 +354,37 @@ function startBrew() {
   drawBrewStep();
 }
 
-function brewScene(step) {
-  const tea = brew.tea;
-  const v = BY_ID.teaware[state.vessel];
-  const vessel = A.vesselSVG(v, G.patina(G.upgradeLevel(state, 'vessel', v.id)), v.art.teapot ? 80 : 60);
-  const vw = v.art.teapot ? 150 : 130, vh = v.art.teapot ? 120 : 130;
-  const cupId = state.table.find(Boolean) || 'clay';
-  const liquor = A.LIQUOR[tea.group];
-  const vesselAt = (x, y) => A.place(vessel, x - vw / 2, y - vh, vw, vh);
-  const jar = A.place(A.jarSVG(tea, { size: 40 }), 0, 0, 72, 90);
-  const steam = (x, y) => `<g class="brew-steam" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path class="wisp" d="M${x - 10} ${y} q-6 -10 0 -20 q6 -10 0 -20"/><path class="wisp" style="animation-delay:-1.2s" d="M${x} ${y - 4} q6 -10 0 -20 q-6 -10 0 -20"/><path class="wisp" style="animation-delay:-2.3s" d="M${x + 10} ${y} q-6 -10 0 -20 q6 -10 0 -20"/></g>`;
-  const glow = '<defs><radialGradient id="brewGlow"><stop offset="0" stop-color="#F2B652" stop-opacity="0.35"/><stop offset="1" stop-color="#F2B652" stop-opacity="0"/></radialGradient></defs><ellipse cx="150" cy="170" rx="150" ry="120" fill="url(#brewGlow)"/>';
-  let g = glow;
-  if (step === 'intro') {
-    g += `<g class="cat-in">${A.place(A.catSVG({ size: 70 }), 150, 96, 112, 134)}</g><g class="jar-in"><g transform="translate(64 120)">${jar}</g></g>`;
-  } else if (step === 'leaves') {
-    let leaves = '';
-    for (let i = 0; i < 9; i++) leaves += `<ellipse class="leaf" style="animation-delay:${i * 0.12}s" cx="${136 + (i % 3) * 9}" cy="60" rx="4.5" ry="1.8" transform="rotate(${i * 37} ${136 + (i % 3) * 9} 60)" fill="${tea.group === 'black' || tea.group === 'puer' ? '#4A2E1E' : '#6E8A3A'}"/>`;
-    g += vesselAt(150, 236) + `<g class="jar-tip"><g transform="translate(160 20) rotate(-35)">${A.place(A.jarSVG(tea, { size: 40 }), 0, 0, 56, 70)}</g></g>${leaves}`;
-  } else if (step === 'water') {
-    g += vesselAt(150, 236) + `<g class="kettle"><ellipse cx="224" cy="86" rx="34" ry="26" fill="#5A5E62"/><ellipse cx="216" cy="78" rx="12" ry="6" fill="#8A9096" opacity="0.6"/><path d="M192 90 q-22 -4 -34 -22" fill="none" stroke="#5A5E62" stroke-width="7" stroke-linecap="round"/><path d="M200 66 q24 -34 48 0" fill="none" stroke="#3A3E42" stroke-width="4"/><rect x="216" y="56" width="16" height="7" rx="3" fill="#3A3E42"/></g>
-      <path class="stream" d="M158 70 Q150 110 150 150" fill="none" stroke="#CFE6F2" stroke-width="3" stroke-linecap="round" opacity="0.85"/>${steam(150, 140)}`;
-  } else if (step === 'cup') {
-    g += `<g class="vessel-tip">${vesselAt(118, 200)}</g>${A.place(A.cupSVG(BY_ID.cup[cupId], { liquor }, 60), 168, 150, 96, 96)}
-      <path class="stream" d="M150 150 Q200 150 214 196" fill="none" stroke="${liquor}" stroke-width="3" stroke-linecap="round"/>${steam(216, 186)}`;
-  } else if (step === 'toad') {
-    g += `<g transform="translate(150 196) scale(4.2) translate(-119 -694)"><ellipse cx="119" cy="701.5" rx="14" ry="2.2" fill="#000" opacity="0.25"/><g id="bigToad">${A.toadShapes(G.toadPatina(state))}</g></g>
-      <g class="cup-tip">${A.place(A.cupSVG(BY_ID.cup[cupId], { liquor }, 60), 168, 50, 80, 80)}</g>
-      <g class="drops" fill="${liquor}"><circle cx="186" cy="118" r="3"/><circle class="d2" cx="186" cy="118" r="2.6"/><circle class="d3" cx="186" cy="118" r="2.2"/></g>`;
-  }
-  return `<svg viewBox="0 0 300 260" xmlns="http://www.w3.org/2000/svg">${g}</svg>`;
+/** The scene of the current step, redrawn every frame while it moves (js/ui/teaday.js). */
+function brewFrame() {
+  if (!ui.brewing || $('brew').hidden) { brew.raf = 0; return; }
+  const e = (performance.now() - brew.t0) / 1000;
+  const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  $('brewStage').innerHTML = TD.teaDaySVG(brew.steps[brew.step], brew.art, e, rm);
+  brew.raf = (!rm && e < 5) ? requestAnimationFrame(brewFrame) : 0;
 }
 
 function drawBrewStep() {
   const step = brew.steps[brew.step];
   const name = tc(brew.tea.name);
-  $('brewStage').innerHTML = brewScene(step);
+  const v = BY_ID.teaware[state.vessel];
+  brew.art = { tea: brew.tea, vessel: v, cup: BY_ID.cup[state.table.find(Boolean) || 'clay'],
+    patina: G.toadPatina(state), nextPatina: Math.min(1, (state.toadPours + 1) / 60) };
+  brew.t0 = performance.now();
+  if (brew.raf) cancelAnimationFrame(brew.raf);
+  brewFrame();
   $('brewStage').dataset.step = step;
   [...$('brewDots').children].forEach((d, i) => d.classList.toggle('on', i <= brew.step));
-  const titles = { intro: t('Today: {tea}', { tea: name }), leaves: t('A pinch of leaves'), water: t('Pour the water'), cup: t('Into the cup'), toad: t('The last drops for the toad') };
+  const titles = { intro: t('Today: {tea}', { tea: name }), leaves: t('A pinch of leaves'), water: t('Pour the water'), cup: t('Into the cup'), toad: t('A drop for the toad') };
   $('brewTitle').textContent = titles[step];
-  $('brewLine').textContent = step === 'intro' ? pick(CAT.brew, lang) : tc(brew.tea.region || '');
+  const lines = { intro: pick(CAT.brew, lang), leaves: tc(brew.tea.region || ''), water: brewHeading(brew.tea),
+    cup: t('The last drops are the best.'), toad: t('The toad darkens with every pour.') };
+  $('brewLine').textContent = lines[step];
   $('brewTap').textContent = step === 'intro' ? t('Tap to brew') : t('Tap');
   if (step === 'water') { S.pour(1.8); P.haptic('light'); }
   if (step === 'cup') { S.pour(1.1); }
   if (step === 'toad') {
-    setTimeout(() => { S.plip(); P.haptic('light'); }, 500);
-    setTimeout(() => { S.plip(); }, 800);
-    setTimeout(() => { const el = document.getElementById('bigToad'); if (el) el.innerHTML = A.toadShapes(Math.min(1, (state.toadPours + 1) / 60), 1); }, 1000);
+    setTimeout(() => { S.plip(); P.haptic('light'); }, 1100);
+    setTimeout(() => { S.plip(); }, 1400);
   }
 }
 
@@ -387,9 +407,10 @@ function finishBrew() {
   $('rewardSub').textContent = t('Day {n}', { n: r.day });
   $('rewardGains').innerHTML = `<div class="gain qi">${t('+{n} qi', { n: r.qi })}</div><div class="gain zen">${t('+{n} zen', { n: fmtZen(r.zen) })}</div>`;
   const lines = [];
-  if (r.levelAfter > r.levelBefore) lines.push(t('Bun rises: {level}.', { level: t(LEVELS[r.levelAfter].name) }));
-  if (r.gift === 'clay') lines.push(t('The cat left you a clay cup. It earns on the table.'));
+  if (r.levelAfter > r.levelBefore) lines.push(t('New level: {level}.', { level: t(LEVELS[r.levelAfter].name) }));
+  if (r.gift === 'clay') lines.push(t('The cat gave you a clay cup. It earns zen.'));
   for (const e of r.earned) lines.push(t('{item} is now in the wardrobe.', { item: tc(G.item(e.kind, e.id).name) }));
+  if (r.day === 1) lines.unshift(t('New tea tomorrow, and Bun flies higher again.'));
   if (!lines.length) lines.push(t('Come back tomorrow for the next tea.'));
   $('rewardLine').textContent = lines.join(' ');
   $('rewardBtn').textContent = t('Thank you, Bun');
@@ -399,6 +420,7 @@ function finishBrew() {
 
 function closeReward() {
   const r = brew.result;
+  ui.quietUntil = Date.now() + 6000;   // Bun's own words after the tea first, then any hint
   $('reward').hidden = true;
   app.classList.remove('brewing');
   ui.brewing = false;
@@ -435,7 +457,7 @@ function closeWelcome() {
 
 function showAway(gain) {
   if (gain < 1) return;
-  $('awayText').textContent = t('While you were away, Bun brewed +{n} zen', { n: fmtZen(gain) });
+  $('awayText').textContent = t('While you were away: +{n} zen', { n: fmtZen(gain) });
   $('awayCard').hidden = false;
   $('awayCard').classList.add('show');
   setTimeout(() => S.coin(), 300);
@@ -517,7 +539,8 @@ async function boot() {
   if (!state.flags.introSeen) showWelcome();
   else {
     if (away.away) showAway(away.gain);
-    setTimeout(() => say(state.flags.tapped ? line(LINES.hello) : line(LINES.tapHint), state.flags.tapped ? 3800 : 60000), 900);
+    const due = !G.brewedToday(state, now());
+    setTimeout(() => say(!state.flags.tapped ? line(LINES.tapHint) : due ? line(LINES.teaReady) : line(LINES.hello), state.flags.tapped ? 4200 : 60000), 900);
   }
 
   $('bunLift').addEventListener('pointerdown', onBunTap);
@@ -531,6 +554,8 @@ async function boot() {
   $('styleBtn').addEventListener('click', () => openSheet('wardrobe', ctx));
   $('altarHit').addEventListener('click', () => openSheet('altar', ctx));
   $('plantHit').addEventListener('click', () => { if (!DE.isTrying()) openSheet('plant', ctx); });
+  // Not for a second after a delivery: its "Place it on the table" button lies over the table (iOS tableTapsFrom).
+  $('tableHit').addEventListener('click', () => { if (!DE.isTrying() && !app.classList.contains('delivering') && Date.now() >= +(app.dataset.tableFrom || 0)) openSheet('table', ctx); });
   $('levelCard').addEventListener('click', () => openSheet('journal', ctx));
   $('settingsBtn').addEventListener('click', () => openSheet('settings', ctx));
   $('houseBtn').addEventListener('click', () => openSheet('teaHouse', ctx));
