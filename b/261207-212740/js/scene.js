@@ -132,7 +132,7 @@ export function tableSVG(s, now, { night = false, empty = [], look = null } = {}
   s.table.forEach((id, i) => {
     if (!id) return;
     const x = T.cupCenters[i], y = T.top - (i < 2 ? lift : 0) - 48 * k;
-    g += `<g class="cup-on-table" data-place="${i}" transform="translate(${x - 30 * k} ${y}) scale(${k})">${A.cupShapes(BY_ID.cup[id], { liquor, empty: !!empty[i] })}</g>`;
+    g += `<g class="cup-on-table" data-place="${i}" transform="translate(${x - 30 * k} ${y}) scale(${k})">${A.cupShapes(BY_ID.cup[id], { liquor, empty: !!empty[i], ms: G.cupMilestones(s, id) })}</g>`;
   });
   const slots = G.teaSlots(s);
   for (const slot of [1, 0, 2]) {

@@ -29,7 +29,7 @@ export const RULES = {
   seasonGrowthVessel: 1.15,
   seasonGrowthCup: 1.3,
   seasonPriceFactor: 3,
-  seasonFloor: 200,
+  seasonFloor: 400,   // the free gaiwan and clay cup: 200 in iOS, doubled like every price here
   /// Tapping: taps to the top, the last few are worth double, and he rests this long after.
   tapsToPeak: 100,
   /// Every zen price is the iOS price times this (the web game has no meditation to pace it).
@@ -153,7 +153,20 @@ function ownsDecor(s, kind, id) {
 export const teaSlots = (s) => 1 + (s.teaware.includes('chaban') ? 1 : 0) + (s.teaware.includes('shelf') ? 1 : 0);
 
 export const upgradeLevel = (s, kind, id) => s.levels[`${kind}:${id}`] || 0;
-export const upgradeMultiplier = (lvl) => 1 + RULES.seasonStep * lvl;
+/**
+ * Milestone levels, as idle games have them (the user's call, Dec 2026): each level adds a little (+25% of the
+ * item's own output), and at each of these the whole output doubles, so the long climb has steps you feel.
+ * After 100, every 50 more. Web version only; iOS keeps its plain +25% a level.
+ */
+export const MILESTONES = [5, 10, 25, 50, 100];
+const after100 = (lvl) => (lvl >= 150 ? Math.floor((lvl - 100) / 50) : 0);
+export const milestonesReached = (lvl) => MILESTONES.filter((m) => lvl >= m).length + after100(lvl);
+export const nextMilestone = (lvl) => MILESTONES.find((m) => m > lvl) ?? 100 + 50 * (after100(lvl) + 1);
+export const prevMilestone = (lvl) => (lvl >= 100 ? 100 + 50 * after100(lvl) : [...MILESTONES].reverse().find((m) => m <= lvl) ?? 0);
+export const isMilestone = (lvl) => lvl > 0 && prevMilestone(lvl) === lvl;
+/** How many milestones a cup has passed, for its looks. */
+export const cupMilestones = (s, id) => milestonesReached(upgradeLevel(s, 'cup', id));
+export const upgradeMultiplier = (lvl) => (1 + RULES.seasonStep * lvl) * 2 ** milestonesReached(lvl);
 
 /** Hours a raw pu'er still rests before its effect starts (0 when ready). */
 export function restLeftHours(s, teaId, now) {
@@ -397,8 +410,9 @@ export function upgrade(s, kind, id) {
   const cost = upgradeCost(s, kind, id);
   if (s.zen < cost) return { ok: false, reason: 'zen' };
   s.zen -= cost;
-  s.levels[`${kind}:${id}`] = upgradeLevel(s, kind, id) + 1;
-  return { ok: true, cost };
+  const lvl = upgradeLevel(s, kind, id) + 1;
+  s.levels[`${kind}:${id}`] = lvl;
+  return { ok: true, cost, lvl, milestone: isMilestone(lvl) };
 }
 
 /** A vessel's patina from its level: half way at level 20, never quite full. */
