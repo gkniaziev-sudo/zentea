@@ -5,6 +5,19 @@
 
 export const TIERS = ['common', 'rare', 'legendary'];
 
+/**
+ * What a vessel suits, as tea lovers' custom (iOS Tea.bestIn, from the tea-loving playtester): shown under its
+ * name where the shop used to show its tier and clay, which a player found pointless next to the teas' tastes.
+ */
+export const SUITS = {
+  gaiwan: 'For any tea', dragongaiwan: 'For any tea',
+  xishi: 'For black tea', bamboo: 'For black tea',
+  shipiao: 'For oolong', lotus: 'For oolong',
+  fanggu: 'For sheng pu’er and white tea',
+  panhu: 'For roasted oolong and shou pu’er', dragon: 'For roasted oolong and shou pu’er',
+  celadon: 'For green and white tea',
+};
+
 // ---- Teaware ---------------------------------------------------------------------------------
 
 const pot = (id, name, shape, clay, material, tier, fact, story, zps, tap, price) =>

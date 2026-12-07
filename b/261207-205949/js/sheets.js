@@ -3,7 +3,7 @@ const builders = {};
 let current = null;
 
 export function registerSheet(name, build) { builders[name] = build; }
-export const sheetOpen = () => !!current;
+export const sheetOpen = (name) => (name ? !!current && current.name === name : !!current);
 
 export function openSheet(name, ctx, arg) {
   const build = builders[name];

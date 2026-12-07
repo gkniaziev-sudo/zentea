@@ -4,7 +4,7 @@
 // are never hidden: the three cheapest out of reach show dimmed with a lock, the rest are blurred.
 // Cups and vessels open a card with their upgrade.
 import * as G from '../core/game.js';
-import { VESSELS, CHABAN, SHELF, CUPS, TEAS, TEA_GROUPS, TEA_GROUP_NAMES, BY_ID } from '../core/catalog.js';
+import { VESSELS, CHABAN, SHELF, CUPS, TEAS, TEA_GROUPS, TEA_GROUP_NAMES, BY_ID, SUITS } from '../core/catalog.js';
 import * as A from '../art/art.js';
 import { t, tc, zen, rate, isRu } from '../i18n.js';
 import * as S from '../sound.js';
@@ -39,7 +39,7 @@ export function effectText(kind, it, lvl = 0) {
   return s;
 }
 
-function artFor(kind, it, size = 52) {
+export function artFor(kind, it, size = 52) {
   if (kind === 'cup') return A.cupSVG(it, { liquor: null }, size);
   if (kind === 'tea') return A.jarSVG(it, { size: size * 0.8 });
   if (it.kind === 'tray') return A.teaIconSVG('chaban', size);
@@ -101,7 +101,8 @@ export function shopSheet(el, ctx, arg = {}) {
     const lvlKind = kind === 'cup' ? 'cup' : it.kind === 'vessel' ? 'vessel' : null;
     const lvl = lvlKind ? G.upgradeLevel(s, lvlKind, it.id) : 0;
     const canUp = owned && lvlKind && s.zen >= G.upgradeCost(s, lvlKind, it.id);
-    const sub = kind === 'tea' ? `${tc(it.style)} · ${tc(it.region)}` : tc(it.material);
+    // Teas say their style and region; vessels what they suit. No tier or clay: a player found "Common, clay" pointless.
+    const sub = kind === 'tea' ? `${tc(it.style)} · ${tc(it.region)}` : SUITS[it.id] ? t(SUITS[it.id]) : '';
     const opens = owned && lvlKind ? `data-card="${lvlKind}:${it.id}"` : (lvlKind && !blur ? `data-card="${lvlKind}:${it.id}"` : '');
     let fact = tc(it.fact);
     if (kind === 'cup' && it.id === 'clay' && !owned) fact = t('The cat brings it with your first tea of the day.');
@@ -110,10 +111,11 @@ export function shopSheet(el, ctx, arg = {}) {
       <div class="row-main" ${opens}>
         <div class="row-art">${artFor(kind, it)}${lvl ? `<span class="lv">${t('Lv {n}', { n: lvl })}</span>` : ''}${canUp ? '<span class="up" aria-label="upgrade">▲</span>' : ''}</div>
         <div class="row-text">
-          <div class="row-name">${kind === 'tea' ? `<span class="row-no">${TEAS.indexOf(it) + 1}</span>` : ''}${tc(it.name)}${it.tier && it.tier !== 'common' ? ` <span class="tier ${it.tier}">${t(cap(it.tier))}</span>` : ''}</div>
-          <div class="row-sub">${sub}</div>
+          <div class="row-name${it.tier && it.tier !== 'common' ? ` t-${it.tier}` : ''}">${kind === 'tea' ? `<span class="row-no">${TEAS.indexOf(it) + 1}</span>` : ''}${tc(it.name)}</div>
+          ${sub ? `<div class="row-sub">${sub}</div>` : ''}
           <div class="row-fact">${fact}</div>
           <div class="row-effect">${rest > 0 ? t('Resting {n}h', { n: Math.ceil(rest) }) : effectText(kind === 'teaware' ? 'teaware' : kind, it, lvl)}</div>
+          ${owned && lvlKind ? `<div class="row-up${canUp ? ' can' : ''}">${t('Upgrade')} ›</div>` : ''}
         </div>
       </div>
       ${button(s, kind, it, blurredSet, pick)}
@@ -182,7 +184,7 @@ export function shopSheet(el, ctx, arg = {}) {
       <button class="back" data-back>‹ ${t('Back')}</button>
       <div class="card-art">${big}</div>
       <div class="card-name">${tc(it.name)}${lvl ? ` <span class="lv">${t('Lv {n}', { n: lvl })}</span>` : ''}</div>
-      <div class="card-sub">${t(cap(it.tier))} · ${tc(it.material)}</div>
+      ${SUITS[id] ? `<div class="card-sub">${t(SUITS[id])}</div>` : ''}
       <p class="card-story">${tc(it.story || it.fact)}</p>
       <div class="card-effect">${effectText(k, it, lvl)}</div>
       <div class="card-small">${kind === 'vessel' ? t('Earns while on the table. Darker with each level.') : t('Earns all the time, on the table or not.')}</div>

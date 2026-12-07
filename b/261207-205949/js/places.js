@@ -42,6 +42,27 @@ const slotSVG = (name, inner = '') => `<svg class="layer place-slot" data-slot="
  * Puts a place's scene into the stage: #placeBack (the sky, behind #skyLife's shooting stars),
  * #placeFront (the rest) and #placeLanterns. `state` fills the tea house's shelves.
  */
+/**
+ * Two lamps' light on the floor (the user's request, Dec 2026): a soft warm pool under each, wide enough that
+ * they meet and cross behind Bun, as the Moon terrace's palace lanterns do in iOS. Faint by day, warmer at
+ * night when the lamps are lit; it breathes with their flicker. Clipped to the floor, below the railing or
+ * cabinet. Bangkok has no hanging lamps: its pools come from the two brass lamps on the flower bed.
+ */
+const FLOOR = {
+  terrace: { xs: [108, 282], top: 598, cy: 650 },
+  hongKong: { xs: [92, 298], top: 590, cy: 648 },   // its lanterns hang further out
+  teaHouse: { xs: [108, 282], top: 598, cy: 650 },
+  bangkok: { xs: [96, 294], top: 552, cy: 622, k: 1.25 },   // a dark deck: a little more, so it reads as much as the others
+};
+function floorGlow(id, times) {
+  const { xs, top, cy, k = 1 } = FLOOR[id];
+  const pool = (gid, a) => `<radialGradient id="${gid}"><stop offset="0" stop-color="#FFC56E" stop-opacity="${(a * k).toFixed(2)}"/><stop offset="0.45" stop-color="#FFB45A" stop-opacity="${(a * k * 0.55).toFixed(2)}"/><stop offset="1" stop-color="#FFB45A" stop-opacity="0"/></radialGradient>`;
+  const draw = (gid) => `<g clip-path="url(#floorGlowClip-${id})">${xs.map((x) => `<ellipse cx="${x}" cy="${cy}" rx="138" ry="58" fill="url(#${gid})"/>`).join('')}</g>`;
+  const defs = times.map((t) => pool(`floorGlow-${id}-${t}`, t === 'day' ? 0.22 : 0.4)).join('');
+  const body = times.length > 1 ? times.map((t) => `<g class="scene ${t}">${draw(`floorGlow-${id}-${t}`)}</g>`).join('') : draw(`floorGlow-${id}-${times[0]}`);
+  return `<svg class="layer floor-glow" viewBox="0 0 390 844" aria-hidden="true"><defs>${defs}<clipPath id="floorGlowClip-${id}"><rect x="0" y="${top}" width="390" height="${844 - top}"/></clipPath></defs>${body}</svg>`;
+}
+
 export async function mount(stage, id, night, state) {
   if (!PLACE[id]) id = 'terrace';
   const ticket = ++mounting;
@@ -58,11 +79,11 @@ export async function mount(stage, id, night, state) {
     // Both times of day stay in the page, as before places: CSS shows the one in use.
     back.innerHTML = `<div class="layer scene day">${TERRACE_DAY_BACK}</div><div class="layer scene night">${TERRACE_NIGHT_BACK}</div>`;
     front.innerHTML = `<div class="layer scene day">${TERRACE_DAY_FRONT}</div><div class="layer scene night">${TERRACE_NIGHT_FRONT}</div>`;
-    lanterns.innerHTML = `<div class="layer scene day lanterns">${LANTERNS_DAY}</div><div class="layer scene night lanterns">${LANTERNS_NIGHT}</div>`;
+    lanterns.innerHTML = `${floorGlow('terrace', ['day', 'night'])}<div class="layer scene day lanterns">${LANTERNS_DAY}</div><div class="layer scene night lanterns">${LANTERNS_NIGHT}</div>`;
   } else {
     back.innerHTML = art.BACK ? svgLayer(art.BACK) : '';
     front.innerHTML = art.FRONT.map((l) => (typeof l === 'string' ? svgLayer(l) : l.svg ? svgLayer(l.svg, `place-slot" data-slot="${l.slot}`) : slotSVG(l.slot))).join('');
-    lanterns.innerHTML = id === 'hongKong' ? `<div class="layer lanterns">${night ? LANTERNS_NIGHT : LANTERNS_DAY}</div>` : '';
+    lanterns.innerHTML = floorGlow(id, [night ? 'night' : 'day']) + (id === 'hongKong' ? `<div class="layer lanterns">${night ? LANTERNS_NIGHT : LANTERNS_DAY}</div>` : '');
     if (id === 'hongKong') shiftLanterns(lanterns);
   }
   const slots = {};

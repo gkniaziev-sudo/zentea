@@ -16,6 +16,9 @@ import { openSheet, closeSheet, sheetOpen, registerSheet } from './sheets.js';
 import { shopSheet } from './ui/shop.js';
 import { wardrobeSheet } from './ui/wardrobe.js';
 import { altarSheet, journalSheet, settingsSheet } from './ui/misc.js';
+import { profileSheet } from './ui/profile.js';
+import { daySheet } from './ui/daily.js';
+import * as DY from './core/daily.js';
 import { collectionSheet } from './ui/collection.js';
 import { placesSheet } from './ui/places.js';
 import * as DE from './ui/decor.js';
@@ -27,6 +30,8 @@ registerSheet('shop', shopSheet);
 registerSheet('wardrobe', wardrobeSheet);
 registerSheet('altar', altarSheet);
 registerSheet('journal', journalSheet);
+registerSheet('profile', profileSheet);
+registerSheet('day', daySheet);
 registerSheet('settings', settingsSheet);
 registerSheet('places', placesSheet);
 registerSheet('plant', DE.plantSheet);
@@ -119,7 +124,36 @@ function renderHUD() {
   $('brewBtn').classList.toggle('pulse', !brewed && (state.taps > 0 || state.days.length > 0));
   // Until the first tea is bought, the Shop glows once Bun has said there's enough zen for one.
   $('shopBtn').classList.toggle('pulse', !!state.flags.shopHinted && state.teas.length === 0);
+  dayTasks();
   guide();
+}
+
+/**
+ * The day's tasks and Bun's whim (js/core/daily.js), from the first day of tea on: the scroll button
+ * in the HUD row with a badge for what's ready to collect, and a word when a task is done.
+ */
+function dayTasks() {
+  const btn = $('dayBtn');
+  btn.hidden = state.days.length === 0 || !state.flags.introSeen;
+  if (btn.hidden) return;
+  const d = DY.today(state, now(), { places: PL.PLACES.filter((p) => PL.isOpen(state, p.id)).length });
+  const ready = DY.waiting(state);
+  btn.dataset.badge = ready ? String(ready) : '';
+  btn.classList.toggle('fresh', !ready && !d.seen);
+  d.told = d.told || [];
+  d.tasks.forEach((task, i) => {
+    if (task.claimed || d.told.includes(i) || !DY.done(state, task)) return;
+    d.told.push(i);
+    if (!ui.brewing && !sheetOpen('day')) { toast(t('Task done: {x}', { x: t(DY.TASKS[task.id].line, { n: task.goal }) })); S.chime(0.5); P.haptic('light'); }
+    saveSoon();
+  });
+}
+
+/** Bun sips (from the whim, or a cup). */
+function sip() {
+  app.classList.add('bun-sip');
+  S.slurp();
+  setTimeout(() => app.classList.remove('bun-sip'), 1600);
 }
 
 /** A new day while the game is open: the tea of the day comes back to the dock with a word. */
@@ -142,6 +176,10 @@ function guide() {
   } else if (!f.firstTeaTaught && state.teas.length > 0) {
     f.firstTeaTaught = true;
     setTimeout(() => say(line(LINES.firstTea), 5200), 600);
+    saveSoon();
+  } else if (state.daily && state.daily.whim && !state.daily.whim.served && !state.daily.whimSaid && G.brewedToday(state, now()) && !bubbleTimer) {
+    state.daily.whimSaid = true;
+    say(`${t(DY.WHIM[state.daily.whim.id].line)} ${t('(tap the scroll)')}`, 5200);
     saveSoon();
   }
 }
@@ -202,6 +240,7 @@ function ghostOf(box) {
 function goTo(id) {
   if (id === state.place || !PL.isOpen(state, id)) return;
   state.place = id;
+  DY.count(state, 'trips');
   save();
   renderHUD();
   hush();
@@ -259,7 +298,7 @@ function onBunTap(e) {
   body.classList.remove('hop'); void body.offsetWidth; body.classList.add('hop');
   floatGain(e, gain, r);
   if (r.tired) { S.tok(0, 'tired'); P.haptic('light'); }
-  else if (r.peak) { S.arpeggio(0.7); P.haptic('heavy'); setTimeout(() => P.haptic('heavy'), 200); sparks(e); }
+  else if (r.peak) { S.arpeggio(0.7); P.haptic('heavy'); setTimeout(() => P.haptic('heavy'), 200); sparks(e); DY.count(state, 'peaks'); }
   else if (r.rush) { S.tok(motion.n, 'rush'); P.haptic('heavy'); }
   else { S.tok(motion.n); P.haptic('medium'); }
   if (r.peak) {
@@ -320,6 +359,8 @@ function onCupTap(e) {
   $('bunLift').closest('.bun-spot').style.setProperty('--lean', i === 2 ? '1' : '-1');
   S.slurp(); P.haptic('light');
   setTimeout(() => app.classList.remove('bun-sip'), 1600);
+  DY.count(state, 'sips');
+  saveSoon();
   if (Math.random() < 0.5) say(line(LINES.sip), 2200);
   renderScene();
 }
@@ -354,25 +395,17 @@ function startBrew() {
   drawBrewStep();
 }
 
-/** The scene of the current step, redrawn every frame while it moves (js/ui/teaday.js). */
-function brewFrame() {
-  if (!ui.brewing || $('brew').hidden) { brew.raf = 0; return; }
-  const e = (performance.now() - brew.t0) / 1000;
-  const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  $('brewStage').innerHTML = TD.teaDaySVG(brew.steps[brew.step], brew.art, e, rm);
-  brew.raf = (!rm && e < 5) ? requestAnimationFrame(brewFrame) : 0;
-}
-
 function drawBrewStep() {
   const step = brew.steps[brew.step];
   const name = tc(brew.tea.name);
   const v = BY_ID.teaware[state.vessel];
   brew.art = { tea: brew.tea, vessel: v, cup: BY_ID.cup[state.table.find(Boolean) || 'clay'],
     patina: G.toadPatina(state), nextPatina: Math.min(1, (state.toadPours + 1) / 60) };
-  brew.t0 = performance.now();
-  if (brew.raf) cancelAnimationFrame(brew.raf);
-  brewFrame();
-  $('brewStage').dataset.step = step;
+  // a still picture per step, fading in over the last
+  const stage = $('brewStage');
+  stage.innerHTML = TD.teaDaySVG(step, brew.art);
+  stage.classList.remove('step-in'); void stage.offsetWidth; stage.classList.add('step-in');
+  stage.dataset.step = step;
   [...$('brewDots').children].forEach((d, i) => d.classList.toggle('on', i <= brew.step));
   const titles = { intro: t('Today: {tea}', { tea: name }), leaves: t('A pinch of leaves'), water: t('Pour the water'), cup: t('Into the cup'), toad: t('A drop for the toad') };
   $('brewTitle').textContent = titles[step];
@@ -383,8 +416,8 @@ function drawBrewStep() {
   if (step === 'water') { S.pour(1.8); P.haptic('light'); }
   if (step === 'cup') { S.pour(1.1); }
   if (step === 'toad') {
-    setTimeout(() => { S.plip(); P.haptic('light'); }, 1100);
-    setTimeout(() => { S.plip(); }, 1400);
+    setTimeout(() => { S.plip(); P.haptic('light'); }, 300);
+    setTimeout(() => { S.plip(); }, 600);
   }
 }
 
@@ -529,6 +562,9 @@ async function boot() {
   state = G.migrate(saved, now());
   if (params.get('debug') === 'fresh') state = G.newState(now());
   if (params.has('zen')) state.zen = Number(params.get('zen')) || 0;
+  // Testing: ?teas=milk,lapsang adds teas to the collection, ?daily=new makes today's tasks and whim again.
+  if (params.has('teas')) for (const id of params.get('teas').split(',')) if (BY_ID.tea[id] && !state.teas.includes(id)) state.teas.push(id);
+  if (params.get('daily') === 'new') state.daily = null;
   if (params.has('days')) { const n = Number(params.get('days')) || 0; state.days = Array.from({ length: n }, (_, i) => G.dayKey(now() - (n - i) * 86400e3)); state.qi = Math.max(state.qi, 20 + 10 * n); }
   const away = saved ? G.tick(state, now()) : { away: false };
   if (state.flags.altarOpened) app.classList.add('altar-opened');
@@ -556,10 +592,11 @@ async function boot() {
   $('plantHit').addEventListener('click', () => { if (!DE.isTrying()) openSheet('plant', ctx); });
   // Not for a second after a delivery: its "Place it on the table" button lies over the table (iOS tableTapsFrom).
   $('tableHit').addEventListener('click', () => { if (!DE.isTrying() && !app.classList.contains('delivering') && Date.now() >= +(app.dataset.tableFrom || 0)) openSheet('table', ctx); });
-  $('levelCard').addEventListener('click', () => openSheet('journal', ctx));
+  $('levelCard').addEventListener('click', () => openSheet('profile', ctx));
   $('settingsBtn').addEventListener('click', () => openSheet('settings', ctx));
   $('houseBtn').addEventListener('click', () => openSheet('teaHouse', ctx));
   $('placeBtn').addEventListener('click', () => openSheet('places', ctx));
+  $('dayBtn').addEventListener('click', () => openSheet('day', ctx));
   $('backdrop').addEventListener('click', () => closeSheet(ctx));
 
   setInterval(everySecond, 1000);
@@ -581,7 +618,7 @@ async function boot() {
 /** What the sheets need from the app. */
 export const ctx = {
   get state() { return state; },
-  render, renderScene, renderHUD, save, say, hush, toast, line, $, app, stage, reset, goTo,
+  render, renderScene, renderHUD, save, say, hush, toast, line, $, app, stage, reset, goTo, isNight, sip,
   close: () => closeSheet(ctx),
   openShop(tab) { closeSheet(ctx); openSheet('shop', ctx, { tab }); },
   openSheet(name, arg) { closeSheet(ctx); openSheet(name, ctx, arg); },
