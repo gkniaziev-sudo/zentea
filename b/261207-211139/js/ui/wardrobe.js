@@ -10,6 +10,18 @@ import { t, tc, zen } from '../i18n.js';
 import * as S from '../sound.js';
 import * as P from '../platform.js';
 import { cap, LOCK, COIN } from './shop.js';
+import { sceneParts, sceneImage } from './places.js';
+import * as DY from '../core/daily.js';
+
+// The backdrop is the player's own place, closer, as iOS WardrobeScene: the place's still layers as
+// one image, then their rug, cushion and plant, and Bun on the cushion in what's being tried.
+const CROP = '40 444 310 228';
+const backs = new Map();
+async function backdrop(place, night, look) {
+  const key = `${place}/${night}/${place === 'teaHouse' ? JSON.stringify(look) : ''}`;
+  if (!backs.has(key)) backs.set(key, sceneParts(place, { night, look }).then((parts) => sceneImage(parts, CROP)));
+  return backs.get(key);
+}
 
 const TABS = ['robe', 'head', 'face', 'hand'];
 const TAB_NAMES = { robe: 'Robes', head: 'Head', face: 'Face', hand: 'Hands' };
@@ -74,9 +86,18 @@ export function wardrobeSheet(el, ctx) {
     return '';
   }
 
+  const night = ctx.isNight ? ctx.isNight() : false;
   function bun() {
+    const s = st(), d = s.deco;
     const robe = BY_ID.robe[trying.robe] || BY_ID.robe.saffron;
-    return A.bunSVG(robe, trying, { blink: true, size: 220 });
+    const cush = `<g transform="${A.cushionOnDeck(d.cushion)}">${A.cushionShapes(d.cushion)}</g>`;
+    const rug = A.rugShapes(d.rug);
+    const dim = (art, f) => (night ? `<g filter="url(#${f})">${art}</g>` : art);
+    return `<defs>${A.RUG_NIGHT}${A.CUSHION_NIGHT}<clipPath id="wLip"><path d="${A.seatLip(d.cushion)}"/></clipPath></defs>`
+      + (rug ? dim(rug, 'rugNight') : '') + dim(cush, 'cushNight')
+      + A.place(A.plantSVG(d.plant, d.pot, { night }), 262, 506, 128, 148)
+      + A.place(A.bunSVG(robe, trying, { blink: true, size: 160 }), 120, 514 - A.seatLift(d.cushion), 150, 140)
+      + `<g clip-path="url(#wLip)">${dim(cush, 'cushNight')}</g>`;
   }
 
   function draw(full = true) {
@@ -84,13 +105,16 @@ export function wardrobeSheet(el, ctx) {
     if (full) {
       el.innerHTML = `
         <div class="w-top">
-          <div class="w-bun" id="wBun">${bun()}</div>
+          <img class="w-back" id="wBack" alt="">
+          <svg class="w-front" id="wBun" viewBox="${CROP}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${bun()}</svg>
           <div class="w-zen">${COIN}<span class="zen-n">${zen(s.zen)}</span></div>
           <button class="sh-close" data-close aria-label="${t('Close')}">×</button>
         </div>
         <div class="tabs" role="tablist">${TABS.map((k) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${t(TAB_NAMES[k])}</button>`).join('')}</div>
         <div class="sh-body" id="wBody">${grid(tab)}</div>
         <div class="w-action"><div class="w-hint" id="wHint">${hint()}</div><div id="wAct">${action()}</div></div>`;
+      const img = el.querySelector('#wBack');
+      backdrop(st().place, night, st().deco).then((url) => { img.src = url; }).catch(() => {});
       const body = el.querySelector('#wBody');
       body.scrollTop = scroll[tab] || 0;
       body.addEventListener('scroll', () => { scroll[tab] = body.scrollTop; });
@@ -113,6 +137,7 @@ export function wardrobeSheet(el, ctx) {
     if (b.dataset.tab) { tab = b.dataset.tab; draw(); return; }
     if (b.dataset.try) {
       trying[tab] = b.dataset.try === 'none' ? null : b.dataset.try;
+      if (trying[tab] && !owned(tab, trying[tab])) { DY.count(st(), 'tryons'); ctx.save(); }
       P.haptic('light');
       draw(false);
       return;

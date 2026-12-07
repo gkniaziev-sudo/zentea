@@ -94,7 +94,7 @@ export function altarSheet(el, ctx) {
 
 // ------------------------------------------------------------------ journal
 
-function streaks(dayKeys) {
+export function streaks(dayKeys) {
   const set = new Set(dayKeys);
   const key = (d) => G.dayKey(d.getTime());
   let current = 0;
@@ -139,7 +139,8 @@ const SPEAKER_ON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden=
 
 export function settingsSheet(el, ctx) {
   // As the iOS Settings sheet: one card each for the language and the two volumes, then the note
-  // about the silent switch, starting over, and the version with the font credits.
+  // about the silent switch and the version with the font credits. No "Reset all progress": a player
+  // feared pressing it by accident (Dec 2026); testing starts over with ?debug=fresh.
   const vol = S.volumes();
   const forced = localStorage.getItem('zentea.lang');
   const choice = forced === 'ru' || forced === 'en' ? forced : 'system';
@@ -161,7 +162,6 @@ export function settingsSheet(el, ctx) {
     ${volumeCard('sound', 'Sounds', 'Birds, wind, tea and the little things', vol.sound)}
     ${volumeCard('music', 'Music', 'A quiet plucked string over a soft drone', vol.music)}
     <p class="set-note">${t('Sound follows the silent switch, like other games.')}</p>
-    <button class="secondary danger" data-reset>${t('Reset all progress…')}</button>
     <div class="set-about">Zen Tea ${BUILD === 'dev' ? '' : BUILD}<br>${t('Fonts: Fredoka and Ma Shan Zheng, under the SIL Open Font License.')}</div>
     </div>`;
   const showValue = (which, v) => { const n = el.querySelector(`[data-vol-value="${which}"]`); if (n) n.textContent = pct(v); };
@@ -186,11 +186,6 @@ export function settingsSheet(el, ctx) {
       showValue(b.dataset.vol, v / 100);
       if (b.dataset.vol === 'sound' && v > 0) S.chime();
       return;
-    }
-    if (b.dataset.reset != null) {
-      if (await P.ask(t('Start over? Everything will be lost.'))) {
-        ctx.reset();
-      }
     }
   };
   return () => { el.onclick = null; el.oninput = null; el.onchange = null; };
