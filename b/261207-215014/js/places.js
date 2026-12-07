@@ -226,7 +226,7 @@ export function drawShelves(state) {
   CUPS.forEach((cup, i) => {
     const [x, y] = data.cupSpots[i], k = 18 / 34;
     const owned = state.cups.includes(cup.id);
-    const art = `<g transform="translate(${x - 30 * k} ${y - 48 * k}) scale(${k})">${A.cupShapes(BY_ID.cup[cup.id], { empty: true })}</g>`;
+    const art = `<g transform="translate(${x - 30 * k} ${y - 48 * k}) scale(${k})">${A.cupShapes(BY_ID.cup[cup.id], { empty: true, ms: owned ? G.cupMilestones(state, cup.id) : 0 })}</g>`;
     g += put(owned, !onTable.has(cup.id), art, [x, y]);
   });
   slots.shelves.innerHTML = defs + g;
