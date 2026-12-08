@@ -54,7 +54,7 @@ const secs = () => performance.now() / 1000;
 
 let state = G.newState(now());
 const motion = new TapMotion();
-const ui = { emptyCups: [false, false, false], refillAt: [0, 0, 0], lastLine: null, brewing: false, tiredLineSaid: false };
+const ui = { emptyCups: [false, false, false], refillAt: [0, 0, 0], lastLine: null, brewing: false, tiredLineSaid: false, peakAt: 0, touchedAt: Date.now(), idleAt: 0 };
 
 // ---------------------------------------------------------------- saving
 
@@ -130,6 +130,7 @@ export function toast(text, ms = 2600, { top = false } = {}) {
   const el = $('toast');
   el.textContent = text;
   el.classList.toggle('top', top);   // over a sheet's buttons, say it up top instead
+  el.classList.toggle('over-sheet', !top && sheetOpen());
   el.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('show'), ms);
@@ -196,7 +197,7 @@ function guestCheck() {
   const layer = $('guestLayer');
   layer.classList.remove('arrive'); void layer.getBoundingClientRect(); layer.classList.add('arrive');
   S.chime(0.35);
-  say(t('A guest! {name} came for tea. Tap to treat.', { name: tc(GU.GUEST[g.id].name) }), 5200);
+  say(t('Ooh, a guest! {name}’s here. Tap to pour.', { name: tc(GU.GUEST[g.id].name) }), 5200);
   saveSoon();
 }
 
@@ -216,7 +217,7 @@ function potHUD() {
   btn.setAttribute('aria-label', st === 'idle' ? t('Brew a pot') : $('potLabel').textContent);
   if (st === 'ready' && !state.pot.told) {
     state.pot.told = true; saveSoon();
-    if (!ui.brewing && !sheetOpen()) { S.chime(0.5); say(t('The tea is ready. Tap the pot.'), 4200); }
+    if (!ui.brewing && !sheetOpen()) { S.chime(0.5); say(line(LINES.potReady), 4200); }
   }
 }
 
@@ -263,7 +264,7 @@ function guide() {
     saveSoon();
   } else if (!f.firstTeaTaught && state.teas.length > 0) {
     f.firstTeaTaught = true;
-    setTimeout(() => say(line(LINES.firstTea), 5200), 600);
+    setTimeout(() => { say(line(LINES.firstTea), 5200); toast(t('Every tea you own adds 2% to all zen.'), 4200); }, 600);
     saveSoon();
   } else if (state.daily && state.daily.whim && !state.daily.whim.served && !state.daily.whimSaid && G.brewedToday(state, now()) && !bubbleTimer) {
     state.daily.whimSaid = true;
@@ -393,6 +394,7 @@ function onBunTap(e) {
   const body = $('bunBody');
   body.classList.remove('hop'); void body.offsetWidth; body.classList.add('hop');
   floatGain(e, gain, r);
+  chatter(r);
   if (r.tired) { S.tok(0, 'tired'); P.haptic('light'); }
   else if (r.peak) { S.arpeggio(0.7); P.haptic('heavy'); setTimeout(() => P.haptic('heavy'), 200); sparks(e); DY.count(state, 'peaks'); }
   else if (r.rush) { S.tok(motion.n, 'rush'); P.haptic('heavy'); }
@@ -407,6 +409,25 @@ function onBunTap(e) {
   renderHUD();
   saveSoon();
   kick();
+}
+
+/**
+ * Bun's word while tapped (VOICE.md): the first rush tap of a climb, now and then on the way up (about
+ * one tap in 25, not within 15 s of the last), and once if tapped while he's flat after the peak.
+ */
+function chatter(r) {
+  const n = Date.now();
+  if (r.peak) { ui.peakAt = n; return; }
+  if (bubbleTimer) return;
+  if (r.tired) {
+    if (n - ui.peakAt > 4500 && (ui.tiredTapAt || 0) < ui.peakAt) { ui.tiredTapAt = n; say(line(LINES.tiredTap), 2400); }
+    return;
+  }
+  if (r.rush) {
+    if (n - (ui.rushAt || 0) > 20000) { ui.rushAt = n; say(line(LINES.rush), 1600); }
+    return;
+  }
+  if (state.flags.tapTaught && n - (ui.tapSaidAt || 0) > 15000 && Math.random() < 0.04) { ui.tapSaidAt = n; say(line(LINES.tap), 1600); }
 }
 
 /** "+N" rising from the tap: big and neon in the rush, small and grey when he's tired. */
@@ -601,6 +622,22 @@ function everySecond() {
   refillCups();
   renderHUD();
   DE.tickBar(state);
+  idleLine();
+}
+
+/** After a quiet minute (no touch, nothing on screen), Bun says something small; at most every 2.5 minutes. */
+function idleLine() {
+  const n = Date.now();
+  if (n - ui.touchedAt < 55000 || n - ui.idleAt < 150000 || bubbleTimer || document.hidden) return;
+  if (!state.flags.tapped || ui.brewing || sheetOpen() || app.classList.contains('delivering') || DE.isTrying()) return;
+  ui.idleAt = n;
+  say(line(isNight() ? LINES.idleNight : LINES.idle), 3400);
+}
+
+/** Bun's word on something the cat just brought, once it's in its place (the first tea has its own). */
+function afterDelivery(kind) {
+  if (kind === 'tea' && state.teas.length <= 1) return;
+  setTimeout(() => say(line(kind === 'tea' ? LINES.newTea : LINES.newWare), 3200), 500);
 }
 
 function onHide() { G.tick(state, now()); save(); store.flush(); S.pause(true); }
@@ -664,6 +701,7 @@ async function boot() {
   // ?guest=panda brings that guest today (with ?days and ?teas, since guests come from the second day of tea).
   if (params.has('guest') && GU.GUEST[params.get('guest')]) { state.guest = null; const g = GU.guestToday(state, now()); if (g) { GU.entry(state, g.id).visits -= 1; g.id = params.get('guest'); g.wish = GU.GUEST[g.id].wishes[0]; GU.entry(state, g.id).visits += 1; } }
   if (params.has('days')) { const n = Number(params.get('days')) || 0; state.days = Array.from({ length: n }, (_, i) => G.dayKey(now() - (n - i) * 86400e3)); state.qi = Math.max(state.qi, 20 + 10 * n); }
+  const gone = saved ? now() - state.lastSeen : 0;   // how long the game was closed, for Bun's hello
   const away = saved ? G.tick(state, now()) : { away: false };
   if (state.flags.altarOpened) app.classList.add('altar-opened');
   render();
@@ -674,9 +712,17 @@ async function boot() {
   else {
     if (away.away) showAway(away.gain);
     const due = !G.brewedToday(state, now());
-    setTimeout(() => say(!state.flags.tapped ? line(LINES.tapHint) : due ? line(LINES.teaReady) : line(LINES.hello), state.flags.tapped ? 4200 : 60000), 900);
+    setTimeout(() => {
+      if (!state.flags.tapped) { say(line(LINES.tapHint), 60000); return; }
+      // A day or more away, or the night, has a hello of its own; then the tea of the day if it's due.
+      const back = gone >= 3 * 86400e3 ? LINES.helloLong : gone >= 86400e3 ? LINES.helloBack : null;
+      if (back) say(line(back), 4200);
+      if (due) say(line(LINES.teaReady), 4200);
+      else if (!back) say(line(isNight() ? LINES.helloNight : LINES.hello), 4200);
+    }, 900);
   }
 
+  document.addEventListener('pointerdown', () => { ui.touchedAt = Date.now(); }, { capture: true, passive: true });
   $('bunLift').addEventListener('pointerdown', (e) => { lastBunTap = Date.now(); onBunTap(e); });
   $('cupHits').addEventListener('pointerdown', onCupTap);
   $('brewBtn').addEventListener('click', startBrew);
@@ -719,7 +765,7 @@ async function boot() {
 /** What the sheets need from the app. */
 export const ctx = {
   get state() { return state; },
-  render, renderScene, renderHUD, save, say, guestSay, hush, toast, line, $, app, stage, reset, goTo, isNight, sip, pourPot,
+  render, renderScene, renderHUD, save, say, guestSay, hush, toast, line, $, app, stage, reset, goTo, isNight, sip, pourPot, afterDelivery,
   close: () => closeSheet(ctx),
   openShop(tab) { closeSheet(ctx); openSheet('shop', ctx, { tab }); },
   openSheet(name, arg) { closeSheet(ctx); openSheet(name, ctx, arg); },

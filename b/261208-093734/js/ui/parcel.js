@@ -26,10 +26,12 @@ const DIM = { arriving: 0.3, delivered: 0.3, untying: 0.3, paperClosed: 0.72, pa
 const UNWRAP = new Set(['paperClosed', 'paperOpen', 'lifting']);
 
 const LINES = {
-  tea: ['Delivery! {name}.', '{name}! Carried it in my paws.',
+  tea: ['Ding-ding! {name}, delivered by paw.', '{name}! Carried it in my paws.',
     'Here: {name}. Still warm.', 'Mrrp! {name}. I only sniffed it twice.'],
-  ware: ['Delivery! {name}. No chips, I checked.', '{name}! Carried it very carefully.',
+  ware: ['Delivery! {name}. No chips, I checked.', '{name}! Carried it on my head. Didn’t breathe.',
     'Here: {name}. Wrapped it twice.', 'Mrrp! {name}. Took the stairs slowly.'],
+  // Something dear (100k zen and up): the cat who loves coins can't hide it.
+  big: ['Ding! What a jingle. I need to sit down.', 'Mrr. {name}. Wrapped in silk. Two silks.'],
 };
 
 /** The parcel on the cat's head (iOS ParcelArt, 110×86). `string`: 1 tied … 0 gone. */
@@ -94,8 +96,8 @@ function cardInfo(kind, it) {
   }
   // No tier or clay (a player found them pointless next to the teas' tastes): a vessel says what it suits.
   const base = { banner: t('Added to your tea table'), seal: it.seal || '茶', sub: SUITS[it.id] ? t(SUITS[it.id]) : '', story: tc(it.story || it.fact) };
-  if (it.kind === 'tray') return { ...base, label: t('Teaware'), tags: [t('Gongfu'), t('Tray')], effect: effectText('teaware', it) };
-  if (it.kind === 'shelf') return { ...base, label: t('Teaware'), tags: [t('Bamboo'), t('Shelf')], effect: effectText('teaware', it) };
+  if (it.kind === 'tray') return { ...base, label: t('Teaware'), tags: [], effect: effectText('teaware', it) };
+  if (it.kind === 'shelf') return { ...base, label: t('Teaware'), tags: [], effect: effectText('teaware', it) };
   const label = !it.art.teapot ? t('Gaiwan') : it.art.teapot === 'celadon' ? t('Teapot') : t('Yixing teapot');
   return { ...base, label, tags: [t('Brewing vessel')], effect: t('{effect} while on the table', { effect: effectText('teaware', it) }) };
 }
@@ -105,7 +107,7 @@ export function deliver(ctx, kind, id, result = {}) {
   const rm = reduceMotion();
   const seal = '茶';
   const name = tc(it.name);
-  const lines = LINES[kind === 'tea' ? 'tea' : 'ware'];
+  const lines = G.priceOf(it) >= 100000 ? LINES.big : LINES[kind === 'tea' ? 'tea' : 'ware'];
   const catLine = t(lines[Math.floor(Math.random() * lines.length)], { name });
   const land = landing(ctx.state, kind, it, result);
   const art = itemArt(kind, it);
@@ -249,11 +251,14 @@ export function deliver(ctx, kind, id, result = {}) {
         <div class="pf-card-art">${itemArt(kind, it)}</div>
         <div class="pf-card-name">${name}</div>
         <div class="pf-card-sub">${c.sub}</div>
-        <div class="pf-card-tags">${c.tags.map((x) => `<span>${x}</span>`).join('')}</div>
+        ${c.tags.length ? `<div class="pf-card-tags">${c.tags.map((x) => `<span>${x}</span>`).join('')}</div>` : ''}
         <div class="pf-card-story">${c.story}</div>${c.hint ? `<div class="pf-card-hint">${c.hint}</div>` : ''}
         <div class="pf-card-effect">${c.effect}</div>
       </div>
       <button class="pf-place" data-place>${where}</button></div>`);
+    // A long story makes the card taller: the button moves down below it.
+    const card = box.querySelector('.pf-card'), btn = box.querySelector('.pf-place');
+    btn.style.top = `${Math.min(780, Math.max(690, card.offsetTop + card.offsetHeight + 18))}px`;
   }
 
   function finish() {
@@ -261,6 +266,7 @@ export function deliver(ctx, kind, id, result = {}) {
     box.remove();
     ctx.app.classList.remove('delivering');
     ctx.app.dataset.tableFrom = Date.now() + 1000;
+    ctx.afterDelivery?.(kind);
   }
 
   box.addEventListener('click', (e) => {

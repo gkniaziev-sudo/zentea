@@ -90,10 +90,13 @@ export function bunSVG(robe, outfit = {}, { closed = false, blink = false, size 
   return svg.replace(/font-family="[^"]*Ma Shan Zheng[^"]*"/g, `font-family="${BRUSH}"`);
 }
 
-/** The long coat's tails flaring out behind him, either side. */
+/**
+ * The long coat flaring out behind him at the sides. It ends above the cushion's rim (y 128), so a
+ * cushion never cuts it off (the first tails reached the floor and slid under the cushion, the user's note).
+ */
 function coatTails() {
-  const tail = 'M24 96 C10 110 2 130 4 147 C14 144 26 142 40 141 C30 128 26 112 30 98Z';
-  const one = `<path d="${tail}" fill="#141615" stroke="#2E3430" stroke-width="1"/><path d="M20 104 C12 118 8 132 9 143" fill="none" stroke="#3A423D" stroke-width="1.2" stroke-linecap="round"/>`;
+  const tail = 'M28 92 C15 101 6 113 4 127 C13 129 25 128 35 124 C29 114 28 103 32 94Z';
+  const one = `<path d="${tail}" fill="#141615" stroke="#2E3430" stroke-width="1"/><path d="M22 101 C14 109 10 117 9 125" fill="none" stroke="#3A423D" stroke-width="1.2" stroke-linecap="round"/>`;
   return one + `<g transform="translate(160 0) scale(-1 1)">${one}</g>`;
 }
 

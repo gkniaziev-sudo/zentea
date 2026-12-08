@@ -5,7 +5,8 @@
 import * as DY from '../core/daily.js';
 import { BY_ID } from '../core/catalog.js';
 import * as A from '../art/art.js';
-import { t, tc, zen } from '../i18n.js';
+import { t, tc, zen, lang } from '../i18n.js';
+import { LINES, pick } from '../core/lines.js';
 import * as S from '../sound.js';
 import * as P from '../platform.js';
 import { COIN } from './shop.js';
@@ -36,7 +37,7 @@ export function daySheet(el, ctx) {
         const mine = s.teas.map((id) => BY_ID.tea[id]);
         const fitsAny = mine.some((tea) => DY.fits(w, tea.id));
         const reply = answer && !answer.ok
-          ? `<div class="dy-reply">${t('Not that one. {tea} tastes {tags}.', { tea: tc(answer.tea.name), tags: answer.tea.tags.map((x) => tc(x).toLowerCase()).join(', ') })}</div>` : '';
+          ? `<div class="dy-reply"><span class="dy-reply-say">${answer.say}</span><span class="dy-reply-tags">${tc(answer.tea.name)}: ${answer.tea.tags.map((x) => tc(x).toLowerCase()).join(', ')}.</span></div>` : '';
         const shop = !fitsAny && DY.shopTeaFor(s, w.id);
         body = `${reply}<div class="dy-label">${t('Offer a tea from your collection')}</div>
           <div class="dy-teas">${mine.map((tea) => `<button class="dy-tea" data-offer="${tea.id}" aria-label="${tc(tea.name)}"><span class="dy-jar">${A.jarSVG(tea, { size: 36 })}</span><span>${tc(tea.name)}</span></button>`).join('')}</div>
@@ -65,7 +66,7 @@ export function daySheet(el, ctx) {
     const guest = g ? `<button class="dy-card dy-guest" data-guests>
         <span class="dy-guest-art">${A.guestSVG(g.id, 40)}</span>
         <span class="dy-guest-text"><span class="dy-kicker">${t('Guest of the day')}</span><b>${tc(GU.GUEST[g.id].name)}</b>
-          <span>${g.served ? t('Had tea. Stays till the day ends.') : t(DY.WHIM[g.wish].line)}</span></span><span class="dy-guest-go">›</span></button>`
+          <span>${g.served ? t('Had tea. Stays till the day ends.') : t(GU.GUEST[g.id].wish[g.wish])}</span></span><span class="dy-guest-go">›</span></button>`
       : Object.keys(GU.book(s)).length ? `<button class="dy-card dy-guest" data-guests><span class="dy-guest-text"><b>${t('Guest book')}</b></span><span class="dy-guest-go">›</span></button>` : '';
     el.innerHTML = `<div class="a-head"><div class="a-title">${t('Today')}</div><button class="sh-close" data-close aria-label="${t('Close')}">×</button></div>
       <div class="dy-scroll">${whim}${guest}<section class="dy-card"><div class="dy-kicker">${t('Tasks of the day')}</div>${rows}${bonus}</section></div>`;
@@ -88,10 +89,10 @@ export function daySheet(el, ctx) {
         answer = null; S.slurp(); setTimeout(() => S.coin(), 500); P.haptic('success');
         ctx.toast(t('+{n} zen', { n: zen(r.zen) }));
         ctx.save(); ctx.render(); ctx.close();
-        setTimeout(() => { ctx.sip(); ctx.say(t('Just what I wanted. Thank you!'), 4000); }, 400);
+        setTimeout(() => { ctx.sip(); ctx.say(pick(LINES.whimRight, lang), 4000); }, 400);
         return;
       }
-      if (r.wrong) { answer = { ok: false, tea: BY_ID.tea[offer.dataset.offer] }; P.haptic('light'); draw(); shown = key(); }
+      if (r.wrong) { answer = { ok: false, tea: BY_ID.tea[offer.dataset.offer], say: pick(LINES.whimWrong, lang) }; P.haptic('light'); draw(); shown = key(); }
       return;
     }
     const c = e.target.closest('[data-claim]');
