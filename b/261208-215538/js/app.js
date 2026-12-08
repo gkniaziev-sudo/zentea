@@ -795,7 +795,8 @@ async function boot() {
   $('awayCard').addEventListener('click', () => { $('awayCard').hidden = true; });
   $('shopBtn').addEventListener('click', () => openSheet('shop', ctx));
   $('styleBtn').addEventListener('click', () => openSheet('wardrobe', ctx));
-  $('altarHit').addEventListener('click', () => openSheet('altar', ctx));
+  // Like the plant: a tap within 0.9 s of tapping Bun is meant for Bun (the user kept opening the altar).
+  $('altarHit').addEventListener('click', () => { if (Date.now() - lastBunTap > 900) openSheet('altar', ctx); });
   // While tapping Bun, a finger that slips onto the plant doesn't open its card.
   $('plantHit').addEventListener('click', () => { if (!DE.isTrying() && Date.now() - lastBunTap > 900) openSheet('plant', ctx); });
   // Not for a second after a delivery: its "Place it on the table" button lies over the table (iOS tableTapsFrom).
