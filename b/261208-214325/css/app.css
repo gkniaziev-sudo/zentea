@@ -1159,3 +1159,48 @@ button.gu-row { width: 100%; background: none; border: 0; border-top: 1px solid 
   @keyframes ikfade { 0% { opacity: 0; } 20%, 55% { opacity: 1; } 100% { opacity: 0; } }
   .ik-main, .ik-gh, .ik-enso, .ik-arc, .ik-flick, .ik-streak, .ik-seal, .ik-d { animation: none; }
 }
+
+/* The Zenith robe's back piece (zenithMotion in js/art/art.js, after iOS ZenithMotion). */
+.zn-aura, .zn-band, .zn-bob, .zn-sway, .zn-turn { transform-box: view-box; transform-origin: 0 0; }
+.zn-aura { transform-origin: 80px 80px; animation: znaura 4s ease-in-out infinite alternate; }
+@keyframes znaura { from { transform: scale(1); opacity: 0.85; } to { transform: scale(1.15); opacity: 1; } }
+.zn-rays { animation: znrays 4s linear infinite, znraysglow 4s ease-in-out infinite alternate; }
+@keyframes znrays { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -16; } }
+@keyframes znraysglow { from { opacity: 0.3; } to { opacity: 0.55; } }
+.zn-dash { animation: zndash 2.4s linear infinite; }
+@keyframes zndash { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 6; } }
+/* The band crosses the blade in the first 60% of its cycle, from just below the base to past the tip. */
+.zn-band { animation: znband 4.4s linear infinite; }
+@keyframes znband {
+  0% { transform: translateY(calc(var(--tip) * 0.2px)); opacity: 1; }
+  60% { transform: translateY(calc(var(--tip) * -1.2px)); opacity: 1; }
+  60.01%, 100% { transform: translateY(calc(var(--tip) * -1.2px)); opacity: 0; }
+}
+.zn-spark { animation: znspark 2.6s ease-in-out infinite alternate; }
+@keyframes znspark { from { opacity: 0.55; } to { opacity: 1; } }
+.zn-bob { animation: znbob 6s ease-in-out infinite alternate; }
+@keyframes znbob { from { transform: translateY(-2.2px); } to { transform: translateY(2.2px); } }
+.zn-sway { animation: znsway 9s ease-in-out infinite alternate; }
+@keyframes znsway { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+/* A crystal turning about its long axis: its width follows a cosine, never quite edge-on. */
+.zn-turn { animation: znturn 12s infinite; }
+@keyframes znturn {
+  0% { transform: scaleX(1); animation-timing-function: ease-in; }
+  24.9% { transform: scaleX(0.12); }
+  25% { transform: scaleX(-0.12); animation-timing-function: ease-out; }
+  50% { transform: scaleX(-1); animation-timing-function: ease-in; }
+  74.9% { transform: scaleX(-0.12); }
+  75% { transform: scaleX(0.12); animation-timing-function: ease-out; }
+  100% { transform: scaleX(1); }
+}
+.zn-catch { opacity: 0; animation: zncatch 12s ease-in-out infinite; }
+@keyframes zncatch { 0%, 50% { opacity: 0; } 75% { opacity: 0.35; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .zn-aura { animation-name: znaurafade; }
+  @keyframes znaurafade { from { opacity: 0.85; } to { opacity: 1; } }
+  .zn-rays { animation: znraysglow 4s ease-in-out infinite alternate; }
+  .zn-dash, .zn-bob, .zn-sway, .zn-turn, .zn-catch { animation: none; }
+  .zn-band { animation: none; opacity: 0; }
+  .zn-blades { animation: znblades 6s ease-in-out infinite alternate; }
+  @keyframes znblades { from { filter: brightness(1); } to { filter: brightness(1.2); } }
+}

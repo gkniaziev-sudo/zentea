@@ -80,9 +80,10 @@ export function bunSVG(robe, outfit = {}, { closed = false, blink = false, size 
   if (p === 'dragon' && live) svg = dragonMotion(svg);
   if (p === 'phoenix' && live) svg = phoenixMotion(svg);
   if (p === 'inkl' && live) svg = inkMotion(svg);
+  if (p === 'neon' && live) svg = zenithMotion(svg);
   // On the terrace the Dragon's clouds and the Phoenix's wings barely showed past his shoulders (the
   // experts' review): where Bun is large they're drawn 1.18× about his shoulders.
-  const big = live && (p === 'dragon' || p === 'phoenix');
+  const big = live && (p === 'dragon' || p === 'phoenix' || p === 'neon');
   svg = svg.replace('<!--bk-->', big ? '<g transform="translate(80 84) scale(1.18) translate(-80 -84)">' : '').replace('<!--/bk-->', big ? '</g>' : '');
   // Face items added in iOS after the design go over his face, under the hand items.
   svg = svg.replace('<!--extra-->', [a, f, h].filter(isExtra).map(extraArt).join(''));
@@ -180,6 +181,86 @@ function inkMotion(svg) {
   }).join('');
   return svg.replace(chars[0], '').replace(seal[0], '')
     .replace(enso[0], `<g class="ik-enso">${brushed}<g class="ik-seal">${seal[0]}</g></g><g fill="#1E1C1A" font-family="${font}" text-anchor="middle">${lives}</g>`);
+}
+
+/**
+ * The Zenith robe's motion, from iOS LegendaryBackPiece.swift (ZenithMotion). The back piece is drawn
+ * again from iOS's numbers rather than wrapped: a soft white band runs up each light blade from base to
+ * tip about every 4 s and rests (each blade on its own rhythm), the orbit halo's inner dashes run round
+ * and a bright point circles it every 14 s (brighter in front), the nine crystals bob, sway and slowly
+ * turn about their long axis (11–21 s a turn), showing the violet face then the ice face and catching
+ * the light, the sparks twinkle, and the aura and the rays (dashes streaming outward) breathe over 8 s.
+ * As iOS, the design's blur glows become soft radial glows and wide faint strokes, so nothing is
+ * blurred every frame. The wings open only with the breath of a sit in iOS, so they stay still here.
+ * CSS animations (css/app.css `.zn-*`) and one SMIL path for the bright point. Reduce Motion: nothing
+ * moves; the blades brighten and dim, the aura fades.
+ */
+const ZN_BLADES = [[26, 100, -70, 5, 40, 50, 44], [28, 98, -45, 6, 46, 57, 50], [32, 96, -20, 4.5, 36, 45, 40],
+  [134, 100, 70, 5, 40, 50, 44], [132, 98, 45, 6, 46, 57, 50], [128, 96, 20, 4.5, 36, 45, 40]];
+const ZN_SMALL = [[27, 99, -57, 32, 40], [30, 97, -32, 36, 44], [133, 99, 57, 32, 40], [130, 97, 32, 36, 44]];
+// The side crystals sit higher and further out than the design's (-16,40 and -26,108, mirrored): there
+// they lay on the lucky cat on the terrace, as the Ink's characters did, and the lower ones on the bonsai.
+const ZN_CRYSTALS = [[-14, 16, -20, 1.1], [174, 16, 20, 1.1], [8, -4, -10, 0.8], [152, -4, 10, 0.8], [-40, 60, -30, 0.9],
+  [200, 60, 30, 0.9], [66, -6, -8, 0.6], [80, -13, 0, 0.75], [94, -6, 8, 0.6]];
+const ZN_SPARKS = [[-22, 78, 2.6], [-6, 46, 2.2], [178, 78, 2.6], [163, 46, 2.2]];
+const ZN_RAYS = 'M28.0 40.0 L-10.1 18.0 M50.0 18.0 L28.0 -20.1 M80.0 10.0 L80.0 -34.0 M110.0 18.0 L132.0 -20.1 M132.0 40.0 L170.1 18.0 M140.0 70.0 L184.0 70.0 M20.0 70.0 L-24.0 70.0';
+const rnd01 = (n) => { const x = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+function zenithMotion(svg) {
+  const start = svg.indexOf('<circle cx="80" cy="80" r="100" fill="url(#zaura');
+  if (start < 0) return svg;
+  const crystalEnd = '<path d="M-5 0 H5" stroke="#FFFFFF" stroke-width="0.6" opacity="0.8"></path></g>';
+  let end = start;
+  for (let k = 0; k < ZN_CRYSTALS.length; k++) { end = svg.indexOf(crystalEnd, end); if (end < 0) return svg; end += crystalEnd.length; }
+  const u = svg.slice(start).match(/zaura([^)"]*)/)[1];
+  const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const f = (v) => +v.toFixed(2);
+  const defs = `<defs><linearGradient id="znband${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`
+    + `<radialGradient id="znv${u}"><stop offset="0" stop-color="#9B6BFF" stop-opacity="0.35"/><stop offset="1" stop-color="#9B6BFF" stop-opacity="0"/></radialGradient>`
+    + `<radialGradient id="znc${u}"><stop offset="0" stop-color="#4FE3F0" stop-opacity="0.45"/><stop offset="1" stop-color="#4FE3F0" stop-opacity="0"/></radialGradient>`
+    + `<radialGradient id="znw${u}"><stop offset="0" stop-color="#fff" stop-opacity="0.9"/><stop offset="1" stop-color="#4FE3F0" stop-opacity="0"/></radialGradient>`
+    + ZN_BLADES.map((b, i) => `<clipPath id="znk${u}_${i}"><path d="M0 0 L${-b[3]} ${-b[4]} L0 ${-b[5]} L${b[3]} ${-b[4]} Z"/></clipPath>`).join('')
+    + ZN_SMALL.map((b, i) => `<clipPath id="znk${u}_s${i}"><path d="M0 0 L-3.5 ${-b[3]} L0 ${-b[4]} L3.5 ${-b[3]} Z"/></clipPath>`).join('') + '</defs>';
+  // A blade with its band of light: the band is a soft white strip clipped to the blade, running up it.
+  const band = (clip, tip, seed) => {
+    const period = f(4.2 + 0.5 * rnd01(seed * 10 + 7));
+    return `<g clip-path="url(#${clip})"><rect class="zn-band" x="-8" y="${f(-0.18 * tip)}" width="16" height="${f(0.36 * tip)}" fill="url(#znband${u})" style="--tip:${tip};animation-duration:${period}s;animation-delay:${f(-0.37 * seed * period)}s"/></g>`;
+  };
+  const blades = ZN_BLADES.map((b, i) => {
+    const d = `M0 0 L${-b[3]} ${-b[4]} L0 ${-b[5]} L${b[3]} ${-b[4]} Z`;
+    return `<g transform="translate(${b[0]} ${b[1]}) rotate(${b[2]})"><path d="${d}" fill="url(#blade${u})"/>${band(`znk${u}_${i}`, b[5], i)}`
+      + `<path d="${d}" fill="none" stroke="#BFF8FF" stroke-width="0.9"/><path d="M0 -4 V${-b[6]}" stroke="#FFFFFF" stroke-width="0.7" opacity="0.8"/></g>`;
+  }).join('');
+  const small = ZN_SMALL.map((b, i) => {
+    const d = `M0 0 L-3.5 ${-b[3]} L0 ${-b[4]} L3.5 ${-b[3]} Z`;
+    return `<g transform="translate(${b[0]} ${b[1]}) rotate(${b[2]})"><path d="${d}" fill="none" stroke="#4FE3F0" stroke-width="3" opacity="0.18"/><path d="${d}" fill="url(#blade${u})"/>`
+      + `${band(`znk${u}_s${i}`, b[4], 6.5 + i)}<path d="${d}" fill="none" stroke="#E6FBFF" stroke-width="0.8"/></g>`;
+  }).join('');
+  const sparks = ZN_SPARKS.map(([x, y, s], i) => {
+    const cx = f(x + s / 2), cy = f(y + s / 2);
+    return `<g class="zn-spark" style="animation-duration:${f(2.6 + 0.4 * i)}s;animation-delay:${f(-0.3 * i * (2.6 + 0.4 * i))}s"><circle cx="${cx}" cy="${cy}" r="${f(4 * s)}" fill="url(#znc${u})"/>`
+      + `<rect x="${x}" y="${y}" width="${s}" height="${s}" fill="#4FE3F0" transform="rotate(45 ${cx} ${cy})"/></g>`;
+  }).join('');
+  const crystals = ZN_CRYSTALS.map(([x, y, r, s], i) => {
+    const turn = f(11 + 1.3 * i), delay = f(-0.17 * i * turn);
+    return `<g transform="translate(${x} ${y})"><g class="zn-bob" style="animation-duration:${f(5.5 + 0.7 * i)}s;animation-delay:${f(-0.13 * i * (5.5 + 0.7 * i))}s">`
+      + `<circle cy="1" r="${f(12 * s)}" fill="url(#znv${u})"/><g class="zn-sway" style="animation-duration:${9 + i}s;animation-delay:${f(-0.21 * i * (9 + i))}s">`
+      + `<g transform="rotate(${r}) scale(${s})"><g class="zn-turn" style="animation-duration:${turn}s;animation-delay:${delay}s">`
+      + `<path d="M0 -9 L5 0 L0 11 Z" fill="#9B6BFF"/><path d="M0 -9 L-5 0 L0 11 Z" fill="#BFF8FF"/>`
+      + `<path class="zn-catch" d="M0 -9 L-5 0 L0 11 Z" fill="#fff" style="animation-duration:${turn}s;animation-delay:${delay}s"/>`
+      + `<path d="M0 -9 L5 0 L0 11 L-5 0 Z" fill="none" stroke="#FFFFFF" stroke-width="0.8"/><path d="M-5 0 H5" stroke="#FFFFFF" stroke-width="0.6" opacity="0.8"/></g></g></g></g></g>`;
+  }).join('');
+  // The bright point circling the halo, brighter and larger as it passes in front (SMIL, so it follows the ellipse).
+  const orbit = 'M116 13 A36 9 0 1 1 44 13 A36 9 0 1 1 116 13';
+  const point = still ? '' : `<g><animateMotion dur="14s" repeatCount="indefinite" path="${orbit}"/>`
+    + `<circle r="5" fill="url(#znw${u})"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0.6;1;0.6;0.15;0.6"/></circle>`
+    + `<circle r="1.3" fill="#fff"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0.6;1;0.6;0.2;0.6"/><animate attributeName="r" dur="14s" repeatCount="indefinite" values="1.1;1.5;1.1;0.7;1.1"/></circle></g>`;
+  const piece = defs
+    + `<g class="zn-aura"><circle cx="80" cy="80" r="92" fill="url(#zaura${u})"/></g>`
+    + `<path class="zn-rays" d="${ZN_RAYS}" fill="none" stroke="#E6FBFF" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="10 6"/>`
+    + `<ellipse cx="80" cy="13" rx="36" ry="9" fill="none" stroke="#4FE3F0" stroke-width="4.5" opacity="0.18"/><ellipse cx="80" cy="13" rx="36" ry="9" fill="none" stroke="#4FE3F0" stroke-width="1.6"/>`
+    + `<ellipse class="zn-dash" cx="80" cy="13" rx="27" ry="6.5" fill="none" stroke="#9B6BFF" stroke-width="1" stroke-dasharray="3 3"/>${point}`
+    + `<g class="zn-blades">${blades}${small}</g>${sparks}${crystals}`;
+  return svg.slice(0, start) + piece + svg.slice(end);
 }
 
 function phoenixMotion(svg) {
