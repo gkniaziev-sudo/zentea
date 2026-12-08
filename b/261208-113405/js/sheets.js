@@ -7,7 +7,7 @@ export const sheetOpen = (name) => (name ? !!current && current.name === name : 
 
 export function openSheet(name, ctx, arg) {
   const build = builders[name];
-  if (!build) { ctx.toast('Soon'); return; }
+  if (!build) { console.warn('No sheet', name); return; }
   const el = ctx.$('sheet');
   current = { name, cleanup: null };
   el.className = `sheet sheet-${name}`;

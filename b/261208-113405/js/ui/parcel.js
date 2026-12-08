@@ -26,10 +26,12 @@ const DIM = { arriving: 0.3, delivered: 0.3, untying: 0.3, paperClosed: 0.72, pa
 const UNWRAP = new Set(['paperClosed', 'paperOpen', 'lifting']);
 
 const LINES = {
-  tea: ['Delivery! {name}.', '{name}! Carried it in my paws.',
+  tea: ['Ding-ding! {name}, delivered by paw.', '{name}! Carried it in my paws.',
     'Here: {name}. Still warm.', 'Mrrp! {name}. I only sniffed it twice.'],
-  ware: ['Delivery! {name}. No chips, I checked.', '{name}! Carried it very carefully.',
+  ware: ['Delivery! {name}. No chips, I checked.', '{name}! Carried it on my head. Didn’t breathe.',
     'Here: {name}. Wrapped it twice.', 'Mrrp! {name}. Took the stairs slowly.'],
+  // Something dear (100k zen and up): the cat who loves coins can't hide it.
+  big: ['Ding! What a jingle. I need to sit down.', 'Mrr. {name}. Wrapped in silk. Two silks.'],
 };
 
 /** The parcel on the cat's head (iOS ParcelArt, 110×86). `string`: 1 tied … 0 gone. */
@@ -105,7 +107,7 @@ export function deliver(ctx, kind, id, result = {}) {
   const rm = reduceMotion();
   const seal = '茶';
   const name = tc(it.name);
-  const lines = LINES[kind === 'tea' ? 'tea' : 'ware'];
+  const lines = G.priceOf(it) >= 100000 ? LINES.big : LINES[kind === 'tea' ? 'tea' : 'ware'];
   const catLine = t(lines[Math.floor(Math.random() * lines.length)], { name });
   const land = landing(ctx.state, kind, it, result);
   const art = itemArt(kind, it);
@@ -264,6 +266,7 @@ export function deliver(ctx, kind, id, result = {}) {
     box.remove();
     ctx.app.classList.remove('delivering');
     ctx.app.dataset.tableFrom = Date.now() + 1000;
+    ctx.afterDelivery?.(kind);
   }
 
   box.addEventListener('click', (e) => {
