@@ -6,6 +6,9 @@
 // The art is generated into js/art/places/<place>-<day|night>.js by tools/gen_places.py and loaded
 // only when shown. What moves is a pure function of the clock, drawn from js/ambient.js's frame.
 import { sceneLight } from './light.js';
+import { valleyFront } from './valley.js';
+import { woodFront } from './wood.js';
+import { wallsFront } from './walls.js';
 import * as A from './art/art.js';
 import * as G from './core/game.js';
 import { TEAS, VESSELS, CUPS, BY_ID } from './core/catalog.js';
@@ -18,6 +21,10 @@ export const PLACES = [
   { id: 'bangkok', name: 'Bangkok', note: 'A roof garden over the city lights.', days: 21, line: 'So high! The city blinks, we sip tea.', module: 'bangkok' },
 ];
 export const PLACE = Object.fromEntries(PLACES.map((p) => [p.id, p]));
+
+// The terrace's front art with the valley redrawn (js/valley.js) wood on the deck, railing and beams (js/wood.js) and the arch's carved band (js/walls.js), made once.
+const fronts = {};
+export const terraceFront = (night) => (fronts[night ? 'n' : 'd'] ??= wallsFront(woodFront(valleyFront(night ? TERRACE_NIGHT_FRONT : TERRACE_DAY_FRONT, night), night), night));
 export const isOpen = (s, id) => s.days.length >= (PLACE[id] || PLACES[0]).days;
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -79,7 +86,7 @@ export async function mount(stage, id, night, state) {
   if (id === 'terrace') {
     // Both times of day stay in the page, as before places: CSS shows the one in use.
     back.innerHTML = `<div class="layer scene day">${TERRACE_DAY_BACK}</div><div class="layer scene night">${TERRACE_NIGHT_BACK}</div>`;
-    front.innerHTML = `<div class="layer scene day">${TERRACE_DAY_FRONT}</div><div class="layer scene night">${TERRACE_NIGHT_FRONT}</div>`;
+    front.innerHTML = `<div class="layer scene day">${terraceFront(false)}</div><div class="layer scene night">${terraceFront(true)}</div>`;
     lanterns.innerHTML = `${floorGlow('terrace', ['day', 'night'])}<div class="layer scene day lanterns">${LANTERNS_DAY}</div><div class="layer scene night lanterns">${LANTERNS_NIGHT}</div>`;
   } else {
     back.innerHTML = art.BACK ? svgLayer(art.BACK) : '';
