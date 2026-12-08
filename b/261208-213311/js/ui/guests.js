@@ -9,10 +9,17 @@ import { BY_ID } from '../core/catalog.js';
 import { FRIEND_LEVELS, friendLevel, giftsOf, ownsPet } from '../core/game.js';
 import { TEA_PETS } from '../core/catalog.js';
 import * as A from '../art/art.js';
-import { t, tc, zen, lang } from '../i18n.js';
+import { t, tc, zen, lang, plural } from '../i18n.js';
 import * as S from '../sound.js';
 import * as P from '../platform.js';
 import { COIN } from './shop.js';
+
+/** "3 more teas to Friend", or the friendship reached: shown with a guest, so treating them leads somewhere. */
+export function friendLine(s, id) {
+  const left = GU.toNextLevel(s, id), lv = friendLevel(s, id);
+  if (!left) return t(GU.FRIEND_NAMES[lv]);
+  return t(`{n} more {teas} to ${GU.FRIEND_NAMES[lv + 1]}`, { n: left, teas: plural(left, ['tea', 'teas'], ['чай', 'чая', 'чаёв']) });
+}
 
 const CHECK = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4 10.5 L8.2 14.5 L16 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const LOCK_S = '<svg viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><rect x="1.5" y="6" width="9" height="7" rx="1.6" fill="currentColor"/><path d="M3.5 6 V4.2 a2.5 2.5 0 0 1 5 0 V6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
@@ -81,18 +88,23 @@ export function guestSheet(el, ctx) {
     const level = friendLevel(s, g.id);
     let body;
     if (g.served) {
-      // After the tea together more cups can be poured while the guest stays: no zen, only the company.
-      const left = GU.minutesLeft(s, now), wait = GU.nextCupIn(s, now);
+      // After the tea together come the infusions, one every five minutes, up to seven, each with a little zen.
+      const left = GU.minutesLeft(s, now), wait = GU.nextCupIn(s, now), pours = g.pours || 1;
+      const ORD = ['', '', 'Second infusion', 'Third infusion', 'Fourth infusion', 'Fifth infusion', 'Sixth infusion', 'Seventh infusion'];
+      const ring = (p) => `<svg class="gu-ring" viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="rgba(243,230,207,.2)" stroke-width="2.5"/><circle cx="12" cy="12" r="9.5" fill="none" stroke="#F3C878" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="${(59.7 * p).toFixed(1)} 60" transform="rotate(-90 12 12)"/></svg>`;
+      const jar = A.jarSVG(BY_ID.tea[g.served], { size: 22 });
+      const pourBtn = GU.leafSpent(s, now)
+        ? `<div class="gu-spent">${t('The leaf has given all it had.')}</div>`
+        : wait
+          ? `<button class="btn-wide gu-more wait" data-more>${ring(GU.pourProgress(s, now))}<span>${t(ORD[pours + 1])} · ${t('in {n} min', { n: wait })}</span></button>`
+          : `<button class="btn-wide jade gu-more" data-more>${jar}<span>${t(ORD[pours + 1])} · +${zen(GU.pourZen(s, now))}</span></button>`;
       body = `<div class="dy-done">${CHECK}<span>${more || t(GU.lineOf(who.thanks, GU.entry(s, g.id).served))}</span></div>
         <div class="gu-gift">${t('Left you a gift: {gift}.', { gift: t(who.gift) })}${left ? ` ${t('Stays another {n} min.', { n: left })}` : ''}</div>
-        <div class="gu-pours"><span>${t('Cups poured: {n}', { n: g.pours || 1 })}</span>
-          ${wait
-            ? `<button class="btn-wide gu-more wait" data-more>${A.jarSVG(BY_ID.tea[g.served], { size: 22 })}<span>${t('Next cup in {n} min', { n: wait })}</span></button>`
-            : `<button class="btn-wide jade gu-more" data-more>${A.jarSVG(BY_ID.tea[g.served], { size: 22 })}<span>${t('Pour another cup')}</span></button>`}</div>`;
+        <div class="gu-pours"><span>${t('Infusion {a} of {b}', { a: pours, b: GU.MAX_POURS })}</span>${pourBtn}</div>`;
     } else {
       const mine = s.teas.map((id) => BY_ID.tea[id]).filter(Boolean);
       // A wrong tea: the guest answers in their own voice, with what the tea tastes of under it.
-      const reply = answer ? `<div class="dy-reply"><span class="dy-reply-say">${t(GU.lineOf(who.wrong, wrongs))}</span><span class="dy-reply-tags">${tc(answer.name)}: ${answer.tags.map((x) => tc(x).toLowerCase()).join(', ')}.</span></div>` : '';
+      const reply = answer ? `<div class="dy-reply"><span class="dy-reply-say">${t(GU.wrongLine(who.id, answer, wrongs))}</span><span class="dy-reply-tags">${tc(answer.name)}: ${answer.tags.map((x) => tc(x).toLowerCase()).join(', ')}.</span></div>` : '';
       const shop = !GU.canAnswer(s) && GU.shopTeaFor(s);
       body = `${reply}<div class="dy-label">${t('Offer a tea from your collection')}</div>
         <div class="dy-teas">${mine.map((tea) => `<button class="dy-tea" data-offer="${tea.id}" aria-label="${tc(tea.name)}"><span class="dy-jar">${A.jarSVG(tea, { size: 36 })}</span><span>${tc(tea.name)}</span></button>`).join('')}</div>
@@ -102,6 +114,7 @@ export function guestSheet(el, ctx) {
       <div class="gu-head"><div class="gu-art">${A.guestSVG(g.id, 84)}</div>
         <div><div class="dy-kicker">${t('Guest on the terrace')}${level ? ` · ${HEART} ${t(GU.FRIEND_NAMES[level])}` : ''}</div><div class="gu-name">${tc(who.name)}</div>
           <div class="gu-hello">${t(GU.lineOf(who.hello, GU.entry(s, g.id).visits))}</div>
+          ${GU.toNextLevel(s, g.id) ? `<div class="gu-to-friend">${HEART} ${friendLine(s, g.id)}</div>` : ''}
           ${g.served ? '' : `<div class="dy-say">${t(who.wish[g.wish])}</div><div class="dy-prize"><span class="gu-together">${t('Tea together')}</span>${COIN}<span>+${zen(GU.guestZen(s, g.id, Date.now()))}</span></div>`}</div></div>
       ${body}</section>`;
   }
@@ -177,8 +190,9 @@ export function guestSheet(el, ctx) {
     if (who) { open = who.dataset.who; P.haptic('light'); draw(); el.querySelector('.dy-scroll').scrollTop = 0; return; }
     if (e.target.closest('[data-back]')) { open = null; draw(); return; }
     if (e.target.closest('[data-more]')) {
-      const n = GU.pourMore(s, now);
+      const z = GU.pourZen(s, now), n = GU.pourMore(s, now);
       if (!n) { draw(); return; }
+      setTimeout(() => S.coin(), 500); ctx.toast(t('+{n} zen', { n: zen(z) }));
       const who = GU.GUEST[s.guest.id];
       more = t(GU.lineOf(who.more, n - 2));   // the second cup speaks first
       S.pour(0.9); P.haptic('light');

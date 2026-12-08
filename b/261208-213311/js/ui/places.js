@@ -18,7 +18,7 @@ export async function sceneParts(id, { night = false, look = PL.TH_START } = {})
     // picture gets them here at their place: 60 by 200 at (20, 186), the right one mirrored.
     const vine = inner(night ? VINE_NIGHT : VINE_DAY);
     const vines = `<svg><svg x="20" y="186" width="60" height="200" viewBox="0 0 60 200">${vine}</svg><g transform="translate(370 0) scale(-1 1)"><svg x="0" y="186" width="60" height="200" viewBox="0 0 60 200">${vine}</svg></g></svg>`;
-    return night ? [TERRACE_NIGHT_BACK, TERRACE_NIGHT_FRONT, vines, LANTERNS_NIGHT] : [TERRACE_DAY_BACK, TERRACE_DAY_FRONT, vines, LANTERNS_DAY];
+    return night ? [TERRACE_NIGHT_BACK, PL.terraceFront(true), vines, LANTERNS_NIGHT] : [TERRACE_DAY_BACK, PL.terraceFront(false), vines, LANTERNS_DAY];
   }
   const art = await import(`../art/places/${PL.PLACE[id].module}-${night ? 'night' : 'day'}.js`);
   return [art.BACK, ...art.FRONT.map((l) => (typeof l === 'string' ? l : l.svg || roomPiece(art.DATA, l.slot, look)))];

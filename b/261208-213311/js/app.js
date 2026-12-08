@@ -123,7 +123,8 @@ function guestSay(text, ms = 3800) {
   const el = $('guestSay'), room = guestRoom(), g = guestHere();
   if (!el || !g) return;
   el.textContent = text;
-  el.style.top = `${room.feet - Math.min(room.h, 80) - 58}px`;
+  // Beside the guest's head, tail pointing back at them: above it the bubble lay on the altar's label.
+  el.style.top = `${room.feet - Math.min(room.h, 80) + 4}px`;
   el.classList.add('show');
   clearTimeout(guestTimer);
   guestTimer = setTimeout(() => el.classList.remove('show'), ms);
@@ -183,7 +184,10 @@ function dayTasks() {
   const ready = DY.waiting(state) + RD.readyDays(state).length + GL.readyGoals(state);   // tasks, day bonuses and big tasks to collect
   btn.dataset.badge = ready ? String(ready) : '';
   // The star is gold while there's something to do or collect today, white once it's all done (the user's call).
-  const todo = ready || d.tasks.some((x) => !x.claimed) || !d.bonus || (d.whim && !d.whim.served);
+  // Only what can be done now: a whim no tea of the player's answers, or a trip with one place, doesn't count.
+  const guest = GU.present(state, now());
+  const whimNow = d.whim && !d.whim.served && state.teas.some((x) => DY.fits(DY.WHIM[d.whim.id], x));
+  const todo = ready || d.tasks.some((x) => !x.claimed) || (guest && guest.seen && !guest.served && GU.canAnswer(state)) || whimNow;
   btn.classList.toggle('idle', !todo);
   btn.classList.toggle('fresh', !ready && !d.seen);
   d.told = d.told || [];
@@ -199,7 +203,8 @@ function dayTasks() {
  * Guests (js/core/guests.js): one comes while the game is open, up to three a day; when one first shows
  * up, the deck redraws, they fade in and Bun says so. They stay an hour, then fade out with a word.
  */
-let guestShown = null;   // the visit on the deck, so a leaving one is noticed
+let guestShown = null;
+const bootAt = Date.now();   // the visit on the deck, so a leaving one is noticed
 function guestCheck() {
   if (guestShown && !GU.present(state, now())) {
     const gone = guestShown; guestShown = null;
@@ -213,6 +218,8 @@ function guestCheck() {
   const g = GU.guestToday(state, now());
   if (g && g.seen) guestShown = g;
   if (!g || g.seen || ui.brewing || app.classList.contains('delivering') || sheetOpen()) return;
+  // Not over Bun's hello or a toast: on opening, three messages came at once (the experts' review).
+  if (bubbleTimer || $('toast').classList.contains('show') || Date.now() < bootAt + 5000) return;
   guestShown = g;
   g.seen = true;
   renderScene();
@@ -686,6 +693,7 @@ function afterDelivery(kind) {
 
 function onHide() { G.tick(state, now()); save(); store.flush(); S.pause(true); }
 function onShow() {
+  store.check();   // another phone may have played since: its copy then replaces this one (onRemote)
   S.pause(false);
   checkForUpdate();
   const r = G.tick(state, now());
@@ -735,6 +743,8 @@ async function boot() {
   addEventListener('resize', scaleStage);
   for (const ev of ['viewportChanged', 'fullscreenChanged', 'safeAreaChanged', 'contentSafeAreaChanged']) window.Telegram?.WebApp?.onEvent?.(ev, scaleStage);
 
+  // A newer copy from another phone (found late, or on coming back): keep it and start again from it.
+  store.onRemote(() => { resetting = true; location.reload(); });
   const saved = await store.load();
   state = G.migrate(saved, now());
   // Saves from before the road (Dec 2026) already know the day's tasks: no "new" line for them.

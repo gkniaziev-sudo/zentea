@@ -855,7 +855,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .gu-pours { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; font-size: 13px; color: #B9A88E; }
 .gu-pours .gu-more { margin-top: 6px; min-height: 46px; }
 .gu-more svg { flex: none; }
-.gu-more.wait { opacity: 0.6; }
+.gu-more.wait { background: rgba(255, 248, 236, 0.08); color: #F3E6CF; box-shadow: inset 0 0 0 1px rgba(243, 230, 207, 0.18); }
+.gu-ring { flex: none; }
+.gu-spent { margin-top: 6px; padding: 12px; border-radius: 14px; background: rgba(255, 248, 236, 0.06); color: #D9C8AE; font-size: 14px; text-align: center; }
 .gu-none { font-size: 14px; color: #B9A88C; }
 .gu-row { display: grid; grid-template-columns: 52px 1fr; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid rgba(255, 248, 236, 0.07); }
 .gu-row:first-of-type { border-top: 0; }
@@ -935,7 +937,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .sh-jump::-webkit-scrollbar { display: none; }
 .sh-jump button { flex: none; min-height: 32px; padding: 0 12px; border: 1px solid rgba(255, 248, 236, 0.14); border-radius: 16px; background: rgba(255, 248, 236, 0.06); color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .sh-jump button.on { background: rgba(242, 182, 82, 0.16); border-color: rgba(242, 182, 82, 0.6); color: var(--gold); }
-.sh-more { position: absolute; left: 0; right: 0; bottom: var(--safe-bottom); height: 44px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 10px; pointer-events: none; background: linear-gradient(rgba(46, 31, 22, 0), rgba(46, 31, 22, 0.92)); opacity: 0; transition: opacity 0.3s; z-index: 4; border-radius: 0; }
+.sh-more { position: absolute; left: 0; right: 0; bottom: var(--safe-bottom); height: 34px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 4px; pointer-events: none; background: linear-gradient(rgba(46, 31, 22, 0), rgba(46, 31, 22, 0.92)); opacity: 0; transition: opacity 0.3s; z-index: 4; border-radius: 0; }
 .sh-more.on { opacity: 1; }
 .sh-more span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 14px; background: rgba(43, 36, 32, 0.85); border: 1px solid rgba(242, 182, 82, 0.45); color: var(--gold); font-size: 12.5px; font-weight: 600; transition: opacity 0.3s; animation: moreBob 1.8s ease-in-out infinite; }
 .sh-more.seen span { opacity: 0; }
@@ -945,7 +947,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .dc-grid::-webkit-scrollbar { display: none; }
 .sh-body .dc-grid { margin: 0 -12px; padding: 2px 12px 6px; scroll-padding: 0 12px; }
 .dc-grid .dc-card { flex: 0 0 106px; scroll-snap-align: start; }
-.sh-more.sticky { position: sticky; bottom: 0; flex: none; margin-top: -44px; }
+.sh-more.sticky { position: sticky; bottom: 0; flex: none; margin-top: -34px; }
 .sheet-teaHouse .sh-jump { margin: 0 -14px; padding: 6px 14px 8px; }
 @media (prefers-reduced-motion: reduce) { .sh-more span { animation: none; } }
 
@@ -957,9 +959,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .tc-pet-lock { position: absolute; right: 4px; bottom: 3px; color: #F4DFC0; opacity: 0.8; }
 
 /* The guest's line, over the guest at the deck's left corner; the tail points down at them. */
-.bubble.guest-say { left: 10px; bottom: auto; transform: translate(0, 6px); max-width: 200px; font-size: 14px; border-radius: 18px 18px 18px 18px; }
+.bubble.guest-say { left: 96px; bottom: auto; transform: translate(-6px, 0); max-width: 190px; font-size: 14px; border-radius: 6px 18px 18px 18px; z-index: 5; }
 .bubble.guest-say.show { transform: translate(0, 0); }
-.bubble.guest-say::after { left: 40px; }
+.bubble.guest-say::after { left: -9px; top: 6px; bottom: auto; width: 11px; height: 12px; border-left: 1.5px solid #C9A574; border-bottom: 1.5px solid #C9A574; border-bottom-left-radius: 10px; transform: skewY(-28deg); }
 
 /* Several levels at once under the Upgrade button: to the next ×2, and all in. */
 .up-multi { display: flex; gap: 8px; margin-top: 8px; }
@@ -1061,3 +1063,144 @@ button.gu-row { width: 100%; background: none; border: 0; border-top: 1px solid 
 @keyframes phhigh { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
 .ph-low.ph-w2 { animation-delay: -1.4s; } .ph-high.ph-w2 { animation-delay: -2.8s; }
 @media (prefers-reduced-motion: reduce) { .ph-wing, .ph-fan, .ph-fl, .ph-low, .ph-high { animation: none; } }
+
+/* Today in two pages (js/ui/daily.js): a switch under the title, the pages side by side with a swipe. */
+.dy-seg { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 10px; border-radius: 14px; background: rgba(255, 248, 236, 0.07); }
+.dy-seg button { position: relative; min-height: 38px; border: 0; border-radius: 10px; background: none; color: #CDBBA0; font: inherit; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.dy-seg button.on { background: rgba(242, 182, 82, 0.2); box-shadow: inset 0 0 0 1.5px var(--gold); color: #F3C878; }
+.dy-seg b { min-width: 17px; height: 17px; padding: 0 5px; border-radius: 9px; background: #E8553E; color: #fff; font-size: 10.5px; line-height: 17px; }
+.dy-pages { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.dy-pages::-webkit-scrollbar { display: none; }
+.dy-page { flex: 0 0 100%; min-width: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; scroll-snap-align: start; scroll-snap-stop: always; display: grid; grid-auto-rows: max-content; gap: 12px; padding-bottom: 18px; }
+.dy-gift { grid-template-columns: 92px 1fr auto; align-items: center; gap: 12px; padding: 10px 12px 10px 10px; }
+.dy-gift .dy-road-pic { height: 78px; }
+.dy-gift .dy-road-bag { padding-top: 6px; }
+.dy-gift .pic-gift > svg { margin-top: 4px; }
+.dy-gift-text { display: grid; gap: 2px; }
+.dy-gift-text b { font-size: 16px; }
+.dy-gift-more { font-size: 12px; color: #B9A88C; }
+.dy-gift.done { grid-template-columns: auto 1fr; padding: 12px 14px; }
+.dy-gift-next { justify-self: end; border: 0; background: none; color: var(--gold); font: inherit; font-size: 13.5px; font-weight: 600; text-align: right; }
+.dy-whim-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; }
+.dy-whim-foot .dy-prize { margin-top: 0; }
+.dy-to-big { grid-template-columns: 1fr auto; align-items: center; border: 0; color: #F3C878; font: inherit; font-size: 15px; font-weight: 600; text-align: left; width: 100%; box-shadow: inset 0 0 0 1px rgba(242, 182, 82, 0.35); }
+.dy-goals-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.dy-all { min-height: 32px; }
+.dy-ladder { grid-template-columns: 22px 1fr auto; }
+.dy-ladder-icon { color: #C9A574; align-self: start; padding-top: 1px; }
+.dy-ladder.ready .dy-ladder-icon { color: var(--gold); }
+.dy-ladder .dy-count { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.dy-steps { display: inline-flex; gap: 3px; }
+.dy-steps i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 248, 236, 0.15); }
+.dy-steps i.on { background: var(--gold); }
+.dy-steps i.now { box-shadow: inset 0 0 0 1.5px var(--gold); background: none; }
+.dy-guest-text span.dy-guest-friend { font-size: 12px; color: #F3C878; }
+.dy-guest.wants { box-shadow: inset 0 0 0 1.5px rgba(94, 156, 130, 0.7); }
+.dy-guest > .dy-claim { display: inline-flex; align-items: center; align-self: center; }
+.dy-task.once { grid-template-columns: 22px 1fr auto; align-items: center; }
+.dy-box { width: 20px; height: 20px; border-radius: 6px; box-shadow: inset 0 0 0 1.5px rgba(243, 230, 207, 0.4); display: inline-flex; align-items: center; justify-content: center; color: #2B2420; }
+.dy-box.on { background: var(--gold); box-shadow: none; }
+.dy-box svg { width: 13px; height: 13px; }
+.dy-road-take { background: var(--jade, #5E9C82); color: #fff; }
+
+/* The Ink robe's back piece (inkMotion in js/art/art.js, after iOS InkMotion). */
+.ik-spot, .ik-life, .ik-g, .ik-seal, .ik-d { transform-box: view-box; transform-origin: 0 0; }
+.ik-spot { animation: ikspot linear infinite; }
+@keyframes ikspot {
+  0%, 33.32% { transform: translate(var(--x0), var(--y0)); }
+  33.33%, 66.65% { transform: translate(var(--x1), var(--y1)); }
+  66.66%, 100% { transform: translate(var(--x2), var(--y2)); }
+}
+.ik-life { animation: iklife linear infinite; }
+@keyframes iklife {
+  0% { transform: translateY(0) rotate(-6deg); opacity: 0; }
+  20% { opacity: 1; }
+  55% { opacity: 1; }
+  100% { transform: translateY(-16px) rotate(2deg); opacity: 0; }
+}
+.ik-main { animation: ikswell ease-in infinite; }
+@keyframes ikswell { 0%, 55% { transform: scale(1); } 100% { transform: scale(1.3); } }
+.ik-gh { opacity: 0; animation: ikghost ease-out infinite; }
+@keyframes ikghost {
+  0%, 55% { opacity: 0; transform: translate(0, 0) scale(1); }
+  78% { opacity: 0.28; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.6); }
+}
+/* The ensō, brushed again once every 32 s: 22–24 s it fades, 24–28 s the stroke runs along the arc,
+   at 28 s the seal comes down and the drops fall from the flick. */
+.ik-enso { animation: ikenso 32s infinite; }
+@keyframes ikenso { 0%, 68.75% { opacity: 1; } 75% { opacity: 0; } 75.01%, 100% { opacity: 1; } }
+.ik-arc { stroke-dasharray: 100 100; animation: ikarc 32s infinite; }
+@keyframes ikarc { 0%, 75% { stroke-dashoffset: 0; } 75.01% { stroke-dashoffset: 100; animation-timing-function: ease-in-out; } 87.5%, 100% { stroke-dashoffset: 0; } }
+.ik-flick { animation: ikflick 32s infinite; }
+@keyframes ikflick { 0%, 75% { opacity: 0.8; } 75.01%, 86.9% { opacity: 0; } 87.5%, 100% { opacity: 0.8; } }
+.ik-streak { animation: ikstreak 32s infinite; }
+@keyframes ikstreak { 0%, 75% { opacity: 0.35; } 75.01%, 84.4% { opacity: 0; } 87.5%, 100% { opacity: 0.35; } }
+.ik-seal { transform-origin: 101.5px -2.5px; animation: ikseal 32s infinite; }
+@keyframes ikseal {
+  0%, 75% { opacity: 1; transform: scale(1); }
+  75.01%, 87.5% { opacity: 0; transform: scale(1.7); }
+  87.5% { animation-timing-function: ease-out; }
+  89.4%, 100% { opacity: 1; transform: scale(1); }
+}
+.ik-d { animation: ikdrop 32s infinite; }
+.ik-d1 { animation-delay: 0.18s; } .ik-d2 { animation-delay: 0.36s; }
+@keyframes ikdrop {
+  0%, 75% { opacity: 1; transform: translateY(0); }
+  75.01%, 87.4% { opacity: 0; transform: translateY(0); }
+  87.5% { opacity: 1; transform: translateY(0); animation-timing-function: ease-in; }
+  96.9% { opacity: 0; transform: translateY(63px); }
+  97%, 98% { opacity: 0; transform: translateY(0); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+/* Reduce Motion: the characters only fade where they appear; the ensō stands complete. */
+@media (prefers-reduced-motion: reduce) {
+  .ik-life { animation-name: ikfade; }
+  @keyframes ikfade { 0% { opacity: 0; } 20%, 55% { opacity: 1; } 100% { opacity: 0; } }
+  .ik-main, .ik-gh, .ik-enso, .ik-arc, .ik-flick, .ik-streak, .ik-seal, .ik-d { animation: none; }
+}
+
+/* The Zenith robe's back piece (zenithMotion in js/art/art.js, after iOS ZenithMotion). */
+.zn-aura, .zn-band, .zn-bob, .zn-sway, .zn-turn { transform-box: view-box; transform-origin: 0 0; }
+.zn-aura { transform-origin: 80px 80px; animation: znaura 4s ease-in-out infinite alternate; }
+@keyframes znaura { from { transform: scale(1); opacity: 0.85; } to { transform: scale(1.15); opacity: 1; } }
+.zn-rays { animation: znrays 4s linear infinite, znraysglow 4s ease-in-out infinite alternate; }
+@keyframes znrays { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -16; } }
+@keyframes znraysglow { from { opacity: 0.3; } to { opacity: 0.55; } }
+.zn-dash { animation: zndash 2.4s linear infinite; }
+@keyframes zndash { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 6; } }
+/* The band crosses the blade in the first 60% of its cycle, from just below the base to past the tip. */
+.zn-band { animation: znband 4.4s linear infinite; }
+@keyframes znband {
+  0% { transform: translateY(calc(var(--tip) * 0.2px)); opacity: 1; }
+  60% { transform: translateY(calc(var(--tip) * -1.2px)); opacity: 1; }
+  60.01%, 100% { transform: translateY(calc(var(--tip) * -1.2px)); opacity: 0; }
+}
+.zn-spark { animation: znspark 2.6s ease-in-out infinite alternate; }
+@keyframes znspark { from { opacity: 0.55; } to { opacity: 1; } }
+.zn-bob { animation: znbob 6s ease-in-out infinite alternate; }
+@keyframes znbob { from { transform: translateY(-2.2px); } to { transform: translateY(2.2px); } }
+.zn-sway { animation: znsway 9s ease-in-out infinite alternate; }
+@keyframes znsway { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+/* A crystal turning about its long axis: its width follows a cosine, never quite edge-on. */
+.zn-turn { animation: znturn 12s infinite; }
+@keyframes znturn {
+  0% { transform: scaleX(1); animation-timing-function: ease-in; }
+  24.9% { transform: scaleX(0.12); }
+  25% { transform: scaleX(-0.12); animation-timing-function: ease-out; }
+  50% { transform: scaleX(-1); animation-timing-function: ease-in; }
+  74.9% { transform: scaleX(-0.12); }
+  75% { transform: scaleX(0.12); animation-timing-function: ease-out; }
+  100% { transform: scaleX(1); }
+}
+.zn-catch { opacity: 0; animation: zncatch 12s ease-in-out infinite; }
+@keyframes zncatch { 0%, 50% { opacity: 0; } 75% { opacity: 0.35; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .zn-aura { animation-name: znaurafade; }
+  @keyframes znaurafade { from { opacity: 0.85; } to { opacity: 1; } }
+  .zn-rays { animation: znraysglow 4s ease-in-out infinite alternate; }
+  .zn-dash, .zn-bob, .zn-sway, .zn-turn, .zn-catch { animation: none; }
+  .zn-band { animation: none; opacity: 0; }
+  .zn-blades { animation: znblades 6s ease-in-out infinite alternate; }
+  @keyframes znblades { from { filter: brightness(1); } to { filter: brightness(1.2); } }
+}
