@@ -11,7 +11,7 @@ import { t, tc, lang } from '../i18n.js';
 import * as S from '../sound.js';
 import * as P from '../platform.js';
 import { effectText } from './shop.js';
-import { SUITS, bestIn } from '../core/catalog.js';
+import { SUITS, bestIn, CUP_STORY, CUPS } from '../core/catalog.js';
 import * as SC from '../scene.js';
 import { brewSVG, brewHeading, BREW_TIME } from './brew.js';
 
@@ -73,6 +73,32 @@ const STAR = 'l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3z';
 
 function itemArt(kind, it) {
   if (kind === 'cup') return `<div class="pf-jar">${A.cupSVG(it, {}, 60)}</div>`;
+  return otherArt(kind, it);
+}
+
+/** The cup on the card: large, on a saucer, full of the tea on the table, steaming. */
+function cupCardArt(s, it) {
+  const main = s.slots.find(Boolean);
+  const liquor = A.LIQUOR[main ? G.item('tea', main).group : 'greenWhite'];
+  const wisp = (x, d) => `<path class="pf-steam" style="animation-delay:${d}s" d="M${x} 20 q-3 -5 0 -9 t0 -9" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>`;
+  return `<svg class="pf-cupart" viewBox="4 -2 52 56">
+    <ellipse cx="30" cy="49.5" rx="22" ry="4.2" fill="#000" opacity="0.12"/>
+    <ellipse cx="30" cy="48" rx="21" ry="4" fill="${it.glaze}" stroke="${it.line}" stroke-width="1.2"/>
+    <ellipse cx="30" cy="47.4" rx="12" ry="2" fill="${it.shade}" opacity="0.5"/>
+    ${A.cupShapes(it, { liquor })}${wisp(24, 0)}${wisp(30, 1.3)}${wisp(36, 2.6)}</svg>`;
+}
+
+/** All twelve cups on one shelf: owned ones in colour, the rest as shadows, this one in gold. */
+function cupShelf(s, it) {
+  const cups = CUPS.map((c) => {
+    const have = s.cups.includes(c.id);
+    return `<i class="${c.id === it.id ? 'this' : have ? 'have' : ''}">${A.cupSVG(c, {}, 24)}</i>`;
+  }).join('');
+  const n = CUPS.filter((c) => s.cups.includes(c.id)).length;
+  return `<div class="pf-shelfrow">${cups}</div><div class="pf-shelfcap">${t('Cups in your collection: {a} of {b}', { a: n, b: CUPS.length })}</div>`;
+}
+
+function otherArt(kind, it) {
   if (kind === 'accessory') return A.itemSVG(it.id, 80);
   if (['plant', 'pot', 'cushion', 'rug'].includes(kind)) return A.decorIconSVG({ ...it, kind }, 90);
   if (kind === 'tea') return `<div class="pf-jar">${A.jarSVG(it, { size: 40 })}</div>`;
@@ -98,11 +124,16 @@ function landing(s, kind, it, result) {
   }
   if (it.kind === 'tray') return { x: 195, y: 697, w: 138 };
   if (it.kind === 'shelf') return { x: 308, y: 690, w: 70 };
-  if (it.art.teapot) return { x: A.TABLE.vesselX, y: 688 - lift, w: 80 * A.TABLE.teapotScale };
+  if (it.art.teapot) return { x: A.TABLE.vesselX, y: A.TABLE.teapotBase - lift, w: 80 * A.TABLE.teapotScale };
   return { x: A.TABLE.vesselX, y: A.TABLE.top - lift - 22, w: 60 * A.TABLE.gaiwanScale };
 }
 
 function cardInfo(kind, it, gift) {
+  if (kind === 'cup') {
+    return { banner: gift ? t('A gift from the cat') : t('Added to your collection'), label: t('Cup no. {n}', { n: CUPS.indexOf(it) + 1 }), seal: gift ? '礼' : '杯',
+      sub: tc(it.material), tags: [], story: tc(CUP_STORY[it.id] || it.fact), cup: true,
+      effect: `${effectText('cup', it)}<small>${t('Earns on the table and in the cabinet.')}</small>` };
+  }
   if (gift && kind !== 'tea') {
     const effect = kind === 'cup' ? effectText('cup', it) : kind === 'accessory' ? t('In the wardrobe now') : t('In the decor now');
     return { banner: t('A gift from the cat'), label: t(kind === 'accessory' ? SLOT_LABEL[it.slot] || 'Gift' : GIFT_LABEL[kind] || 'Gift'), seal: '礼', sub: '', tags: [], story: tc(it.fact || it.story || ''), effect };
@@ -270,11 +301,12 @@ export function deliver(ctx, kind, id, result = {}) {
       <div class="pf-card">
         <div class="pf-card-seal">${c.seal}</div>
         <div class="pf-card-label">${c.label}</div>
-        <div class="pf-card-art">${itemArt(kind, it)}</div>
+        <div class="pf-card-art${c.cup ? ' cup' : ''}">${c.cup ? cupCardArt(ctx.state, it) : itemArt(kind, it)}</div>
         <div class="pf-card-name">${name}</div>
         <div class="pf-card-sub">${c.sub}</div>
         ${c.tags.length ? `<div class="pf-card-tags">${c.tags.map((x) => `<span>${x}</span>`).join('')}</div>` : ''}
         <div class="pf-card-story">${c.story}</div>${c.hint ? `<div class="pf-card-hint">${c.hint}</div>` : ''}
+        ${c.cup ? cupShelf(ctx.state, it) : ''}
         <div class="pf-card-effect">${c.effect}</div>
       </div>
       <button class="pf-place" data-place>${where}</button></div>`);

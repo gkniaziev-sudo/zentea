@@ -40,7 +40,7 @@ const INK = '#2B2420';
 export function teapotSVG(shape, clay, size = 80, { lid = true } = {}) {
   const c = clay, dk = shade(clay, 0.75), hi = shade(clay, 1.35);
   const gold = '#C99A2E', bambooGreen = '#7E8A5A', bambooDark = '#5A6440';
-  let g = E(40, 60, 26, 3, '#000', 0.2);
+  let g = E(40, 60, 21, 2.2, '#000', 0.13);   // a tight contact shadow on the tray (a wide one read as a stain)
   switch (shape) {
     case 'xishi':
       g += S('M14 34 q-12 6 -2 18', c, 5, { cap: 'round' }) + P('M58 38 q10 -2 13 -14 l4 2 q-3 15 -15 18z', c)
@@ -48,7 +48,7 @@ export function teapotSVG(shape, clay, size = 80, { lid = true } = {}) {
       if (lid) g += E(38, 24, 11, 3.6, dk) + C(38, 19, 3.8, dk);
       break;
     case 'shipiao':
-      g += S('M18 36 q-11 5 -3 16', c, 5, { cap: 'round' }) + P('M56 40 L72 28 l3 3 L60 46z', c)
+      g += S('M18 36 q-11 5 -3 16', c, 5, { cap: 'round' }) + P('M51 38 Q63 34 71.5 27.6 l3.4 3.2 Q66 40 55 48z', c)   // its base tucked inside the body (it used to stand apart)
         + P('M14 55 L30 22 H46 L62 55 Q38 61 14 55Z', c) + S('M30 26 L22 50', hi, 3, { cap: 'round', o: 0.55 });
       if (lid) g += E(38, 22, 9, 2.6, dk) + S('M33 21 q5 -7 10 0', dk, 3);
       break;

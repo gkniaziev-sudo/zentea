@@ -120,6 +120,8 @@ const RU = {
   'Pour it out': 'Разлить',
   'One pot at a time. Come back when it’s ready.': 'Один чайник за раз. Возвращайся, когда будет готово.',
   'Brew a pot on the timer': 'Завари чай на таймере',
+  'Teas on the table: +{n}% to the pot': 'Чаи на столе: +{n}% к заварке',
+  'Bai Mu Dan and some other teas add to the pot.': 'Бай Му Дань и ещё несколько чаёв прибавляют к заварке.',
   // Guests
   'Panda': 'Панда',
   'Frog': 'Лягушка',
@@ -139,6 +141,14 @@ const RU = {
   'Guest of the day': 'Гость дня',
   'Guests': 'Гости',
   'Guest book': 'Книга гостей',
+  'Teas together: {n}': 'Чаепитий вместе: {n}',
+  'visits': 'визитов',
+  'teas together': 'чаепитий',
+  'Gifts of friendship': 'Подарки дружбы',
+  'From gifts': 'Из подарков',
+  'Lives in the bamboo grove below the temple. Sleeps most of the day and wakes up for tea and honey.': 'Живёт в бамбуковой роще под храмом. Почти весь день спит и просыпается ради чая и мёда.',
+  'Lives in the lotus pond by the temple stairs. Forecasts the rain for the whole valley, and is usually right.': 'Живёт в лотосовом пруду у храмовой лестницы. Предсказывает дождь всей долине и обычно угадывает.',
+  'Carries news and letters between the mountain villages. Knows where the plums bloom first.': 'Носит новости и письма между горными деревнями. Знает, где раньше всех зацветает слива.',
   'Friend': 'Друг',
   'Visits: {n}': 'Визитов: {n}',
   'Teas: {n}': 'Чаёв: {n}',
@@ -358,6 +368,21 @@ const RU = {
   "Added to your collection": "Добавлено в коллекцию",
   "Added to your tea table": "Добавлено на чайный стол",
   "Tea no. {n}": "Чай № {n}",
+  "Cup no. {n}": "Чашка № {n}",
+  "Cups in your collection: {a} of {b}": "Чашек в коллекции: {a} из {b}",
+  "Earns on the table and in the cabinet.": "Приносит дзен и на столе, и в шкафу.",
+  "The cat’s own first cup. Plain fired clay, warm in the hand, darker with every tea.": "Первая чашка самого кота. Простая обожжённая глина, тёплая в руке, с каждым чаем темнее.",
+  "Dehua in Fujian has made white porcelain since the Ming. Europe called it blanc de Chine and tried for years to copy it.": "В Дэхуа, в Фуцзяни, белый фарфор делают со времён Мин. Европа звала его blanc de Chine и годами пыталась повторить.",
+  "The cobalt came from Persia along the Silk Road. Jingdezhen painted it under the glaze, and the whole world wanted it.": "Кобальт везли из Персии по Шёлковому пути. В Цзиндэчжэне им писали под глазурью, и такой фарфор захотел весь мир.",
+  "Longquan fired celadon for a thousand years, chasing the look of jade. Where the glaze pools, the carved petals show darker.": "В Лунцюане тысячу лет обжигали селадон, чтобы он был похож на нефрит. Где глазурь гуще, резные лепестки темнее.",
+  "Yixing clay is never glazed, so it keeps a little of every tea. Brew one tea in it, and the cup starts to smell of it.": "Исинскую глину не покрывают глазурью, и она хранит понемногу от каждого чая. Пей из неё один чай, и чашка начнёт пахнуть им.",
+  "Famille rose reached the Qing court in the early 1700s, with a new pink made from gold. Each petal goes from deep to pale.": "Фамиль роз появился при дворе Цин в начале 1700-х, с новым розовым цветом из золота. Каждый лепесток от густого к бледному.",
+  "Song scholars held tea contests, whisking tea to a white foam. The black Jian glaze showed the foam best. Japan calls these bowls tenmoku.": "Учёные эпохи Сун устраивали чайные состязания и взбивали чай в белую пену. На чёрной глазури Цзянь пена видна лучше всего. В Японии такие чаши зовут тэммоку.",
+  "The Ru kiln fired for the Song court for only about twenty years. Fewer than a hundred pieces survive, and the crackle was their charm.": "Печь Жу работала на двор Сун всего лет двадцать. Уцелело меньше сотни вещей, и вся их прелесть в кракелюре.",
+  "Gold wire is bent into tiny cells, filled with enamel, fired again and again and polished smooth. Beijing made it for the Ming emperors.": "Золотую проволоку гнут в крошечные ячейки, заливают эмалью, обжигают снова и снова и полируют. В Пекине так делали для императоров Мин.",
+  "Kintsugi: a broken cup is joined with lacquer and the seams are dusted with gold. The cracks become part of its story.": "Кинцуги: разбитую чашку склеивают лаком, а швы присыпают золотом. Трещины становятся частью её истории.",
+  "Painted for the Chenghua emperor: a hen and her chicks under a rooster. Blue outlines under the glaze, colours filled in over it.": "Расписана для императора Чэнхуа: курица с цыплятами и петух. Синий контур под глазурью, краски поверх неё.",
+  "Hetian jade comes from river stones below the Kunlun mountains. The whitest is called mutton fat, and it feels warm in the hand.": "Хотанский нефрит находят в речной гальке у подножия Куньлуня. Самый белый зовут «бараньим жиром», и он тёплый на ощупь.",
   "Yixing teapot": "Исинский чайник",
   "Teapot": "Чайник",
   "Gaiwan": "Гайвань",
@@ -423,7 +448,7 @@ const RU = {
   "+{n} zen/sec": "+{n} дзен/с",
   "+{n} zen/sec, always": "+{n} дзен/с, всегда",
   "+{n}% income while away": "+{n}% к доходу, пока тебя нет",
-  "+{n}% zen from the tea of the day": "+{n}% дзен за чай дня",
+  "+{n}% zen from a pot on the timer": "+{n}% дзен к заварке на таймере",
   ", +{n} per tap": ", +{n} за касание",
   "A simple wooden table and one candle.": "Простой деревянный столик и одна свеча.",
   "A simple wooden table, already set: a candle, a small incense burner, a cup of tea.": "Простой деревянный столик, уже накрытый: свеча, маленькая курильница, чашка чая.",
@@ -560,6 +585,11 @@ export function zen(n) {
 }
 /** A rate with one decimal, 0.1 → "0.1" / "0,1". */
 export function rate(v) {
+  // One decimal up to ten thousand (17.3 zen/sec, not 17), the user's call; then 19.1k as zen.
+  if (v >= 10 && v < 9999.95) {
+    const [i, d] = (Math.round(v * 10) / 10).toFixed(1).split('.');
+    return `${i.replace(/\B(?=(\d{3})+(?!\d))/g, isRu ? ' ' : ',')}${isRu ? ',' : '.'}${d}`;
+  }
   const s = v >= 10 ? zen(v) : v >= 1 ? (Math.round(v * 10) / 10).toFixed(1) : v >= 0.1 || v === 0 ? String(Math.round(v * 100) / 100) : String(Math.round(v * 1000) / 1000);
   return s.replace('.', isRu ? ',' : '.');
 }

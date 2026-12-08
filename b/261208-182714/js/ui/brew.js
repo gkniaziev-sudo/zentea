@@ -6,6 +6,7 @@
 // simply fade in open.
 import * as A from '../art/art.js';
 import { TEAPOT_OPENING } from '../art/teaart.js';
+import { gaiwanParts } from '../art/porcelain.js';
 import { t } from '../i18n.js';
 
 export const BREW_TIME = 4;
@@ -81,28 +82,14 @@ export function teaSurface(tea, [cx, cy, rx, ry], story, elapsed, rm, id) {
   return `<g opacity="${rm ? f(Math.min(1, story / 1.5)) : 1}">${g}</g></g>`;
 }
 
+/** The gaiwan of porcelain.js, at the brewing screen's size: its opening is the ellipse at (195, 212), 82 × 15. */
 export function gaiwan(dragon) {
-  const porcelain = '#E8F0F4', rim = '#D7E4EA', line = '#5D7FA8', blue = '#2F5A9A';
-  let g = `<ellipse cx="195" cy="318" rx="104" ry="16" fill="${rim}" stroke="${line}" stroke-width="2"/>
-    <path d="M113 212 h164 q-12 96 -82 96 t-82 -96z" fill="${porcelain}" stroke="${line}" stroke-width="3"/>`;
-  if (dragon) {
-    g += `<path d="M120 226 Q195 246 270 226" fill="none" stroke="${blue}" stroke-width="2.2" stroke-dasharray="6 4"/>
-      <path d="M138 266 C152 242 172 288 196 262 C214 242 232 282 250 258" fill="none" stroke="${blue}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M138 266 C152 242 172 288 196 262 C214 242 232 282 250 258" fill="none" stroke="#7FA4D6" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="3 4"/>
-      <path d="M156 252 l-4 -7 M178 274 l2 8 M206 250 l-3 -7 M228 272 l2 8" fill="none" stroke="${blue}" stroke-width="2.4" stroke-linecap="round"/>
-      <path d="M248 252 q12 -10 20 0 q-3 11 -18 10z" fill="${blue}"/>
-      <path d="M258 247 l5 -9 M263 250 l9 -5 M268 256 q10 2 14 -4 M266 259 q8 6 14 2" fill="none" stroke="${blue}" stroke-width="1.6" stroke-linecap="round"/>
-      <circle cx="261" cy="252" r="1.6" fill="${porcelain}"/>
-      <path d="M160 292 q6 -6 12 0 q6 -6 12 0 M212 294 q6 -6 12 0 q6 -6 12 0" fill="none" stroke="${blue}" stroke-width="2" stroke-linecap="round"/>
-      <circle cx="128" cy="250" r="5.5" fill="${porcelain}" stroke="${blue}" stroke-width="2"/>
-      <path d="M124 245 q-2 -7 3 -10 q1 4 4 5" fill="none" stroke="#C8452E" stroke-width="1.6" stroke-linecap="round"/>`;
-  } else {
-    g += `<path d="M146 250 q49 18 98 0 M162 272 q33 10 66 0" fill="none" stroke="${line}" stroke-width="2.6" stroke-linecap="round"/>`;
-  }
-  g += `<ellipse cx="195" cy="212" rx="82" ry="15" fill="${rim}" stroke="${line}" stroke-width="2.6"/>`;
-  // The lid, set aside.
-  const lid = `<g transform="translate(318 296) rotate(-62)"><path d="M-34 0 q34 -22 68 0z" fill="${porcelain}" stroke="${line}" stroke-width="2.4"/><circle cx="0" cy="-14" r="5" fill="${line}"/></g>`;
-  return { body: g, lid };
+  const p = gaiwanParts(dragon), T = 'translate(72 101) scale(4.1)';
+  return {
+    body: `<g transform="${T}">${p.defs}${p.saucer}${p.bowl}${p.rim}</g>`,
+    lid: `<g transform="translate(318 296) rotate(-62) scale(1.48) translate(-30 -27)">${p.lid}</g>`,   // set aside
+    closedLid: `<g transform="${T}">${p.lid}</g>`,
+  };
 }
 
 export function teapot(shape, clay) {
