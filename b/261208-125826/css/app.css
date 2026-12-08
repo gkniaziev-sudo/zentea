@@ -467,6 +467,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* Which vessels suit the tea: a smaller line under the story, as iOS. */
 .pf-card-hint { font-size: 12px; line-height: 1.35; color: #7A6450; text-align: center; margin-top: 6px; }
 .pf-card-effect { margin-top: auto; align-self: stretch; padding-top: 12px; border-top: 1px dashed #C9B48E; font-size: 14px; font-weight: 600; color: #3F7563; text-align: center; }
+/* A cup's card: the cup large on its saucer in a warm glow, steaming, and the shelf of all twelve. */
+.pf-card-art.cup { width: 156px; height: 156px; background: radial-gradient(circle at 50% 55%, #FFF3D6 0%, #F2DDB2 45%, #E4CDA4 100%); box-shadow: inset 0 0 0 2px rgba(217, 160, 74, 0.35); }
+.pf-card-art.cup > svg { width: 132px; height: auto; }
+.pf-steam { opacity: 0; animation: pfsteam 3.9s ease-in-out infinite; }
+@keyframes pfsteam { 0% { opacity: 0; transform: translateY(3px); } 35% { opacity: 0.75; } 100% { opacity: 0; transform: translateY(-6px); } }
+.pf-shelfrow { align-self: stretch; display: flex; justify-content: space-between; align-items: flex-end; padding: 4px 6px 5px; border-bottom: 3px solid #A9784A; border-radius: 2px; }
+.pf-shelfrow i { width: 20px; height: 20px; display: block; filter: brightness(0) opacity(0.16); }
+.pf-shelfrow i svg { display: block; width: 24px; height: 24px; margin: -2px; }
+.pf-shelfrow i.have { filter: none; }
+.pf-shelfrow i.this { filter: drop-shadow(0 0 3px #F2B652) drop-shadow(0 0 2px #F2B652); transform: scale(1.25); transform-origin: 50% 100%; }
+.pf-shelfcap { margin-top: -4px; font-size: 12px; color: #7A6450; }
+.pf-card-effect small { display: block; margin-top: 3px; font-size: 12px; font-weight: 500; color: #7A6450; }
 .pf-place { position: absolute; left: 40px; top: 690px; width: 310px; height: 56px; border: 0; border-radius: 18px; background: var(--gold); color: var(--ink); font: inherit; font-size: 18px; font-weight: 600; }
 .seal-big.small { width: 40px; height: 40px; font-size: 26px; margin: 0; flex: none; }
 .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
@@ -806,13 +818,37 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .gu-to-friend { font-size: 11.5px; font-weight: 500; color: #B9A88C; }
 .gu-note { font-size: 12px; color: #B9A88C; }
 .dy-kicker svg { vertical-align: -1px; }
-.dy-road-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 10px 0 0; border: 0; border-top: 1px solid rgba(255, 248, 236, 0.07); background: none; color: inherit; font: inherit; text-align: left; width: 100%; }
-.dy-road-row:first-of-type { border-top: 0; padding-top: 2px; }
-.dy-road-main { display: grid; }
-.dy-road-name { font-size: 15px; font-weight: 500; }
-.dy-road-row .dy-bar i { background: var(--gold); }
-.dy-road-when { font-size: 12.5px; color: #B9A88C; white-space: nowrap; }
-.dy-road-row.near .dy-road-when { color: var(--gold); font-weight: 600; }
+.dy-road-row { display: flex; gap: 10px; overflow-x: auto; margin: 0 -14px; padding: 2px 14px 4px; scroll-snap-type: x proximity; scroll-padding: 0 14px; scrollbar-width: none; overscroll-behavior-x: contain; }
+.dy-road-row::-webkit-scrollbar { display: none; }
+.dy-road-card { flex: 0 0 118px; height: 160px; display: grid; grid-template-rows: 92px auto auto; gap: 4px; align-content: start; scroll-snap-align: start; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.dy-road-pic { position: relative; display: grid; place-items: center; height: 92px; border-radius: 14px; overflow: hidden; background: radial-gradient(circle at 50% 70%, rgba(242, 182, 82, 0.22), rgba(255, 248, 236, 0.04) 70%); box-shadow: inset 0 0 0 1px rgba(242, 182, 82, 0.18); }
+.dy-road-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pic-hongKong img { object-position: 50% 88%; }
+.pic-bangkok img { object-position: 50% 62%; }
+.pic-teaHouse img { object-position: 50% 40%; }
+.dy-road-pic svg { display: block; overflow: visible; }
+.pic-master svg, .pic-zenith svg { width: 80px; height: auto; margin-top: 10px; }
+.dy-road-who { display: flex; align-items: flex-end; filter: brightness(0) opacity(0.55); }
+.dy-road-who.seen { filter: none; }
+.dy-road-who svg { width: 36px; height: 36px; }
+.dy-road-q { position: absolute; inset: 0; display: grid; place-items: center; font-size: 34px; font-weight: 700; color: var(--gold); text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6); }
+.dy-road-card.locked .dy-road-pic > :not(.dy-road-badge):not(.dy-road-q) { filter: brightness(0.55) saturate(0.6); }
+.dy-road-card.locked .dy-road-who { filter: brightness(0) opacity(0.55); }
+.dy-road-card.soon .dy-road-pic::after { content: ""; position: absolute; inset: 0; border-radius: 14px; box-shadow: inset 0 0 0 2px var(--gold); pointer-events: none; }
+.dy-road-badge { position: absolute; right: 6px; top: 6px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(36, 26, 20, 0.78); color: #F3E6CF; }
+.dy-road-card.open .dy-road-badge { background: var(--jade, #5E9C82); color: #fff; }
+.dy-road-badge svg { width: 12px; height: 12px; }
+.dy-road-day { font-size: 12px; font-weight: 600; color: #B9A88C; margin-top: 2px; }
+.dy-road-card.soon .dy-road-day { color: var(--gold); }
+.dy-road-card.open .dy-road-day { color: #9FD3B8; }
+.dy-road-zen { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 13px; font-weight: 700; color: #FFE6A0; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7); }
+.pic-zen svg { margin-top: -14px; }
+.dy-road-card.ready .dy-road-pic::after { content: ""; position: absolute; inset: 0; border-radius: 14px; box-shadow: inset 0 0 0 2px var(--gold), 0 0 0 0 transparent; pointer-events: none; }
+.dy-road-card.ready .dy-road-pic { background: radial-gradient(circle at 50% 60%, rgba(242, 182, 82, 0.45), rgba(255, 248, 236, 0.06) 72%); }
+.dy-road-take { position: absolute; right: 6px; top: 6px; padding: 3px 8px; border-radius: 999px; background: var(--gold); color: #2B2420; font-size: 11px; font-weight: 700; }
+.dy-road-card.ready .dy-road-day { color: var(--gold); }
+.dy-road-card.ready .dy-road-zen { bottom: 6px; }
+.dy-road-name { font-size: 13px; font-weight: 600; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .day-btn.pulse::before { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid #F2B652; animation: ring 2.4s ease-out infinite; pointer-events: none; }
 .dy-guest { grid-template-columns: auto 1fr auto; align-items: center; text-align: left; border: 0; color: inherit; font: inherit; width: 100%; }
 .dy-guest-art { display: grid; place-items: end center; width: 44px; }
@@ -890,3 +926,5 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .sh-line.pop { animation: linePop 0.35s ease-out; color: var(--cream); }
 @keyframes linePop { 0% { transform: scale(0.96); } 60% { transform: scale(1.03); } 100% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .sh-line.pop { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .pf-steam { animation-name: pfsteamfade; } }
+@keyframes pfsteamfade { 0%, 100% { opacity: 0; } 40% { opacity: 0.7; } }

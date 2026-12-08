@@ -121,6 +121,22 @@ export const CUPS = [
   cup('jade', 'Hetian jade', 'legendary', 'Carved white jade', 'Cut from a single river stone, with two small ears.', 2500000, 11, 'eared', 'jadeClouds', '#EEEBDD', '#DAD5C2', '#A9A38C', '#F6F4EC'),
 ];
 
+// A longer story for a cup's card (web version only; iOS cups have just the fact).
+export const CUP_STORY = {
+  clay: 'The cat’s own first cup. Plain fired clay, warm in the hand, darker with every tea.',
+  dehua: 'Dehua in Fujian has made white porcelain since the Ming. Europe called it blanc de Chine and tried for years to copy it.',
+  blueWhite: 'The cobalt came from Persia along the Silk Road. Jingdezhen painted it under the glaze, and the whole world wanted it.',
+  longquan: 'Longquan fired celadon for a thousand years, chasing the look of jade. Where the glaze pools, the carved petals show darker.',
+  zisha: 'Yixing clay is never glazed, so it keeps a little of every tea. Brew one tea in it, and the cup starts to smell of it.',
+  famille: 'Famille rose reached the Qing court in the early 1700s, with a new pink made from gold. Each petal goes from deep to pale.',
+  jian: 'Song scholars held tea contests, whisking tea to a white foam. The black Jian glaze showed the foam best. Japan calls these bowls tenmoku.',
+  ru: 'The Ru kiln fired for the Song court for only about twenty years. Fewer than a hundred pieces survive, and the crackle was their charm.',
+  cloisonne: 'Gold wire is bent into tiny cells, filled with enamel, fired again and again and polished smooth. Beijing made it for the Ming emperors.',
+  mended: 'Kintsugi: a broken cup is joined with lacquer and the seams are dusted with gold. The cracks become part of its story.',
+  chicken: 'Painted for the Chenghua emperor: a hen and her chicks under a rooster. Blue outlines under the glaze, colours filled in over it.',
+  jade: 'Hetian jade comes from river stones below the Kunlun mountains. The whitest is called mutton fat, and it feels warm in the hand.',
+};
+
 export const CUP_PLACES = 3;
 
 // ---- Teas ------------------------------------------------------------------------------------
