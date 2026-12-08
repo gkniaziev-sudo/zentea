@@ -13,6 +13,8 @@ import { COIN } from './shop.js';
 import * as GU from '../core/guests.js';
 import * as RD from '../core/road.js';
 import { preview as placePreview } from './places.js';
+import { deliver } from './parcel.js';
+import * as SC from '../scene.js';
 import { dayKey } from '../core/game.js';
 
 const LOCK = '<svg viewBox="0 0 12 14" width="11" height="13" aria-hidden="true"><rect x="1.5" y="6" width="9" height="7" rx="1.6" fill="currentColor"/><path d="M3.5 6 V4.2 a2.5 2.5 0 0 1 5 0 V6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
@@ -71,37 +73,47 @@ export function daySheet(el, ctx) {
         <span class="dy-guest-text"><span class="dy-kicker">${t('Guest of the day')}</span><b>${tc(GU.GUEST[g.id].name)}</b>
           <span>${g.served ? t('Had tea. Stays till the day ends.') : t(GU.GUEST[g.id].wish[g.wish])}</span></span><span class="dy-guest-go">›</span></button>`
       : Object.keys(GU.book(s)).length ? `<button class="dy-card dy-guest" data-guests><span class="dy-guest-text"><b>${t('Guest book')}</b></span><span class="dy-guest-go">›</span></button>` : '';
-    // The road (js/core/road.js), a carousel of same-sized picture cards, one per stop with the day it
-    // opens on: what's open in colour with a check, what's ahead dimmed with a lock, the next one framed
-    // in gold. The guest is a mystery until then (three silhouettes and a question mark), each place
-    // shows its own view (Places opens on a tap), and Bun wears what he'll earn.
+    // Day by day (js/core/road.js), a carousel of same-sized cards, one per day of tea with its number:
+    // most days a bonus to collect (a bag of zen, or a parcel from the cat every third day), and the
+    // special days their stop (a guest, a place, what Bun earns). What's past is in colour with a
+    // check, today's bonus framed in gold with Collect, what's ahead dimmed with a lock.
     let next = true;
-    const road = RD.ROAD.map((r) => {
-      const open = RD.progress(s, now, r).left === 0;
+    const road = RD.shownDays(s).map((n) => {
+      const plan = RD.dayPlan(n), got = RD.claimed(s)[n];
+      const r = plan.stop;
+      const open = r ? RD.progress(s, now, r).left === 0 : n <= s.days.length;
+      const ready = !r && open && !got;
       const soon = !open && next;
       if (soon) next = false;
-      const tag = r.place ? 'button' : 'div';
-      const name = open && r.openName ? r.openName : r.name;
-      return `<${tag} class="dy-road-card${open ? ' open' : ' locked'}${soon ? ' soon' : ''}"${r.place ? ' data-places' : ''}>
-        <span class="dy-road-pic pic-${r.id}">${roadPicture(r, open)}${open ? `<span class="dy-road-badge">${CHECK}</span>` : `<span class="dy-road-badge">${LOCK}</span>`}</span>
-        <span class="dy-road-day">${t('Day {n}', { n: r.at })}</span>
-        <span class="dy-road-name">${tc(name)}</span></${tag}>`;
+      const state = ready ? 'ready' : open ? 'open' : 'locked';
+      const badge = ready ? '' : `<span class="dy-road-badge">${open ? CHECK : LOCK}</span>`;
+      let pic, name;
+      if (r) { pic = roadPicture(r, open); name = tc(open && r.openName ? r.openName : r.name); }
+      else if (got && got.kind) { const it = BY_ID[got.kind][got.id]; pic = giftPicture(got.kind, it); name = tc(it.name); }
+      else if (plan.gift) { pic = PARCEL; name = t('A gift from the cat'); }
+      else { const z = got && got.zen ? got.zen : RD.bonusZen(s, now, n); pic = bagPicture(plan.big, z); name = plan.big ? t('A big bag of zen') : t('A bag of zen'); }
+      const tag = ready || (r && r.place) ? 'button' : 'div';
+      const data = ready ? ` data-day="${n}"` : r && r.place ? ' data-places' : '';
+      return `<${tag} class="dy-road-card ${state}${soon ? ' soon' : ''}"${data}>
+        <span class="dy-road-pic pic-${r ? r.id : plan.gift ? 'gift' : 'zen'}">${pic}${badge}${ready ? `<span class="dy-road-take">${t('Collect')}</span>` : ''}</span>
+        <span class="dy-road-day">${t('Day {n}', { n })}</span>
+        <span class="dy-road-name">${name}</span></${tag}>`;
     }).join('');
-    const ahead = road ? `<section class="dy-card dy-road"><div class="dy-kicker">${t('Ahead')}</div><div class="dy-road-row">${road}</div></section>` : '';
+    const ahead = road ? `<section class="dy-card dy-road"><div class="dy-kicker">${t('Day by day')}</div><div class="dy-road-row">${road}</div></section>` : '';
     const keep = el.querySelector('.dy-road-row')?.scrollLeft;
     el.innerHTML = `<div class="a-head"><div class="a-title">${t('Today')}</div><button class="sh-close" data-close aria-label="${t('Close')}">×</button></div>
-      <div class="dy-scroll">${whim}${guest}<section class="dy-card"><div class="dy-kicker">${t('Tasks of the day')}</div>${rows}${bonus}</section>${ahead}</div>`;
+      <div class="dy-scroll">${ahead}${whim}${guest}<section class="dy-card"><div class="dy-kicker">${t('Tasks of the day')}</div>${rows}${bonus}</section></div>`;
     fillRoad(el);
     // Kept where the player left it; the first time, the last open stop is at the left edge.
     const row = el.querySelector('.dy-road-row');
     if (row) {
-      const first = row.querySelector('.soon');
+      const first = row.querySelector('.ready') || row.querySelector('.soon');
       row.scrollLeft = keep ?? (first ? Math.max(0, first.offsetLeft - first.offsetWidth - 24) : row.scrollWidth);
     }
   }
 
   // Redrawn only when something on it changes: replacing the buttons under a finger loses the tap.
-  const key = () => { const s = ctx.state, d = s.daily; return d ? JSON.stringify([d.tasks.map((x) => [DY.progress(s, x), x.claimed]), d.bonus, d.whim, s.guest, Math.round(DY.taskZen(s, Date.now()))]) : ''; };
+  const key = () => { const s = ctx.state, d = s.daily; return d ? JSON.stringify([d.tasks.map((x) => [DY.progress(s, x), x.claimed]), d.bonus, d.whim, s.guest, s.road, s.days.length, Math.round(DY.taskZen(s, Date.now()))]) : ''; };
   let shown = key();
   draw();
   const timer = setInterval(() => { const k = key(); if (k !== shown) { shown = k; draw(); } }, 1000);
@@ -111,6 +123,19 @@ export function daySheet(el, ctx) {
     if (e.target.closest('[data-shop]')) { ctx.openShop('tea'); return; }
     if (e.target.closest('[data-guests]')) { ctx.openSheet('guest'); return; }
     if (e.target.closest('[data-places]')) { ctx.openSheet('places'); return; }
+    const day = e.target.closest('[data-day]');
+    if (day) {
+      // A gift comes the way a purchase does: the cat brings the parcel, the table waits for it.
+      const before = { slots: [...s.slots], table: [...s.table], cups: [...s.cups], teas: [...s.teas] };
+      const got = RD.claimDay(s, Number(day.dataset.day), now);
+      if (!got) return;
+      ctx.save();
+      if (got.zen) { S.coin(); P.haptic('success'); ctx.toast(t('+{n} zen', { n: zen(got.zen) })); ctx.renderHUD(); draw(); shown = key(); return; }
+      SC.holdTable(before);
+      ctx.close(); ctx.renderHUD();
+      deliver(ctx, got.kind, got.id, { gift: true, slot: got.kind === 'tea' ? s.slots.indexOf(got.id) : undefined, place: got.kind === 'cup' ? s.table.indexOf(got.id) : undefined });
+      return;
+    }
     const offer = e.target.closest('[data-offer]');
     if (offer) {
       const r = DY.serve(s, offer.dataset.offer, now);
@@ -145,6 +170,35 @@ function roadPicture(r, open) {
   if (r.id === 'master') return A.bunSVG(BY_ID.robe.saffron, { face: 'master' }, { size: 84 });   // plain, so the beard shows
   if (r.id === 'zenith') return A.bunSVG(BY_ID.robe.zenith, {}, { size: 84 });
   return '';
+}
+
+const PARCEL = `<svg viewBox="0 0 80 70" width="74" height="65" aria-hidden="true">
+  <ellipse cx="40" cy="64" rx="30" ry="4" fill="#000" opacity="0.25"/>
+  <path d="M10 26 L40 16 L70 26 L70 58 L40 66 L10 58 Z" fill="#D9B784"/><path d="M40 36 L70 26 L70 58 L40 66 Z" fill="#C49E66"/>
+  <path d="M10 26 L40 16 L70 26 L40 36 Z" fill="#E8CC9C"/>
+  <path d="M25 21 L55 31 L55 62 M55 31 L40 36" fill="none" stroke="#8A5A3B" stroke-width="2.4"/>
+  <path d="M33 13 q7 -9 7 3 q0 -12 7 -3 q-4 5 -7 3 q-3 2 -7 -3" fill="none" stroke="#8A5A3B" stroke-width="2.2" stroke-linejoin="round"/>
+  <circle cx="26" cy="46" r="8" fill="#C8452E"/><text x="26" y="50.5" font-size="11" text-anchor="middle" fill="#FFF4EE" font-family="${A.BRUSH}">茶</text></svg>`;
+
+/** A bag of zen with coins at its foot and the amount on it. */
+function bagPicture(big, z) {
+  const k = big ? 1.12 : 1;
+  return `<svg viewBox="0 0 80 70" width="${Math.round(70 * k)}" height="${Math.round(61 * k)}" aria-hidden="true">
+    <ellipse cx="40" cy="65" rx="30" ry="4" fill="#000" opacity="0.25"/>
+    <path d="M28 20 q-20 14 -18 32 q2 13 30 13 q28 0 30 -13 q2 -18 -18 -32 Z" fill="#B0703E"/>
+    <path d="M28 20 q-20 14 -18 32 q2 13 30 13 q-14 -6 -14 -24 q0 -12 8 -21 Z" fill="#C88550" opacity="0.8"/>
+    <path d="M27 21 q13 5 26 0 l-4 -6 q-9 3 -18 0 Z" fill="#8A5A3B"/><path d="M30 12 q10 -6 20 0 l-3 4 q-7 -3 -14 0 Z" fill="#C88550"/>
+    <circle cx="40" cy="42" r="9" fill="#F2B652" stroke="#C98E2C" stroke-width="1.6"/><path d="M36.5 42 h7 M40 38.5 v7" stroke="#C98E2C" stroke-width="1.6"/>
+    <g fill="#F2B652" stroke="#C98E2C" stroke-width="1.2"><ellipse cx="14" cy="62" rx="7" ry="3"/><ellipse cx="14" cy="59" rx="7" ry="3"/><ellipse cx="67" cy="62" rx="7" ry="3"/></g></svg>
+    <span class="dy-road-zen">+${zen(z)}</span>`;
+}
+
+/** What the cat brought, once it's collected. */
+function giftPicture(kind, it) {
+  if (kind === 'cup') return A.cupSVG(it, {}, 64);
+  if (kind === 'tea') return A.jarSVG(it, { size: 52 });
+  if (kind === 'accessory') return A.itemSVG(it.id, 66);
+  return A.decorIconSVG({ ...it, kind }, 70);
 }
 
 /** Puts each place's still view into its card (made once, then cached by the Places sheet). */

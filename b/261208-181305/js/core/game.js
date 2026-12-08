@@ -225,7 +225,7 @@ export function tapPower(s, now) {
 }
 
 const bonus = (s, now, key) => activeEffects(s, now).reduce((sum, e) => sum + (e[key] || 0) / 100, 0);
-export const dailyBonus = (s, now) => bonus(s, now, 'daily');
+export const potBonus = (s, now) => bonus(s, now, 'pot');
 export const awayBonus = (s, now) => bonus(s, now, 'away');
 
 // ---- Time --------------------------------------------------------------------------------------
@@ -289,7 +289,7 @@ export function brewDaily(s, now) {
   const first = s.days.length === 0;
   let qi = RULES.dailyQi;
   if (first && levelBefore + 1 < LEVELS.length) qi = Math.max(qi, LEVELS[levelBefore + 1].qi - s.qi);
-  const zen = (RULES.dailyBaseZen + RULES.dailyIdleSeconds * zenPerSecond(s, now)) * (1 + dailyBonus(s, now));
+  const zen = (RULES.dailyBaseZen + RULES.dailyIdleSeconds * zenPerSecond(s, now));
   s.qi += qi;
   add(s, zen);
   s.days.push(dayKey(now));

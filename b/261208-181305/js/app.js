@@ -98,8 +98,10 @@ function isNight() {
 
 let bubbleTimer = null;
 const queue = [];
+let held = null;   // a line Bun wanted to say while the cat was delivering: said once the cat leaves
 export function say(text, ms = 3800) {
   if (!text) return;
+  if (app.classList.contains('delivering')) { held = { text, ms }; return; }
   queue.push({ text, ms });
   if (!bubbleTimer) nextLine();
 }
@@ -175,7 +177,7 @@ function dayTasks() {
   if (btn.hidden) return;
   guestCheck();
   const d = DY.today(state, now(), { places: PL.PLACES.filter((p) => PL.isOpen(state, p.id)).length, guestFits: GU.canAnswer(state) });
-  const ready = DY.waiting(state);
+  const ready = DY.waiting(state) + RD.readyDays(state).length;   // tasks and day bonuses to collect
   btn.dataset.badge = ready ? String(ready) : '';
   btn.classList.toggle('fresh', !ready && !d.seen);
   d.told = d.told || [];
@@ -651,8 +653,9 @@ function idleLine() {
 
 /** Bun's word on something the cat just brought, once it's in its place (the first tea has its own). */
 function afterDelivery(kind) {
-  if (kind === 'tea' && state.teas.length <= 1) return;
-  setTimeout(() => say(line(kind === 'tea' ? LINES.newTea : LINES.newWare), 3200), 500);
+  const later = held; held = null;
+  if (kind === 'tea' && state.teas.length <= 1) { if (later) setTimeout(() => say(later.text, later.ms), 500); return; }
+  setTimeout(() => { say(line(kind === 'gift' ? LINES.newGift : kind === 'tea' ? LINES.newTea : LINES.newWare), 3200); if (later) say(later.text, later.ms); }, 500);
 }
 
 function onHide() { G.tick(state, now()); save(); store.flush(); S.pause(true); }
@@ -710,6 +713,8 @@ async function boot() {
   state = G.migrate(saved, now());
   // Saves from before the road (Dec 2026) already know the day's tasks: no "new" line for them.
   if (state.daily && !('tasksTold' in state.flags)) state.flags.tasksTold = true;
+  // Saves from before the day bonuses: the days already past count as collected, today's is there.
+  if (!state.road) { state.road = {}; for (let n = 1; n < state.days.length; n++) state.road[n] = { old: true }; }
   if (params.get('debug') === 'fresh') state = G.newState(now());
   if (params.has('zen')) state.zen = Number(params.get('zen')) || 0;
   // Testing: ?teas=milk,lapsang adds teas to the collection, ?daily=new makes today's tasks and whim again.

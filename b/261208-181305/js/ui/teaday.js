@@ -192,10 +192,8 @@ function closed(vessel) {
     return A.place(A.teapotSVG(vessel.art.teapot, clay, 80), 14, f(TOP - 60 * s), w, h);
   }
   const g = gaiwan(vessel.art.icon === 'dragongaiwan' || vessel.id === 'dragonGaiwan');
-  const porcelain = '#E8F0F4', line = '#5D7FA8';
-  const lid = `<g transform="translate(195 206)"><path d="M-80 4 q80 -46 160 0z" fill="${porcelain}" stroke="${line}" stroke-width="3"/><circle cx="0" cy="-24" r="9" fill="${line}"/></g>`;
   const s = 0.62;
-  return `<g transform="translate(118 ${TOP}) scale(${s}) translate(-195 -318)">${g.body}${lid}</g>`;
+  return `<g transform="translate(118 ${TOP}) scale(${s}) translate(-195 -318)">${g.body}${g.closedLid}</g>`;
 }
 
 /** The tea in the first cup, large, with steam; the vessel beside it. */
