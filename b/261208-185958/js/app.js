@@ -279,7 +279,7 @@ function guide() {
     saveSoon();
   } else if (state.daily && state.daily.whim && !state.daily.whim.served && !state.daily.whimSaid && G.brewedToday(state, now()) && !bubbleTimer) {
     state.daily.whimSaid = true;
-    say(`${t(DY.WHIM[state.daily.whim.id].line)} ${t('(tap the scroll)')}`, 5200);
+    say(`${t(DY.WHIM[state.daily.whim.id].line)} ${t('(tap the star)')}`, 5200);
     saveSoon();
   }
 }
@@ -370,9 +370,9 @@ function placeBun(animate) {
 function updateShadow(rest, lift = 0) {
   const h = rest + lift;
   const k = Math.max(0.5, 1 - h / 200);
-  // On the cushion a soft contact shadow; floating, a clear one that shrinks and fades as he rises.
+  // A soft shadow on the cushion that shrinks and fades as he rises; never a dark hole (the user's note).
   $('bunShadow').style.transform = `scale(${k})`;
-  $('bunShadow').style.opacity = h < 2 ? 0.5 : 0.35 + 0.55 * k;
+  $('bunShadow').style.opacity = h < 2 ? 0.45 : 0.2 + 0.4 * k;
 }
 
 // ---------------------------------------------------------------- taps
@@ -793,7 +793,7 @@ export const ctx = {
   openSheet(name, arg) { closeSheet(ctx); openSheet(name, ctx, arg); },
   /** A soft glow where a new cup landed, with a tiny haptic. */
   glowCup(place) { glowAt(SC.cupGlowPoint(state, place), 26); S.clink(); P.haptic('light'); },
-  glowTable() { glowAt({ x: 232, y: 680 }, 60); },
+  glowTable() { glowAt({ x: A.TABLE.vesselX, y: 680 }, 60); },
   glowAt,
 };
 

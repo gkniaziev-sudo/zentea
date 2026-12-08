@@ -120,6 +120,8 @@ const RU = {
   'Pour it out': 'Разлить',
   'One pot at a time. Come back when it’s ready.': 'Один чайник за раз. Возвращайся, когда будет готово.',
   'Brew a pot on the timer': 'Завари чай на таймере',
+  'Teas on the table: +{n}% to the pot': 'Чаи на столе: +{n}% к заварке',
+  'Bai Mu Dan and some other teas add to the pot.': 'Бай Му Дань и ещё несколько чаёв прибавляют к заварке.',
   // Guests
   'Panda': 'Панда',
   'Frog': 'Лягушка',
@@ -139,6 +141,14 @@ const RU = {
   'Guest of the day': 'Гость дня',
   'Guests': 'Гости',
   'Guest book': 'Книга гостей',
+  'Teas together: {n}': 'Чаепитий вместе: {n}',
+  'visits': 'визитов',
+  'teas together': 'чаепитий',
+  'Gifts of friendship': 'Подарки дружбы',
+  'From gifts': 'Из подарков',
+  'Lives in the bamboo grove below the temple. Sleeps most of the day and wakes up for tea and honey.': 'Живёт в бамбуковой роще под храмом. Почти весь день спит и просыпается ради чая и мёда.',
+  'Lives in the lotus pond by the temple stairs. Forecasts the rain for the whole valley, and is usually right.': 'Живёт в лотосовом пруду у храмовой лестницы. Предсказывает дождь всей долине и обычно угадывает.',
+  'Carries news and letters between the mountain villages. Knows where the plums bloom first.': 'Носит новости и письма между горными деревнями. Знает, где раньше всех зацветает слива.',
   'Friend': 'Друг',
   'Visits: {n}': 'Визитов: {n}',
   'Teas: {n}': 'Чаёв: {n}',
@@ -201,7 +211,7 @@ const RU = {
   "All three": "Все три",
   "All done for today. New tasks tomorrow.": "На сегодня всё. Завтра новые задания.",
   "Task done: {x}": "Задание выполнено: {x}",
-  "(tap the scroll)": "(нажми на свиток)",
+  "(tap the star)": "(нажми на звёздочку)",
   "Tap Bun {n} times": "Тапни Буна {n} раз",
   "Tap Bun all the way up": "Дотапай Буна до самого верха",
   "Drink {n} cups with Bun": "Выпей с Буном {n} чашки",
@@ -438,7 +448,7 @@ const RU = {
   "+{n} zen/sec": "+{n} дзен/с",
   "+{n} zen/sec, always": "+{n} дзен/с, всегда",
   "+{n}% income while away": "+{n}% к доходу, пока тебя нет",
-  "+{n}% zen from the tea of the day": "+{n}% дзен за чай дня",
+  "+{n}% zen from a pot on the timer": "+{n}% дзен к заварке на таймере",
   ", +{n} per tap": ", +{n} за касание",
   "A simple wooden table and one candle.": "Простой деревянный столик и одна свеча.",
   "A simple wooden table, already set: a candle, a small incense burner, a cup of tea.": "Простой деревянный столик, уже накрытый: свеча, маленькая курильница, чашка чая.",
@@ -575,6 +585,11 @@ export function zen(n) {
 }
 /** A rate with one decimal, 0.1 → "0.1" / "0,1". */
 export function rate(v) {
+  // One decimal up to ten thousand (17.3 zen/sec, not 17), the user's call; then 19.1k as zen.
+  if (v >= 10 && v < 9999.95) {
+    const [i, d] = (Math.round(v * 10) / 10).toFixed(1).split('.');
+    return `${i.replace(/\B(?=(\d{3})+(?!\d))/g, isRu ? ' ' : ',')}${isRu ? ',' : '.'}${d}`;
+  }
   const s = v >= 10 ? zen(v) : v >= 1 ? (Math.round(v * 10) / 10).toFixed(1) : v >= 0.1 || v === 0 ? String(Math.round(v * 100) / 100) : String(Math.round(v * 1000) / 1000);
   return s.replace('.', isRu ? ',' : '.');
 }

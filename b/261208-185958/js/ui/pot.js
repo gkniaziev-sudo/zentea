@@ -1,6 +1,7 @@
 // The pot's sheet (js/core/pot.js): pick how long to brew, see what each pays; while it brews, how
 // long is left and what it will pay.
 import { LINES } from '../core/lines.js';
+import * as G from '../core/game.js';
 import * as PT from '../core/pot.js';
 import { BY_ID } from '../core/catalog.js';
 import * as A from '../art/art.js';
@@ -22,6 +23,9 @@ export function potSheet(el, ctx) {
     const teas = s.slots.filter(Boolean).map((id) => tc(BY_ID.tea[id].name));
     const what = teas.length ? t('In the pot: {teas}.', { teas: teas.join(', ') }) : t('Brewing a pot of water and hope.');
     const st = PT.potState(s, now);
+    // Teas like Bai Mu Dan add to the pot: say how much, or which tea would.
+    const pct = Math.round(100 * G.potBonus(s, now));
+    const boost = pct ? `<div class="pt-boost">${t('Teas on the table: +{n}% to the pot', { n: pct })}</div>` : st === 'idle' ? `<div class="pt-boost dim">${t('Bai Mu Dan and some other teas add to the pot.')}</div>` : '';
     let body;
     if (st === 'idle') {
       body = `<p class="pt-lead">${t('Put the kettle on and come back. The longer it brews, the more it pays.')}</p>
@@ -35,7 +39,7 @@ export function potSheet(el, ctx) {
     }
     el.innerHTML = `<div class="a-head"><div class="a-title">${t('Brew a pot')}</div><button class="sh-close" data-close aria-label="${t('Close')}">×</button></div>
       <div class="pt-body"><div class="pt-art">${A.vesselSVG(vessel, 0, vessel.art.teapot ? 120 : 100)}</div>
-        <div class="pt-what">${what}</div>${body}</div>`;
+        <div class="pt-what">${what}</div>${boost}${body}</div>`;
   }
   let shown = '';
   const key = () => { const s = ctx.state, n = Date.now(); return `${PT.potState(s, n)}/${Math.ceil(PT.potLeft(s, n) / 1000)}`; };

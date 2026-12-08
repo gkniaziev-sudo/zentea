@@ -220,7 +220,7 @@ export function drawShelves(state) {
     const p = G.patina(G.upgradeLevel(state, 'vessel', v.id));
     let art;
     if (v.art.teapot) { const k = 0.36; art = A.place(A.vesselSVG(v, p, 80), x - 40 * k, y - 54 * k, 80 * k, 64 * k); }
-    else { const k = 0.42; art = A.place(A.vesselSVG(v, p, 60), x - 30 * k, y - 55.8 * k, 60 * k, 60 * k); }
+    else { const k = 0.42; art = A.place(A.vesselSVG(v, p, 60), x - 30 * k, y - 53.4 * k, 60 * k, 60 * k); }
     g += put(owned, v.id !== state.vessel, art, [x, y]);
   });
   CUPS.forEach((cup, i) => {

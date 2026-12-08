@@ -1,4 +1,4 @@
-// "Today": Bun's tea whim and the day's three tasks (js/core/daily.js), from the scroll button in
+// "Today": Bun's tea whim and the day's three tasks (js/core/daily.js), from the star button in
 // the HUD row. The whim comes first: Bun says what he wants, the player offers a tea from the
 // collection; a wrong one is answered kindly with what that tea tastes of, so it teaches. If no tea
 // owned fits, the cat names one in the shop. Then the tasks with their progress and "Collect".
