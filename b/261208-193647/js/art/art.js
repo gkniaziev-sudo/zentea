@@ -50,7 +50,7 @@ const on = (v) => (v ? 'inline' : 'none');
  * Bun in an outfit: { robe, head, face, hand } where robe is a catalogue robe.
  * `closed` draws his eyes closed; with `blink` both eye sets are there, classed for CSS.
  */
-export function bunSVG(robe, outfit = {}, { closed = false, blink = false, size = 160 } = {}) {
+export function bunSVG(robe, outfit = {}, { closed = false, blink = false, size = 160, live = blink } = {}) {
   const p = robe.p;
   const legend = robe.tier === 'legendary';
   const a = outfit.head, f = outfit.face, h = outfit.hand;
@@ -75,6 +75,8 @@ export function bunSVG(robe, outfit = {}, { closed = false, blink = false, size 
     openDisp: blink ? 'inline" class="eyes-open' : on(!closed),
     closedDisp: blink ? 'none" class="eyes-closed' : on(closed),
   });
+  // The Dragon's back piece comes alive where Bun is large (the terrace, the wardrobe), as iOS does.
+  if (p === 'dragon' && live) svg = dragonMotion(svg);
   // Face items added in iOS after the design go over his face, under the hand items.
   svg = svg.replace('<!--extra-->', [a, f, h].filter(isExtra).map(extraArt).join(''));
   // The code robe (web version only): green glyphs running down the hem, clipped to the robe.
@@ -88,6 +90,28 @@ export function bunSVG(robe, outfit = {}, { closed = false, blink = false, size 
     if (beard && paws > 0) svg = svg.replace(beard[0], '').replace('<ellipse cx="68" cy="127"', beard[0] + '<ellipse cx="68" cy="127"');
   }
   return svg.replace(/font-family="[^"]*Ma Shan Zheng[^"]*"/g, `font-family="${BRUSH}"`);
+}
+
+/**
+ * The Dragon's motion, from iOS LegendaryBackPiece.swift (DragonMotion): the three ruyi clouds drift
+ * on their own (3.2 across over 11 s, 1.6 up and down over 8.3 s, phases 0, 0.4, 0.7), the pearl's glow
+ * breathes over 6 s, and its flame leans ±5° over 2.3 s and flickers from its base on three waves that
+ * never line up. CSS animations on wrapper groups (css/app.css `.dg-*`), so nothing is redrawn.
+ */
+function dragonMotion(svg) {
+  const wrap = (open, i) => {
+    const m = svg.match(new RegExp(open.replace(/[()]/g, '\\$&') + '.*?</g>'));
+    if (m) svg = svg.replace(m[0], `<g class="dg-x dg-${i}"><g class="dg-y dg-${i}">${m[0]}</g></g>`);
+  };
+  wrap('<g transform="translate(-4 84)">', 'a');
+  wrap('<g transform="translate(-10 64) scale(0.7)">', 'b');
+  wrap('<g transform="translate(164 84) scale(-1 1)">', 'c');
+  const id = 'dg' + uid();
+  const glow = `<radialGradient id="${id}"><stop offset="0" stop-color="#FFE9B0" stop-opacity="0.8"/><stop offset="1" stop-color="#FFC85A" stop-opacity="0"/></radialGradient>`
+    + `<circle class="dg-glow" cx="152" cy="48" r="20" fill="url(#${id})"/>`;
+  const flame = svg.match(/<path d="M150 44 q-4 -6[^>]*><\/path>/);
+  if (flame) svg = svg.replace(flame[0], glow + `<g class="dg-lean"><g class="dg-fl1"><g class="dg-fl2"><g class="dg-fl3">${flame[0]}</g></g></g></g>`);
+  return svg;
 }
 
 /**
@@ -154,6 +178,8 @@ export function itemSVG(id, size = 44) {
 
 /** Tea colour in a cup, by kind of tea. */
 export const LIQUOR = { greenWhite: '#D8C46A', oolong: '#C8893A', black: '#A8452C', puer: '#6E3A1E' };
+/** A tea's colour in the cup: by its group, but raw pu’er brews golden, not dark like shou (the tea expert's note). */
+export const liquorOf = (tea) => (!tea ? LIQUOR.greenWhite : tea.id === 'sheng' || tea.id === 'oldtree' ? '#CDA444' : LIQUOR[tea.group]);
 
 // ------------------------------------------------------------------ cups (TeaCup.swift CupArt)
 

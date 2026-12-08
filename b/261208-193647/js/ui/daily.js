@@ -15,7 +15,6 @@ import * as RD from '../core/road.js';
 import { preview as placePreview } from './places.js';
 import { deliver } from './parcel.js';
 import * as SC from '../scene.js';
-import { dayKey } from '../core/game.js';
 
 const LOCK = '<svg viewBox="0 0 12 14" width="11" height="13" aria-hidden="true"><rect x="1.5" y="6" width="9" height="7" rx="1.6" fill="currentColor"/><path d="M3.5 6 V4.2 a2.5 2.5 0 0 1 5 0 V6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
 const CHECK = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4 10.5 L8.2 14.5 L16 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -67,11 +66,11 @@ export function daySheet(el, ctx) {
     const bonus = d.bonus ? `<div class="dy-bonus done">${CHECK}<span>${t('All done for today. New tasks tomorrow.')}</span></div>`
       : `<div class="dy-bonus"><span>${t('All three')}: ${COIN}+${zen(DY.bonusZen(s, now))}</span>${all ? `<button class="dy-claim gold" data-bonus>${t('Collect')}</button>` : ''}</div>`;
     // Today's guest, a row into the guests sheet (with the guest book).
-    const g = s.guest && s.guest.day === dayKey(now) && s.guest.seen ? s.guest : null;
+    const here = GU.present(s, now), g = here && here.seen ? here : null;
     const guest = g ? `<button class="dy-card dy-guest" data-guests>
         <span class="dy-guest-art">${A.guestSVG(g.id, 40)}</span>
-        <span class="dy-guest-text"><span class="dy-kicker">${t('Guest of the day')}</span><b>${tc(GU.GUEST[g.id].name)}</b>
-          <span>${g.served ? t('Had tea. Stays till the day ends.') : t(GU.GUEST[g.id].wish[g.wish])}</span></span><span class="dy-guest-go">›</span></button>`
+        <span class="dy-guest-text"><span class="dy-kicker">${t('Guest on the terrace')}</span><b>${tc(GU.GUEST[g.id].name)}</b>
+          <span>${g.served ? t('Had tea. Stays another {n} min.', { n: GU.minutesLeft(s, now) }) : t(GU.GUEST[g.id].wish[g.wish])}</span></span><span class="dy-guest-go">›</span></button>`
       : Object.keys(GU.book(s)).length ? `<button class="dy-card dy-guest" data-guests><span class="dy-guest-text"><b>${t('Guest book')}</b></span><span class="dy-guest-go">›</span></button>` : '';
     // Day by day (js/core/road.js), a carousel of same-sized cards, one per day of tea with its number:
     // most days a bonus to collect (a bag of zen, or a parcel from the cat every third day), and the

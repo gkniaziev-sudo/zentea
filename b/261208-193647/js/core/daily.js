@@ -73,7 +73,7 @@ export const TASKS = {
   upgrade: { counter: 'upgrades', line: 'Upgrade a cup or a teapot', goal: () => 1, when: (s) => s.cups.length > 0 && s.days.length >= 3 },
   trip: { counter: 'trips', line: 'Go to another place', goal: () => 1, when: (s, c) => c.places > 1 },
   whim: { counter: 'whims', line: 'Give Bun the tea he wants', goal: () => 1, when: (s, c) => c.whimFits },
-  pot: { counter: 'pots', line: 'Brew a pot on the timer', goal: () => 1 },
+  pot: { counter: 'pots', line: 'Start infusions on a timer', goal: () => 1 },
   guest: { counter: 'guests', line: 'Treat the guest to tea', goal: () => 1, when: (s, c) => c.guestFits },
 };
 

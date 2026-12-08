@@ -1,11 +1,12 @@
 // Guests (Dec 2026, the user's idea: "not only Bun's whims: guests come, a panda, that kind of thing").
 //
-// From the third day of play, one guest a day comes up to the terrace and sits on the deck by the tea
-// table: the panda, the frog or the bluebird, the little friends from the design's old Pets tab. Each
+// From the third day of play, guests come up to the terrace and sit on the deck by the tea table for an
+// hour (the user's call, Dec 8, 2026: a whole day was too long), up to three a day, the next about three
+// hours after one leaves, arriving while the game is open: the panda, the frog or the bluebird, the little friends from the design's old Pets tab. Each
 // has a taste of their own (the panda sweet and soft, the frog fresh and green, the bird flowers and
 // fruit) and asks for one of Bun's whims within it. A tea from the collection that answers it is
-// drunk at once: the guest pays some zen, leaves a small gift and stays on the deck till the day
-// ends. A wrong one is answered with what it tastes of, as Bun does. The guest book keeps who came,
+// drunk at once: the guest pays some zen and leaves a small gift, once a visit; after that more cups can be
+// poured as long as they stay, for the company (the reward is for the tea together, not the pours). A wrong one is answered with what it tastes of, as Bun does. The guest book keeps who came,
 // how often, what they drank and their gifts. Friendship grows with teas served (the user's pick of
 // the ideas, Dec 2026): 5 a friend (pays ×1.5, gives Bun its cushion), 15 a close friend (×1.75, a
 // plant for the terrace), 30 a best friend (×2, a clay figure of itself for the tea table); and every
@@ -24,18 +25,21 @@ export const GUESTS = [
     wish: { sweet: 'Mmm… something sweet, like honey cake.', creamy: 'Mmm… something creamy. Like warm milk.',
       honey: 'Honey… is there a tea that tastes of honey?', soft: 'Something soft… like a blanket.' },
     wrong: ['Mmm… no. Something sweeter?', 'Mmm… too lively. I wanted a nap.'],
-    thanks: ['Mmm… sweet. May I nap here a little?', 'Mmm… like honey on bamboo. Thank you, Bun.'], gift: 'Bamboo shoot' },
+    thanks: ['Mmm… sweet. May I nap here a little?', 'Mmm… like honey on bamboo. Thank you, Bun.'],
+    more: ['Mmm… one more. The second is sweeter.', 'Mmm… another? I won’t say no.', 'Mmm… slowly. Like this.'], gift: 'Bamboo shoot' },
   { id: 'frog', about: 'Lives in the lotus pond by the temple stairs. Forecasts the rain for the whole valley, and is usually right.', name: 'Frog', likes: 'Likes fresh, green tea.', wishes: ['fresh', 'herbal', 'nutty'],
     hello: ['Ribbit. It rained all night. Is the kettle on?', 'Ribbit! Puddles everywhere today. Lovely!'],
     wish: { fresh: 'Ribbit! Something green and fresh, like me.', herbal: 'Ribbit. Something that smells of a wet meadow.',
       nutty: 'Ribbit! Something nutty. Frogs like nuts. Probably.' },
     wrong: ['Ribbit. Not that. Something greener?', 'Ribbit! Tasty, but my pond says no.'],
-    thanks: ['Ribbit! Like jumping into a spring pond!', 'Ribbit! Now I’ll croak all evening. Thank you!'], gift: 'Lotus seed' },
+    thanks: ['Ribbit! Like jumping into a spring pond!', 'Ribbit! Now I’ll croak all evening. Thank you!'],
+    more: ['Ribbit! Another pour! Like a second rain.', 'Ribbit! The leaves are just waking up.', 'Ribbit! Fill it up to the brim!'], gift: 'Lotus seed' },
   { id: 'bird', about: 'Carries news and letters between the mountain villages. Knows where the plums bloom first.', name: 'Bluebird', likes: 'Likes flowers and fruit.', wishes: ['floral', 'fruity'],
     hello: ['Tweet-tweet! Flew over three mountains. Any tea?', 'Tweet! News from the valley: the plums are out!'],
     wish: { floral: 'Tweet! Something with flowers, like plums in bloom!', fruity: 'Tweet! Something fruity! I love berries!' },
     wrong: ['Tweet? No-no, not that one!', 'Tweet! Not that! Another one?'],
-    thanks: ['Tweet! I’ll tell every mountain!', 'Tweet-tweet! Best tea in the valley!'], gift: 'Blue feather' },
+    thanks: ['Tweet! I’ll tell every mountain!', 'Tweet-tweet! Best tea in the valley!'],
+    more: ['Tweet-tweet! One more, then I fly!', 'Tweet! More! The third is the best!', 'Tweet! A drop more, please!'], gift: 'Blue feather' },
 ];
 /** A guest's line from one of their lists, steady for the day (`n`: visits, or teas offered). */
 export const lineOf = (list, n = 0) => list[Math.abs(n) % list.length];
@@ -51,6 +55,10 @@ export const REWARDS = {
   bird: { cushion: 'sky', plant: 'camellia', pet: 'bird', wear: 'feather' },
 };
 export const FIRST_DAY = 3;    // the day of play the first guest comes on (teaDay)
+export const STAY = 3600e3;     // a guest stays an hour
+export const POUR_GAP = 5 * 60e3;   // at least five minutes between cups for a guest (the user's call: no cups non-stop)
+export const GAP = 3 * 3600e3;  // the next comes about three hours after one leaves
+export const VISITS = 3;        // up to three a day
 
 function rng(seed) {
   let h = 2166136261;
@@ -75,21 +83,50 @@ export function guestZen(s, id, now) {
   return Math.round((300 + 2400 * zenPerSecond(s, now)) * FRIEND_PAY[friendLevel(s, id)]);
 }
 
+/** The guest on the deck now, or null. Saves from before visits had an hour keep theirs till the day ends. */
+export function present(s, now) {
+  const g = s.guest;
+  return g && (g.leaves ? now < g.leaves : g.day === dayKey(now)) ? g : null;
+}
+
+/** Visits made today. */
+export const visitsToday = (s, now) => (s.guestDay && s.guestDay.day === dayKey(now) ? s.guestDay.n : 0);
+
+/** When the next guest may come (they come once the game is open after it), or null when none comes today. */
+export function nextGuestAt(s, now) {
+  if (teaDay(s, now) < FIRST_DAY || !s.teas.length || visitsToday(s, now) >= VISITS) return null;
+  const g = s.guest;
+  return g && g.leaves ? Math.max(now, g.leaves + GAP) : now;
+}
+
 /**
- * Today's guest, made the first time the day is seen: { day, id, wish, served, seen }, or null
- * before the third day of play or with no tea at all. Usually one whose wish a tea owned answers.
+ * The guest on the deck, bringing a new one if one is due: { day, visit, id, wish, arrived, leaves,
+ * served, pours, seen }, or null. Up to three a day from the third day of play, each staying an hour,
+ * the next about three hours after the last left. Usually one whose wish a tea owned answers, and not the
+ * same guest twice in a row when another fits.
  */
 export function guestToday(s, now) {
-  const day = dayKey(now);
-  if (s.guest && s.guest.day === day) return s.guest;
-  if (teaDay(s, now) < FIRST_DAY || !s.teas.length) return null;
-  const r = rng(`zentea/guest/${day}`);
-  const options = GUESTS.flatMap((g) => g.wishes.map((w) => ({ id: g.id, wish: w })));
+  const here = present(s, now);
+  if (here) return here;
+  const at = nextGuestAt(s, now);
+  if (at === null || now < at) return null;
+  const day = dayKey(now), visit = visitsToday(s, now) + 1, last = s.guest && s.guest.id;
+  const r = rng(`zentea/guest/${day}/${visit}`);
+  const all = GUESTS.flatMap((g) => g.wishes.map((w) => ({ id: g.id, wish: w })));
+  const options = all.filter((o) => o.id !== last);
   const answered = options.filter((o) => s.teas.some((t) => fits(WHIM[o.wish], t)));
   const o = answered.length && (r() < 0.75 || answered.length === options.length) ? pick(r, answered) : pick(r, options);
-  s.guest = { day, id: o.id, wish: o.wish, served: null, seen: false };
+  s.guest = { day, visit, id: o.id, wish: o.wish, arrived: now, leaves: now + STAY, served: null, pours: 0, seen: false };
+  s.guestDay = { day, n: visit };
   entry(s, o.id).visits += 1;
   return s.guest;
+}
+
+/** Minutes the guest on the deck stays (at least 1), or 0. */
+export function minutesLeft(s, now) {
+  const g = present(s, now);
+  if (!g) return 0;
+  return g.leaves ? Math.max(1, Math.ceil((g.leaves - now) / 60e3)) : 0;
 }
 
 /** Whether a tea the player owns answers today's guest. */
@@ -104,10 +141,10 @@ export const shopTeaFor = (s) => TEAS.filter((t) => !s.teas.includes(t.id) && fi
  */
 export function serveGuest(s, teaId, now) {
   const g = s.guest;
-  if (!g || g.day !== dayKey(now) || g.served || !s.teas.includes(teaId)) return { ok: false };
+  if (!g || !present(s, now) || g.served || !s.teas.includes(teaId)) return { ok: false };
   if (!fits(WHIM[g.wish], teaId)) return { ok: false, wrong: true };
   const z = guestZen(s, g.id, now);
-  g.served = teaId;
+  g.served = teaId; g.pours = 1; g.pouredAt = now;
   const e = entry(s, g.id);
   const before = friendLevel(s, g.id);
   e.served += 1; e.gifts += 1;
@@ -117,6 +154,22 @@ export function serveGuest(s, teaId, now) {
   count(s, 'guests');
   s.zen += z; s.earned += z;
   return { ok: true, zen: z, level: after > before ? after : 0, friend: after === 1 && before === 0, made };
+}
+
+/** Minutes until the guest can have another cup (at least 1), or 0 when one can be poured now. */
+export function nextCupIn(s, now) {
+  const g = present(s, now);
+  if (!g || !g.served || !g.pouredAt) return 0;
+  const wait = g.pouredAt + POUR_GAP - now;
+  return wait > 0 ? Math.ceil(wait / 60e3) : 0;
+}
+
+/** One more cup for a guest who has had tea: no zen, only the company. Returns the pours so far, or 0. */
+export function pourMore(s, now) {
+  const g = present(s, now);
+  if (!g || !g.served || nextCupIn(s, now)) return 0;
+  g.pours = (g.pours || 1) + 1; g.pouredAt = now;
+  return g.pours;
 }
 
 /** The tea a guest has had most often, or null. */

@@ -19,7 +19,7 @@ export const K = 3.4;   // a teapot drawn large
 /** A word on how this kind of tea is brewed. */
 export function brewHeading(tea) {
   if (!tea) return t('Let the leaves open');
-  if (tea.group === 'puer') return t('Rinse it first: the first pour goes over the toad');
+  if (tea.group === 'puer') return t('Rinse it first: the first pour is poured off');
   if (tea.group === 'greenWhite') return t('Not too hot: let the leaves open');
   if (tea.group === 'oolong') return t('Boiling water: let the leaves unfurl');
   return t('Let the leaves open');

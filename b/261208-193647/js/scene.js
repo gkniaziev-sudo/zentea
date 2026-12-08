@@ -7,8 +7,11 @@ import * as G from './core/game.js';
 import { BY_ID } from './core/catalog.js';
 import { t } from './i18n.js';
 
-/** Resting heights by level, in design points (CLAUDE.md: level 1 on the cushion … level 6 at 80). */
-export const REST = [0, 14, 22, 34, 52, 80];
+/**
+ * Resting heights by level, in design points. Web version only, higher than iOS (0, 14, 22, 34, 52, 80):
+ * the game designer found the promise "Bun will fly" hard to see, with him still looking seated at level 3.
+ */
+export const REST = [0, 24, 44, 66, 92, 124];
 export function restingLift(qi) {
   const i = G.level(qi);
   if (i + 1 >= REST.length) return REST[REST.length - 1];
@@ -24,6 +27,7 @@ export function buildStage(stage) {
       <div class="layer" id="placeFront"></div>
       <div class="layer" id="placeLanterns"></div>
     </div>
+    <div class="layer" id="lightUnder"></div>
     <svg class="layer cat-layer" id="catLayer" viewBox="0 0 390 844" aria-hidden="true"></svg>
     <div class="prop vine left"><div class="day">${VINE_DAY}</div><div class="night">${VINE_NIGHT}</div></div>
     <div class="prop vine right"><div class="day">${VINE_DAY}</div><div class="night">${VINE_NIGHT}</div></div>
@@ -48,6 +52,7 @@ export function buildStage(stage) {
     <button class="guest-hit" id="guestHit" hidden></button>
     <button class="table-hit" id="tableHit" data-label="Tea table"></button>
     <div id="cupHits"></div>
+    <div class="layer light-over-box" id="lightOver"></div>
     <div class="warm-light" aria-hidden="true"></div><div class="vignette" aria-hidden="true"></div>
     <div class="bubble" id="bubble" role="status" aria-live="polite"></div>
     <div class="bubble guest-say" id="guestSay" role="status" aria-live="polite"></div>`;
@@ -127,7 +132,7 @@ export function tableSVG(s, now, { night = false, empty = [], look = null } = {}
   const chaban = s.teaware.includes('chaban') || !!L.showTray, shelf = s.teaware.includes('shelf') || !!L.showShelf;
   const lift = chaban ? T.trayLift : 0;
   const main = s.slots.find(Boolean);
-  const liquor = A.LIQUOR[main ? BY_ID.tea[main].group : 'greenWhite'];
+  const liquor = A.liquorOf(main && BY_ID.tea[main]);
   // At night only the place behind dims: the table, the tea set and the guest in front of Bun stay
   // lit (the user's call), as if by the lamps.
   let g = A.tableShapes(L.table, false);

@@ -5,6 +5,7 @@
 // then a short line from Bun.
 // The art is generated into js/art/places/<place>-<day|night>.js by tools/gen_places.py and loaded
 // only when shown. What moves is a pure function of the clock, drawn from js/ambient.js's frame.
+import { sceneLight } from './light.js';
 import * as A from './art/art.js';
 import * as G from './core/game.js';
 import { TEAS, VESSELS, CUPS, BY_ID } from './core/catalog.js';
@@ -86,6 +87,10 @@ export async function mount(stage, id, night, state) {
     lanterns.innerHTML = floorGlow(id, [night ? 'night' : 'day']) + (id === 'hongKong' ? `<div class="layer lanterns">${night ? LANTERNS_NIGHT : LANTERNS_DAY}</div>` : '');
     if (id === 'hongKong') shiftLanterns(lanterns);
   }
+  const light = sceneLight(id);
+  const lu = stage.querySelector('#lightUnder'), lo = stage.querySelector('#lightOver');
+  if (lu) lu.innerHTML = light.under;
+  if (lo) lo.innerHTML = light.over;
   const slots = {};
   for (const el of front.querySelectorAll('.place-slot')) slots[el.dataset.slot] = el;
   shown = { id, night, art, slots, data: art ? art.DATA : null };
