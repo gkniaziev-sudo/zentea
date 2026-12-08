@@ -7,8 +7,11 @@ import * as G from './core/game.js';
 import { BY_ID } from './core/catalog.js';
 import { t } from './i18n.js';
 
-/** Resting heights by level, in design points (CLAUDE.md: level 1 on the cushion … level 6 at 80). */
-export const REST = [0, 14, 22, 34, 52, 80];
+/**
+ * Resting heights by level, in design points. Web version only, higher than iOS (0, 14, 22, 34, 52, 80):
+ * the game designer found the promise "Bun will fly" hard to see, with him still looking seated at level 3.
+ */
+export const REST = [0, 24, 44, 66, 92, 124];
 export function restingLift(qi) {
   const i = G.level(qi);
   if (i + 1 >= REST.length) return REST[REST.length - 1];
@@ -48,6 +51,7 @@ export function buildStage(stage) {
     <button class="guest-hit" id="guestHit" hidden></button>
     <button class="table-hit" id="tableHit" data-label="Tea table"></button>
     <div id="cupHits"></div>
+    <div class="warm-light" aria-hidden="true"></div><div class="vignette" aria-hidden="true"></div>
     <div class="bubble" id="bubble" role="status" aria-live="polite"></div>
     <div class="bubble guest-say" id="guestSay" role="status" aria-live="polite"></div>`;
 }
@@ -126,13 +130,13 @@ export function tableSVG(s, now, { night = false, empty = [], look = null } = {}
   const chaban = s.teaware.includes('chaban') || !!L.showTray, shelf = s.teaware.includes('shelf') || !!L.showShelf;
   const lift = chaban ? T.trayLift : 0;
   const main = s.slots.find(Boolean);
-  const liquor = A.LIQUOR[main ? BY_ID.tea[main].group : 'greenWhite'];
+  const liquor = A.liquorOf(main && BY_ID.tea[main]);
   // At night only the place behind dims: the table, the tea set and the guest in front of Bun stay
   // lit (the user's call), as if by the lamps.
   let g = A.tableShapes(L.table, false);
   if (shelf) g += A.shelfShapes(L.shelf);
   if (chaban) g += A.trayShapes(L.tray);
-  g += `<g id="toadArt">${A.petShapes(s.teaPet, G.toadPatina(s))}</g>`;
+  g += `<g id="toadArt" transform="translate(${T.toad.x - 119} ${T.top - 700})">${A.petShapes(s.teaPet, G.toadPatina(s))}</g>`;
   const k = 22 / 34;
   s.table.forEach((id, i) => {
     if (!id) return;
@@ -159,10 +163,10 @@ export function tableSVG(s, now, { night = false, empty = [], look = null } = {}
   const p = G.patina(G.upgradeLevel(s, 'vessel', v.id));
   if (v.art.teapot) {
     const kk = T.teapotScale;
-    g += A.place(A.vesselSVG(v, p, 80), T.vesselX - 38 * kk, 688 - lift - 40 * kk, 80 * kk, 64 * kk);
+    g += A.place(A.vesselSVG(v, p, 80), T.vesselX - 38 * kk, T.teapotBase - lift - 40 * kk, 80 * kk, 64 * kk);
   } else {
     const kk = T.gaiwanScale;
-    g += A.place(A.vesselSVG(v, p, 60), T.vesselX - 30 * kk, T.top + 1 - lift - 55.8 * kk, 60 * kk, 60 * kk);
+    g += A.place(A.vesselSVG(v, p, 60), T.vesselX - 30 * kk, T.top + 1 - lift - 53.4 * kk, 60 * kk, 60 * kk);
   }
   return g;
 }
@@ -176,7 +180,7 @@ export function steamSVG(s, { empty = [], look = null } = {}) {
   const wisp = (x, y, i, h = 14) => `<path class="wisp" style="animation-delay:${-i * 1.37}s;animation-duration:${3.6 + ((i * 0.83) % 2.6)}s" d="M${x} ${y} q-${h / 3} -${h / 2} 0 -${h} q${h / 3} -${h / 2} 0 -${h}"/>`;
   let n = 0;
   if (s.slots.some(Boolean) || s.days.length) {
-    const top = BY_ID.teaware[s.vessel].art.teapot ? 688 - lift - 30 : T.top - lift - 40;
+    const top = BY_ID.teaware[s.vessel].art.teapot ? T.teapotBase - lift - 30 : T.top - lift - 40;
     for (const dx of [-7, 0, 7]) g += wisp(T.vesselX + dx, top, n++);
   }
   s.table.forEach((id, i) => {

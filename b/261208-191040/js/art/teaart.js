@@ -5,6 +5,8 @@
 // gold-lined cartouche label, and a small mark of its own on each tea). Hand-written: keep it in step
 // with TeaArt.swift by hand. Everything is an SVG string.
 
+import { teapotShapes } from './teapots.js';
+
 const BRUSH = "'Ma Shan Zheng', 'LXGW WenKai TC', 'Kaiti SC', STKaiti, serif";
 
 const num = (v) => +(+v).toFixed(2);
@@ -36,68 +38,11 @@ const mixHex = (a, b, t) => { const pa = rgb(a), pb = rgb(b); return hex(pa.map(
 
 const INK = '#2B2420';
 
-/** A teapot in its 80×64 box. `lid: false` leaves it open, for brewing. */
+/** A teapot in its 80×64 box (js/art/teapots.js). `lid: false` leaves it open, for brewing. */
 export function teapotSVG(shape, clay, size = 80, { lid = true } = {}) {
-  const c = clay, dk = shade(clay, 0.75), hi = shade(clay, 1.35);
-  const gold = '#C99A2E', bambooGreen = '#7E8A5A', bambooDark = '#5A6440';
-  let g = E(40, 60, 26, 3, '#000', 0.2);
-  switch (shape) {
-    case 'xishi':
-      g += S('M14 34 q-12 6 -2 18', c, 5, { cap: 'round' }) + P('M58 38 q10 -2 13 -14 l4 2 q-3 15 -15 18z', c)
-        + E(38, 40, 23, 18, c) + E(30, 34, 8, 4.5, hi, 0.6);
-      if (lid) g += E(38, 24, 11, 3.6, dk) + C(38, 19, 3.8, dk);
-      break;
-    case 'shipiao':
-      g += S('M18 36 q-11 5 -3 16', c, 5, { cap: 'round' }) + P('M51 38 Q63 34 71.5 27.6 l3.4 3.2 Q66 40 55 48z', c)   // its base tucked inside the body (it used to stand apart)
-        + P('M14 55 L30 22 H46 L62 55 Q38 61 14 55Z', c) + S('M30 26 L22 50', hi, 3, { cap: 'round', o: 0.55 });
-      if (lid) g += E(38, 22, 9, 2.6, dk) + S('M33 21 q5 -7 10 0', dk, 3);
-      break;
-    case 'fanggu':
-      g += S('M11 38 q-10 5 -1 14', c, 5, { cap: 'round' }) + P('M62 40 q9 -2 11 -10 l4 2 q-3 11 -13 13z', c)
-        + P('M11 45 C11 33 19 30 38 30 C57 30 65 33 65 45 C65 54 56 57 38 57 C20 57 11 54 11 45Z', c) + E(27, 38, 10, 3.5, hi, 0.55);
-      if (lid) g += E(38, 29.5, 15, 3.4, dk) + E(38, 26, 5.2, 2.6, dk) + E(37, 25.2, 2.4, 1, hi, 0.5);
-      break;
-    case 'panhu':
-      g += S('M20 32 q-11 2 -9 10 q1 6 10 6', c, 4.6, { cap: 'round' }) + P('M54 34 L66 22 l3.6 3 L57 42z', c)
-        + E(38, 40, 20, 19, c) + E(30, 32, 6.5, 4, shade(clay, 1.6), 0.75, -20);
-      if (lid) g += E(38, 24, 13, 3.2, dk) + E(38, 20.8, 4.2, 2.4, dk);
-      break;
-    case 'bamboo':
-      g += S('M14 34 q-12 6 -2 18', bambooGreen, 5, { cap: 'round' }) + S('M11 40 h4 M11 47 h4', bambooDark, 1.6)
-        + S('M58 40 L74 24', bambooGreen, 6, { cap: 'round' }) + S('M63 33 l3 3 M69 27 l3 3', bambooDark, 1.6)
-        + E(38, 40, 23, 18, c) + S('M16 38 q22 6 44 0 M18 46 q20 5 40 0', dk, 1.6)
-        + S('M30 30 q4 -6 10 -2 M44 28 q6 -2 8 4', bambooGreen, 1.8, { cap: 'round' });
-      if (lid) g += E(38, 24, 11, 3.6, dk) + R(35, 14, 6, 9, 2, bambooGreen) + S('M35 18 h6', bambooDark, 1.2);
-      break;
-    case 'lotus':
-      g += S('M14 34 q-12 6 -2 18', c, 5, { cap: 'round' }) + P('M58 38 q10 -2 13 -14 l4 2 q-3 15 -15 18z', c)
-        + E(38, 40, 23, 18, c) + S('M38 58 q-10 -10 -8 -30 M38 58 q10 -10 8 -30 M38 58 q-20 -6 -22 -22 M38 58 q20 -6 22 -22', dk, 1.5);
-      if (lid) g += E(38, 24, 11, 3.6, dk) + P('M38 12 q-5 4 -2 9 q2 2 4 0 q3 -5 -2 -9z', '#B06A50');
-      break;
-    case 'dragon':
-      g += S('M14 34 q-14 4 -8 16 q3 4 6 2', gold, 5, { cap: 'round' }) + S('M6 50 l-4 4 M8 52 l-2 6', gold, 2, { cap: 'round' })
-        + E(38, 40, 23, 18, c) + S('M20 46 C26 34 34 52 42 40 C48 32 54 44 58 38', gold, 3.2, { cap: 'round' })
-        + S('M24 42 l-2 -3 M32 46 l1 3 M44 38 l-1 -3 M51 41 l1 3', gold, 1.4, { cap: 'round' })
-        + P('M58 36 q8 -2 10 -10 l2 -6 l4 4 l-3 2 q4 4 -2 8 q-4 6 -10 8z', gold) + C(69, 25, 1.4, INK)
-        + S('M70 21 l3 -5 M72 23 l5 -3', gold, 1.4, { cap: 'round' });
-      if (lid) g += E(38, 24, 11, 3.6, gold) + C(38, 18.5, 4.4, '#F4EFE6') + CS(38, 18.5, 4.4, gold, 1.4);
-      break;
-    case 'celadon':
-      g += S('M16 32 q-12 6 -2 18', '#98B8BB', 5, { cap: 'round' }) + P('M58 36 q12 -4 14 -18 l4 2 q-2 18 -16 22z', '#B4CFD0')
-        + P('M18 44 C16 28 26 24 38 24 C50 24 60 28 58 44 C57 54 48 58 38 58 C28 58 19 54 18 44Z', '#B4CFD0')
-        + S('M24 34 l6 6 l-2 6 M36 30 l4 8 l6 2 M44 46 l6 -4 l2 6 M28 50 l6 -3', '#7C9EA2', 0.8, { o: 0.9 })
-        + E(29, 34, 6, 3.5, '#fff', 0.4);
-      if (lid) g += E(38, 24, 10, 3.2, '#98B8BB') + C(38, 19, 3.6, '#98B8BB');
-      g += S('M17 44 C30 47 46 47 59 44', gold, 1.4);
-      break;
-  }
-  return `<svg viewBox="0 0 80 64" width="${size}" height="${Math.round(size * 64 / 80)}" aria-hidden="true">${g}</svg>`;
+  return `<svg viewBox="0 0 80 64" width="${size}" height="${Math.round(size * 64 / 80)}" aria-hidden="true">${teapotShapes(shape, clay, { lid })}</svg>`;
 }
-
-/** Where light catches the body, for the shine of a well-seasoned pot (TeapotArt.glint). */
-export const TEAPOT_GLINT = { fanggu: [27, 39], panhu: [30, 32], shipiao: [33, 37] };
-/** Where the lid sits, for an open pot's tea surface (TeapotArt.opening). */
-export const TEAPOT_OPENING = { shipiao: [38, 22, 9], fanggu: [38, 29.5, 15], panhu: [38, 24, 13], celadon: [38, 24, 10] };
+export { TEAPOT_OPENING, TEAPOT_GLINT, teapotLidShapes } from './teapots.js';
 
 // ------------------------------------------------------------------ tea packages
 
