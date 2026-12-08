@@ -64,7 +64,7 @@ function counters(s) {
  * VOICE.md: a verb first, a number, nothing more.
  */
 export const TASKS = {
-  tap: { counter: 'taps', line: 'Tap Bun {n} times', goal: (s) => (s.days.length < 3 ? 60 : s.days.length < 10 ? 120 : 200) },
+  tap: { counter: 'taps', line: 'Tap Bun {n} times', goal: (s) => { const n = s.days.length; return n < 3 ? 60 : n < 10 ? 120 : n < 30 ? 200 : n < 60 ? 300 : 400; } },
   peak: { counter: 'peaks', line: 'Tap Bun all the way up', goal: () => 1 },
   sip: { counter: 'sips', line: 'Drink {n} cups with Bun', goal: (s) => (s.table.filter(Boolean).length > 1 ? 3 : 2), when: (s) => s.table.some(Boolean) },
   brew: { counter: 'days', line: 'Brew the tea of the day', goal: () => 1, when: (s, c) => !c.brewed },

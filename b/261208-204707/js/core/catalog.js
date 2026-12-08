@@ -153,7 +153,7 @@ export const TEAS = [
     'Flat pan-fired leaves. Nutty and fresh.',
     'Long Jing means Dragon Well. The leaves are pressed flat by hand in hot woks, which gives them their toasty, chestnut sweetness.',
     { zps: 0.1 }, 80),
-  tea('milk', 'Milk oolong', '奶', 'oolong', 'Oolong', 'Taiwan', J('round', '#9CC79A', '#EDE6D2', '#4E7A4E', 'leafBalls'), ['Creamy', 'Buttery', 'Floral'],
+  tea('milk', 'Milk oolong', '奶', 'oolong', 'Oolong', 'Taiwan', J('round', '#9CC79A', '#EDE6D2', '#4E7A4E', 'leafBalls'), ['Creamy', 'Buttery', 'Sweet', 'Floral'],
     'Creamy and buttery, from the Jin Xuan tea plant.',
     'Made from Jin Xuan, a tea plant bred in Taiwan in the 1980s. Its leaves taste naturally creamy, no milk needed.',
     { tap: 1 }, 150),
