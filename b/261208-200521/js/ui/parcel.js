@@ -35,6 +35,8 @@ const LINES = {
   // A gift of the day (js/core/road.js): free, and the cat makes a little show of it.
   gift: ['Mrrp! A gift. Free, don’t tell anyone.', 'For you. Wrapped it myself, with paws.',
     'A present! No coins today. Just this once.', 'Mrr. Guess what’s inside. No, don’t. Open it!'],
+  // A newcomer's gift from the friend who shared the link (js/core/invite.js).
+  friendGift: ['Mrrp! A friend sent you this. Wrapped it twice.', 'Mail! A friend says: welcome to the terrace.'],
 };
 
 /** What a gift is, in a word, for the card's label. */
@@ -79,7 +81,7 @@ function itemArt(kind, it) {
 /** The cup on the card: large, on a saucer, full of the tea on the table, steaming. */
 function cupCardArt(s, it) {
   const main = s.slots.find(Boolean);
-  const liquor = A.LIQUOR[main ? G.item('tea', main).group : 'greenWhite'];
+  const liquor = A.liquorOf(main && G.item('tea', main));
   const wisp = (x, d) => `<path class="pf-steam" style="animation-delay:${d}s" d="M${x} 20 q-3 -5 0 -9 t0 -9" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>`;
   return `<svg class="pf-cupart" viewBox="4 -2 52 56">
     <ellipse cx="30" cy="49.5" rx="22" ry="4.2" fill="#000" opacity="0.12"/>
@@ -129,18 +131,19 @@ function landing(s, kind, it, result) {
 }
 
 function cardInfo(kind, it, gift) {
+  const from = gift === 'friend' ? t('A gift from a friend') : t('A gift from the cat');
   if (kind === 'cup') {
-    return { banner: gift ? t('A gift from the cat') : t('Added to your collection'), label: t('Cup no. {n}', { n: CUPS.indexOf(it) + 1 }), seal: gift ? '礼' : '杯',
+    return { banner: gift ? from : t('Added to your collection'), label: t('Cup no. {n}', { n: CUPS.indexOf(it) + 1 }), seal: gift ? '礼' : '杯',
       sub: tc(it.material), tags: [], story: tc(CUP_STORY[it.id] || it.fact), cup: true,
       effect: `${effectText('cup', it)}<small>${t('Earns on the table and in the cabinet.')}</small>` };
   }
   if (gift && kind !== 'tea') {
     const effect = kind === 'cup' ? effectText('cup', it) : kind === 'accessory' ? t('In the wardrobe now') : t('In the decor now');
-    return { banner: t('A gift from the cat'), label: t(kind === 'accessory' ? SLOT_LABEL[it.slot] || 'Gift' : GIFT_LABEL[kind] || 'Gift'), seal: '礼', sub: '', tags: [], story: tc(it.fact || it.story || ''), effect };
+    return { banner: from, label: t(kind === 'accessory' ? SLOT_LABEL[it.slot] || 'Gift' : GIFT_LABEL[kind] || 'Gift'), seal: '礼', sub: '', tags: [], story: tc(it.fact || it.story || ''), effect };
   }
   if (kind === 'tea') {
     return {
-      banner: gift ? t('A gift from the cat') : t('Added to your collection'), label: t('Tea no. {n}', { n: G.TEAS.indexOf(it) + 1 }), seal: it.glyph,
+      banner: gift ? from : t('Added to your collection'), label: t('Tea no. {n}', { n: G.TEAS.indexOf(it) + 1 }), seal: it.glyph,
       sub: lang === 'ru' ? `${tc(it.style)} · ${tc(it.region)}` : `${it.style} from ${it.region}`,
       tags: (it.tags || []).map(tc), story: tc(it.story || it.fact), hint: tc(bestIn(it)), effect: effectText('tea', it),
     };
@@ -156,10 +159,10 @@ function cardInfo(kind, it, gift) {
 export function deliver(ctx, kind, id, result = {}) {
   const it = G.item(kind, id);
   const rm = reduceMotion();
-  const gift = !!result.gift;
+  const gift = !!result.gift, fromFriend = result.from === 'friend';
   const seal = gift ? '礼' : '茶';
   const name = tc(it.name);
-  const lines = gift ? LINES.gift : G.priceOf(it) >= 100000 ? LINES.big : LINES[kind === 'tea' ? 'tea' : 'ware'];
+  const lines = fromFriend ? LINES.friendGift : gift ? LINES.gift : G.priceOf(it) >= 100000 ? LINES.big : LINES[kind === 'tea' ? 'tea' : 'ware'];
   const catLine = t(lines[Math.floor(Math.random() * lines.length)], { name });
   const land = landing(ctx.state, kind, it, result);
   const art = itemArt(kind, it);
@@ -190,7 +193,7 @@ export function deliver(ctx, kind, id, result = {}) {
     <div class="pf-parcel"><svg viewBox="0 0 110 86" width="110" height="86"></svg></div>
     <div class="pf-bubble">${catLine}</div>
     <div class="pf-pill pf-hint-deliver">${t('Tap the parcel to untie it')}</div>
-    <div class="pf-head"><div class="pf-kicker">${gift ? t('A gift from the cat') : kind === 'tea' ? t('New tea') : t('New teaware')}</div><div class="pf-title">${t('Open the paper')}</div></div>
+    <div class="pf-head"><div class="pf-kicker">${fromFriend ? t('A gift from a friend') : gift ? t('A gift from the cat') : kind === 'tea' ? t('New tea') : t('New teaware')}</div><div class="pf-title">${t('Open the paper')}</div></div>
     <svg class="pf-brew" viewBox="0 0 390 844" aria-hidden="true"></svg>
     <div class="pf-brew-head"><div class="pf-kicker">${t('First brew')}</div><div class="pf-title">${kind === 'tea' ? brewHeading(it) : ''}</div>
       <div class="pf-brew-note">${t('Bun is brewing your first cup')}</div></div>
@@ -293,7 +296,7 @@ export function deliver(ctx, kind, id, result = {}) {
   }
 
   function showCard() {
-    const c = cardInfo(kind, it, gift);
+    const c = cardInfo(kind, it, fromFriend ? 'friend' : gift);
     const where = kind === 'accessory' ? t('To the wardrobe') : ['plant', 'pot', 'cushion', 'rug'].includes(kind) ? t('To the decor')
       : (kind === 'tea' || kind === 'cup') && (result.slot ?? result.place ?? -1) < 0 ? t('Put it in the collection') : t('Place it on the table');
     box.insertAdjacentHTML('beforeend', `<div class="pf-card-wrap">

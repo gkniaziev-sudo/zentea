@@ -89,4 +89,7 @@ export function ask(text) {
   return Promise.resolve(window.confirm(text));
 }
 
+/** The Mini App's start parameter (`startapp` in its link), or `?startapp=` on a plain page. */
+export const startParam = () => (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || new URLSearchParams(location.search).get('startapp') || null;
+
 export const userName =() => (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.first_name) || null;

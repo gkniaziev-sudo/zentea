@@ -30,6 +30,8 @@ import * as DE from './ui/decor.js';
 import * as TD from './ui/teaday.js';
 import { brewHeading } from './ui/brew.js';
 import * as PL from './places.js';
+import * as IV from './core/invite.js';
+import { deliver } from './ui/parcel.js';
 
 registerSheet('shop', shopSheet);
 registerSheet('wardrobe', wardrobeSheet);
@@ -230,7 +232,7 @@ function potHUD() {
   btn.classList.toggle('ready', st === 'ready');
   $('potLabel').textContent = st === 'idle' ? t('Brew') : st === 'ready' ? t('Pour +{n}', { n: fmtZen(state.pot.zen) }) : potTime(PT.potLeft(state, n));
   $('potBar').style.width = `${Math.round(100 * PT.potProgress(state, n))}%`;
-  btn.setAttribute('aria-label', st === 'idle' ? t('Brew a pot') : $('potLabel').textContent);
+  btn.setAttribute('aria-label', st === 'idle' ? t('Infusions on a timer') : $('potLabel').textContent);
   if (st === 'ready' && !state.pot.told) {
     state.pot.told = true; saveSoon();
     if (!ui.brewing && !sheetOpen()) { S.chime(0.5); say(line(LINES.potReady), 4200); }
@@ -317,7 +319,7 @@ export function renderScene() {
   $('cupHits').innerHTML = SC.cupHits(state);
   const guest = guestHere();
   const room = guestRoom();
-  $('guestLayer').innerHTML = SC.guestSVG(guest, guest && guest.served ? A.LIQUOR[BY_ID.tea[guest.served].group] : null, room);
+  $('guestLayer').innerHTML = SC.guestSVG(guest, guest && guest.served ? A.liquorOf(BY_ID.tea[guest.served]) : null, room);
   $('guestHit').hidden = !guest;
   if (guest) Object.assign($('guestHit').style, { top: `${room.feet - room.h - 6}px`, height: `${room.h + 16}px` });
   if (guest) $('guestHit').setAttribute('aria-label', tc(GU.GUEST[guest.id].name));
@@ -376,6 +378,7 @@ function placeBun(animate) {
   // Some cushions seat him higher (iOS seatLift); the shadow still measures from the cushion.
   el.style.transform = `translateY(${-(rest + A.seatLift(seatOn))}px)`;
   app.classList.toggle('floating', rest > 0.5);
+  app.style.setProperty('--bun-lift', `${Math.round(rest + A.seatLift(seatOn))}px`);   // his word rises with him
   $('lip').style.display = rest > 18 ? 'none' : '';
   updateShadow(rest);
 }
@@ -632,6 +635,13 @@ function closeWelcome() {
   $('welcome').hidden = true;
   app.classList.remove('welcoming');
   setTimeout(() => { if (!state.flags.tapped) say(line(LINES.tapHint), 60000); }, 500);
+  // Came through a friend's link: the cat brings their cup first (js/core/invite.js).
+  if (state.flags.friendGift === 'due') setTimeout(() => {
+    const id = IV.grantFriendGift(state);
+    if (!id) return;
+    save();
+    deliver(ctx, 'cup', id, { gift: true, from: 'friend', place: state.table.indexOf(id) });
+  }, 900);
 }
 
 function showAway(gain) {
@@ -737,6 +747,9 @@ async function boot() {
   if (params.has('guestLeaves') && state.guest) state.guest.leaves = now() + 1000 * (Number(params.get('guestLeaves')) || 0);
   // ?guest=panda brings that guest today (with ?days and ?teas, since guests come from the second day of tea).
   if (params.has('guest') && GU.GUEST[params.get('guest')]) { state.guest = null; state.guestDay = null; const g = GU.guestToday(state, now()); if (g) { GU.entry(state, g.id).visits -= 1; g.id = params.get('guest'); g.wish = GU.GUEST[g.id].wishes[0]; GU.entry(state, g.id).visits += 1; } }
+  // ?robe=dragon puts that robe on (to look at the legendary ones).
+  if (params.has('robe') && BY_ID.robe[params.get('robe')]) { const r = params.get('robe'); if (!state.robes.includes(r)) state.robes.push(r); state.outfit.robe = r; }
+  IV.markInvite(state, P.startParam());   // came through a friend's link (after ?debug=fresh, so it can be tried)
   const gone = saved ? now() - state.lastSeen : 0;   // how long the game was closed, for Bun's hello
   const away = saved ? G.tick(state, now()) : { away: false };
   if (state.flags.altarOpened) app.classList.add('altar-opened');

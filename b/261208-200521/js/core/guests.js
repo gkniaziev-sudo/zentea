@@ -56,6 +56,7 @@ export const REWARDS = {
 };
 export const FIRST_DAY = 3;    // the day of play the first guest comes on (teaDay)
 export const STAY = 3600e3;     // a guest stays an hour
+export const POUR_GAP = 5 * 60e3;   // at least five minutes between cups for a guest (the user's call: no cups non-stop)
 export const GAP = 3 * 3600e3;  // the next comes about three hours after one leaves
 export const VISITS = 3;        // up to three a day
 
@@ -143,7 +144,7 @@ export function serveGuest(s, teaId, now) {
   if (!g || !present(s, now) || g.served || !s.teas.includes(teaId)) return { ok: false };
   if (!fits(WHIM[g.wish], teaId)) return { ok: false, wrong: true };
   const z = guestZen(s, g.id, now);
-  g.served = teaId; g.pours = 1;
+  g.served = teaId; g.pours = 1; g.pouredAt = now;
   const e = entry(s, g.id);
   const before = friendLevel(s, g.id);
   e.served += 1; e.gifts += 1;
@@ -155,11 +156,19 @@ export function serveGuest(s, teaId, now) {
   return { ok: true, zen: z, level: after > before ? after : 0, friend: after === 1 && before === 0, made };
 }
 
+/** Minutes until the guest can have another cup (at least 1), or 0 when one can be poured now. */
+export function nextCupIn(s, now) {
+  const g = present(s, now);
+  if (!g || !g.served || !g.pouredAt) return 0;
+  const wait = g.pouredAt + POUR_GAP - now;
+  return wait > 0 ? Math.ceil(wait / 60e3) : 0;
+}
+
 /** One more cup for a guest who has had tea: no zen, only the company. Returns the pours so far, or 0. */
 export function pourMore(s, now) {
   const g = present(s, now);
-  if (!g || !g.served) return 0;
-  g.pours = (g.pours || 1) + 1;
+  if (!g || !g.served || nextCupIn(s, now)) return 0;
+  g.pours = (g.pours || 1) + 1; g.pouredAt = now;
   return g.pours;
 }
 
