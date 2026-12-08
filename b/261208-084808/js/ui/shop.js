@@ -12,6 +12,7 @@ import * as P from '../platform.js';
 import { deliver } from './parcel.js';
 import * as SC from '../scene.js';
 import { decorList, tryOn } from './decor.js';
+import { sectionNav, moreHint } from './scrollhints.js';
 
 const LOCK = '<svg class="lock" viewBox="0 0 12 14" aria-hidden="true"><rect x="1.5" y="6" width="9" height="7" rx="1.6" fill="currentColor"/><path d="M3.5 6 V4.2 a2.5 2.5 0 0 1 5 0 V6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
 const COIN = '<span class="coin-dot" aria-hidden="true"></span>';
@@ -74,7 +75,9 @@ export function shopSheet(el, ctx, arg = {}) {
       ${tab === 'tea' && !view ? slotPicker(s) : ''}
       <div class="sh-body" id="shBody">${view ? (view.card ? card(s, ...view.card) : placeChoice(s, view.place)) : tab === 'teaware' ? teawareList(s) : tab === 'decor' ? decorList(s) : teaList(s)}</div>`;
     const body = el.querySelector('#shBody');
+    if (!view) sectionNav(body);
     if (!view) body.scrollTop = scroll[tab] || 0;
+    moreHint(el, body);
     body.addEventListener('scroll', () => { if (!view) scroll[tab] = body.scrollTop; });
     if (tab === 'teaware' && !s.flags.upgradesExplained) { s.flags.upgradesExplained = true; ctx.save(); }
   }
@@ -154,12 +157,13 @@ export function shopSheet(el, ctx, arg = {}) {
   function slotPicker(s) {
     const n = G.teaSlots(s);
     if (pickedSlot >= n) pickedSlot = 0;
-    return `<div class="slots" role="radiogroup" aria-label="${t('Tea slots')}">${[0, 1, 2].map((i) => {
+    return `<p class="slots-note">${t('Tap a slot, then Use on a tea.')}</p><div class="slots" role="radiogroup" aria-label="${t('Tea slots')}">${[0, 1, 2].map((i) => {
       const id = s.slots[i];
-      if (i >= n) return `<div class="slot locked">${LOCK}<span>${i === 1 ? t('with the chaban') : t('with the shelf')}</span></div>`;
+      // As iOS: three tiles, the jar large over its name; a locked one says what opens it.
+      if (i >= n) return `<div class="slot locked" aria-label="${i === 1 ? t('with the chaban') : t('with the shelf')}"><span class="slot-art">${LOCK}</span><span class="slot-name">${i === 1 ? t('Chaban') : t('Shelf')}</span></div>`;
       const tea = id && BY_ID.tea[id];
-      return `<button class="slot${i === pickedSlot ? ' picked' : ''}" data-slot="${i}" role="radio" aria-checked="${i === pickedSlot}">
-        ${tea ? A.jarSVG(tea, { size: 26 }) : '<span class="slot-empty"></span>'}<span>${tea ? tc(tea.name) : t('Slot {n}', { n: i + 1 })}</span></button>`;
+      return `<button class="slot${i === pickedSlot ? ' picked' : ''}${tea ? '' : ' empty'}" data-slot="${i}" role="radio" aria-checked="${i === pickedSlot}" aria-label="${t('Slot {n}', { n: i + 1 })}${tea ? `, ${tc(tea.name)}` : ''}">
+        <span class="slot-art">${tea ? A.jarSVG(tea, { size: 40 }) : '<span class="slot-plus">+</span>'}</span><span class="slot-name">${tea ? tc(tea.name) : t('Empty')}</span></button>`;
     }).join('')}</div>`;
   }
 
@@ -187,6 +191,12 @@ export function shopSheet(el, ctx, arg = {}) {
         </div>`;
       up = `${ms}<button class="btn-wide ${can ? 'gold' : 'locked'}" data-upgrade="${kind}:${id}">${can ? '' : LOCK}${t('Upgrade')} <b>+${n1(out(lvl + 1) - out(lvl))} ${t('zen/sec')}${tapPart}</b>${x2} ${t('for {n}', { n: zen(cost) })}</button>
         <div class="card-small">${t('Now {a} zen/sec, next {b}', { a: n1(out(lvl)), b: n1(out(lvl + 1)) })}</div>`;
+      // Several levels at once: up to the next ×2, and as far as the zen in hand goes.
+      const toMs = G.upgradeCostTo(s, kind, id, to), max = G.maxUpgrade(s, kind, id);
+      const multi = [];
+      if (to > lvl + 1) multi.push(`<button class="btn-up ${s.zen >= toMs ? 'gold' : 'locked'}" data-upto="${kind}:${id}:${to}">${s.zen >= toMs ? '' : LOCK}${t('To Lv {n}', { n: to })} <span class="x2">×2</span><small>${zen(toMs)}</small></button>`);
+      if (max.to > lvl + 1 && max.to !== to) multi.push(`<button class="btn-up gold" data-upto="${kind}:${id}:${max.to}">${t('All in: Lv {n}', { n: max.to })}<small>${zen(max.cost)}</small></button>`);
+      if (multi.length) up += `<div class="up-multi">${multi.join('')}</div>`;
     }
     const k = kind === 'vessel' ? 'teaware' : 'cup';
     return `<div class="card">
@@ -267,9 +277,9 @@ export function shopSheet(el, ctx, arg = {}) {
     if (b.dataset.slot) { pickedSlot = Number(b.dataset.slot); P.haptic('light'); draw(); return; }
     if (b.dataset.buy) { const [k, id] = b.dataset.buy.split(':'); buy(k, id); return; }
     if (b.dataset.use) { const [k, id] = b.dataset.use.split(':'); use(k, id); return; }
-    if (b.dataset.upgrade) {
-      const [k, id] = b.dataset.upgrade.split(':');
-      const r = G.upgrade(st(), k, id);
+    if (b.dataset.upgrade || b.dataset.upto) {
+      const [k, id, to] = (b.dataset.upgrade || b.dataset.upto).split(':');
+      const r = to ? G.upgradeTo(st(), k, id, Number(to)) : G.upgrade(st(), k, id);
       if (!r.ok) { P.haptic('warning'); ctx.toast(t('Not enough zen yet')); return; }
       ctx.save(); ctx.renderScene(); ctx.renderHUD(); draw();
       if (r.milestone) {
@@ -278,6 +288,10 @@ export function shopSheet(el, ctx, arg = {}) {
         el.querySelector('.card-art')?.classList.add('ms-flare');
         const it = k === 'vessel' ? BY_ID.teaware[id] : BY_ID.cup[id];
         ctx.toast(t('{name}, Lv {n}: earns twice as much!', { name: tc(it.name), n: r.lvl }), 3200, { top: true });
+      } else if (to) {
+        S.upgrade(); P.haptic('success');
+        const it = k === 'vessel' ? BY_ID.teaware[id] : BY_ID.cup[id];
+        ctx.toast(t('{name}: Lv {a} → {b}', { name: tc(it.name), a: r.from, b: r.lvl }), 2600, { top: true });
       } else { S.upgrade(); P.haptic('success'); }
       return;
     }

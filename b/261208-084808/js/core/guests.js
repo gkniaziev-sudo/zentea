@@ -6,24 +6,34 @@
 // fruit) and asks for one of Bun's whims within it. A tea from the collection that answers it is
 // drunk at once: the guest pays some zen, leaves a small gift and stays on the deck till the day
 // ends. A wrong one is answered with what it tastes of, as Bun does. The guest book keeps who came,
-// how often, what they drank and their gifts; five teas served and a guest is a friend, who pays
-// half again. Like the day's tasks, everything is picked from the date, so reloads change nothing.
+// how often, what they drank and their gifts. Friendship grows with teas served (the user's pick of
+// the ideas, Dec 2026): 5 a friend (pays ×1.5, gives Bun its cushion), 15 a close friend (×1.75, a
+// plant for the terrace), 30 a best friend (×2, a clay figure of itself for the tea table); and every
+// ten gifts make something for Bun to wear (bamboo shoots a sprig, lotus seeds a leaf hat, blue
+// feathers a feather). Like the day's tasks, everything is picked from the date, so reloads change nothing.
 import { BY_ID, TEAS } from './catalog.js';
-import { dayKey, zenPerSecond } from './game.js';
+import { dayKey, zenPerSecond, FRIEND_LEVELS, FRIEND_PAY, friendLevel, grantGiftItems } from './game.js';
 import { WHIM, fits, count } from './daily.js';
 
 export const GUESTS = [
   { id: 'panda', name: 'Panda', likes: 'Likes sweet, soft tea.', wishes: ['sweet', 'creamy', 'honey', 'soft'],
-    hello: 'Hello. I smelled tea from the bamboo grove.', thanks: 'Mmm. I could nap here.', gift: 'Bamboo shoot' },
+    hello: 'Hello. I smelled tea from the bamboo grove.', thanks: 'Mmm, tasty tea! Thank you, Bun.', gift: 'Bamboo shoot' },
   { id: 'frog', name: 'Frog', likes: 'Likes fresh, green tea.', wishes: ['fresh', 'herbal', 'nutty'],
-    hello: 'Ribbit. It rained all night. Is the kettle on?', thanks: 'Ribbit! Like a pond in spring.', gift: 'Lotus seed' },
+    hello: 'Ribbit. It rained all night. Is the kettle on?', thanks: 'Ribbit! Tasty tea, like a pond in spring. Thank you!', gift: 'Lotus seed' },
   { id: 'bird', name: 'Bluebird', likes: 'Likes flowers and fruit.', wishes: ['floral', 'fruity'],
-    hello: 'Tweet! I flew over three mountains for this.', thanks: 'Tweet tweet! I’ll sing about it.', gift: 'Blue feather' },
+    hello: 'Tweet! I flew over three mountains for this.', thanks: 'Tweet! What tasty tea! Thank you!', gift: 'Blue feather' },
 ];
 export const GUEST = Object.fromEntries(GUESTS.map((g) => [g.id, g]));
 
-/** Five teas served and a guest is a friend, who pays half again. */
-export const FRIEND_AT = 5;
+/** Teas served for the first level of friendship. */
+export const FRIEND_AT = FRIEND_LEVELS[0];
+export const FRIEND_NAMES = ['', 'Friend', 'Close friend', 'Best friend'];
+/** What each level gives, by guest: [kind, id] in the catalogue. */
+export const REWARDS = {
+  panda: { cushion: 'panda', plant: 'grove', pet: 'panda', wear: 'sprig' },
+  frog: { cushion: 'lily', plant: 'iris', pet: 'frog', wear: 'lotushat' },
+  bird: { cushion: 'sky', plant: 'camellia', pet: 'bird', wear: 'feather' },
+};
 export const FIRST_DAY = 2;    // days of tea before the first guest comes
 
 function rng(seed) {
@@ -40,12 +50,13 @@ const pick = (r, list) => list[Math.floor(r() * list.length)];
 
 export const book = (s) => (s.guestBook = s.guestBook || {});
 export const entry = (s, id) => (book(s)[id] = book(s)[id] || { visits: 0, served: 0, teas: {}, gifts: 0 });
-export const isFriend = (s, id) => (book(s)[id]?.served || 0) >= FRIEND_AT;
+export const isFriend = (s, id) => friendLevel(s, id) >= 1;
+/** Teas still to serve for the next level, or 0 at best friend. */
+export const toNextLevel = (s, id) => { const n = FRIEND_LEVELS[friendLevel(s, id)]; return n ? n - (book(s)[id]?.served || 0) : 0; };
 
-/** What a guest pays: a little more than Bun's whim, half again from a friend. */
+/** What a guest pays: a little more than Bun's whim, more from a friend (×1.5, ×1.75, ×2). */
 export function guestZen(s, id, now) {
-  const z = 300 + 2400 * zenPerSecond(s, now);
-  return Math.round(isFriend(s, id) ? z * 1.5 : z);
+  return Math.round((300 + 2400 * zenPerSecond(s, now)) * FRIEND_PAY[friendLevel(s, id)]);
 }
 
 /**
@@ -71,7 +82,10 @@ export const canAnswer = (s) => !!s.guest && s.teas.some((t) => fits(WHIM[s.gues
 /** The cheapest tea in the shop that would answer, for the cat's hint. */
 export const shopTeaFor = (s) => TEAS.filter((t) => !s.teas.includes(t.id) && fits(WHIM[s.guest.wish], t.id)).sort((a, b) => a.price - b.price)[0] || null;
 
-/** Offers today's guest a tea. Returns { ok, zen, friend (just became one) } or { ok: false, wrong }. */
+/**
+ * Offers today's guest a tea. Returns { ok, zen, level (the friendship level just reached, or 0),
+ * made (accessories just made from gifts) } or { ok: false, wrong }.
+ */
 export function serveGuest(s, teaId, now) {
   const g = s.guest;
   if (!g || g.day !== dayKey(now) || g.served || !s.teas.includes(teaId)) return { ok: false };
@@ -79,11 +93,14 @@ export function serveGuest(s, teaId, now) {
   const z = guestZen(s, g.id, now);
   g.served = teaId;
   const e = entry(s, g.id);
+  const before = friendLevel(s, g.id);
   e.served += 1; e.gifts += 1;
+  const after = friendLevel(s, g.id);
+  const made = grantGiftItems(s);
   e.teas[teaId] = (e.teas[teaId] || 0) + 1;
   count(s, 'guests');
   s.zen += z; s.earned += z;
-  return { ok: true, zen: z, friend: e.served === FRIEND_AT };
+  return { ok: true, zen: z, level: after > before ? after : 0, friend: after === 1 && before === 0, made };
 }
 
 /** The tea a guest has had most often, or null. */

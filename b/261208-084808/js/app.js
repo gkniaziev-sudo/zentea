@@ -70,6 +70,21 @@ function scaleStage() {
   const k = Math.max(w / 390, h / 844);
   stage.style.transform = `translateX(-50%) scale(${k})`;
   stage.dataset.k = k;
+  if (typeof renderScene === 'function' && $('guestLayer')?.innerHTML) renderScene();
+}
+
+/**
+ * Where today's guest can sit, in scene units: feet just above the dock (which is in screen pixels, so on
+ * a phone with a deep bottom inset it covers more of the deck) and head below the altar, or its label
+ * while that still shows; the guest shrinks a little if the gap is short. The user saw the Shop button
+ * over the frog in Telegram.
+ */
+function guestRoom() {
+  const k = +stage.dataset.k || 1, dock = $('dock');
+  const dockTop = dock ? 844 - (app.getBoundingClientRect().bottom - dock.getBoundingClientRect().top) / k : 844;
+  const feet = Math.min(754, dockTop - 6);
+  const top = app.classList.contains('altar-opened') ? 646 : 660;
+  return { feet, top, h: Math.max(40, feet - top) };
 }
 
 function isNight() {
@@ -95,6 +110,17 @@ function nextLine() {
   el.classList.add('show');
   ui.lastLine = item.text;
   bubbleTimer = setTimeout(() => { el.classList.remove('show'); bubbleTimer = setTimeout(nextLine, 350); }, item.ms);
+}
+/** The guest's own line, in a bubble over their head on the deck. */
+let guestTimer = null;
+function guestSay(text, ms = 3800) {
+  const el = $('guestSay'), room = guestRoom(), g = guestHere();
+  if (!el || !g) return;
+  el.textContent = text;
+  el.style.top = `${room.feet - Math.min(room.h, 80) - 58}px`;
+  el.classList.add('show');
+  clearTimeout(guestTimer);
+  guestTimer = setTimeout(() => el.classList.remove('show'), ms);
 }
 function hush() { queue.length = 0; clearTimeout(bubbleTimer); bubbleTimer = null; $('bubble').classList.remove('show'); }
 const line = (group) => pick(group, lang, ui.lastLine);
@@ -266,8 +292,10 @@ export function renderScene() {
   $('steamLayer').innerHTML = SC.steamSVG(state, { empty: ui.emptyCups, look: d });
   $('cupHits').innerHTML = SC.cupHits(state);
   const guest = guestHere();
-  $('guestLayer').innerHTML = SC.guestSVG(guest, guest && guest.served ? A.LIQUOR[BY_ID.tea[guest.served].group] : null);
+  const room = guestRoom();
+  $('guestLayer').innerHTML = SC.guestSVG(guest, guest && guest.served ? A.LIQUOR[BY_ID.tea[guest.served].group] : null, room);
   $('guestHit').hidden = !guest;
+  if (guest) Object.assign($('guestHit').style, { top: `${room.feet - room.h - 6}px`, height: `${room.h + 16}px` });
   if (guest) $('guestHit').setAttribute('aria-label', tc(GU.GUEST[guest.id].name));
   placeBun(false);
 }
@@ -314,6 +342,7 @@ function goTo(id) {
   setTimeout(() => say(t(PL.PLACE[id].line), 5000), 1300);
 }
 
+let lastBunTap = 0;
 let seatOn = 'red';   // the cushion on the deck, for how high Bun sits
 /** Bun's resting height for his level; a level-up eases him up over 4 s. */
 function placeBun(animate) {
@@ -328,9 +357,10 @@ function placeBun(animate) {
 }
 function updateShadow(rest, lift = 0) {
   const h = rest + lift;
-  const k = Math.max(0.35, 1 - h / 140);
+  const k = Math.max(0.5, 1 - h / 200);
+  // On the cushion a soft contact shadow; floating, a clear one that shrinks and fades as he rises.
   $('bunShadow').style.transform = `scale(${k})`;
-  $('bunShadow').style.opacity = h < 2 ? 0 : 0.45 * k;
+  $('bunShadow').style.opacity = h < 2 ? 0.5 : 0.35 + 0.55 * k;
 }
 
 // ---------------------------------------------------------------- taps
@@ -647,7 +677,7 @@ async function boot() {
     setTimeout(() => say(!state.flags.tapped ? line(LINES.tapHint) : due ? line(LINES.teaReady) : line(LINES.hello), state.flags.tapped ? 4200 : 60000), 900);
   }
 
-  $('bunLift').addEventListener('pointerdown', onBunTap);
+  $('bunLift').addEventListener('pointerdown', (e) => { lastBunTap = Date.now(); onBunTap(e); });
   $('cupHits').addEventListener('pointerdown', onCupTap);
   $('brewBtn').addEventListener('click', startBrew);
   $('brewTap').addEventListener('click', brewNext);
@@ -657,7 +687,8 @@ async function boot() {
   $('shopBtn').addEventListener('click', () => openSheet('shop', ctx));
   $('styleBtn').addEventListener('click', () => openSheet('wardrobe', ctx));
   $('altarHit').addEventListener('click', () => openSheet('altar', ctx));
-  $('plantHit').addEventListener('click', () => { if (!DE.isTrying()) openSheet('plant', ctx); });
+  // While tapping Bun, a finger that slips onto the plant doesn't open its card.
+  $('plantHit').addEventListener('click', () => { if (!DE.isTrying() && Date.now() - lastBunTap > 900) openSheet('plant', ctx); });
   // Not for a second after a delivery: its "Place it on the table" button lies over the table (iOS tableTapsFrom).
   $('potBtn').addEventListener('click', () => { if (PT.potState(state, now()) === 'ready') pourPot(); else openSheet('pot', ctx); });
   $('guestHit').addEventListener('click', () => { if (!DE.isTrying() && !app.classList.contains('delivering') && guestHere()) { P.haptic('light'); openSheet('guest', ctx); } });
@@ -688,7 +719,7 @@ async function boot() {
 /** What the sheets need from the app. */
 export const ctx = {
   get state() { return state; },
-  render, renderScene, renderHUD, save, say, hush, toast, line, $, app, stage, reset, goTo, isNight, sip, pourPot,
+  render, renderScene, renderHUD, save, say, guestSay, hush, toast, line, $, app, stage, reset, goTo, isNight, sip, pourPot,
   close: () => closeSheet(ctx),
   openShop(tab) { closeSheet(ctx); openSheet('shop', ctx, { tab }); },
   openSheet(name, arg) { closeSheet(ctx); openSheet(name, ctx, arg); },

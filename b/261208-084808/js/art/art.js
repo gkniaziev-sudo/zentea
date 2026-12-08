@@ -1,11 +1,13 @@
 // Fills the design templates (designs.js) the way each design's renderVals does, and draws the
 // few things that exist only in the iOS code: cups (TeaCup.swift CupArt), the table, the chaban,
 // the bamboo shelf and the growing altar's flames and lanterns. Everything is an SVG string.
+import { GUEST_ART } from './guests.js';
 import * as D from './designs.js';
 import { isExtra, extraArt, extraIcon } from './accessories.js';
 import * as DC from './decor.js';
 import { PLANTS_DETAILED } from './plants.js';
 import { CUSHIONS_DETAILED } from './cushions.js';
+import { FRIEND_CUSHIONS, FRIEND_PLANTS } from './friends.js';
 import { furnitureSVG } from './furniture.js';
 import { teapotSVG, jarSVG, JAR_BOTTOM } from './teaart.js';
 export { teapotSVG, jarSVG, JAR_BOTTOM };
@@ -74,7 +76,10 @@ export function bunSVG(robe, outfit = {}, { closed = false, blink = false, size 
     closedDisp: blink ? 'none" class="eyes-closed' : on(closed),
   });
   // Face items added in iOS after the design go over his face, under the hand items.
-  svg = svg.replace('<!--extra-->', isExtra(f) ? extraArt(f) : '');
+  svg = svg.replace('<!--extra-->', [a, f, h].filter(isExtra).map(extraArt).join(''));
+  // The code robe (web version only): green glyphs running down the hem, clipped to the robe.
+  if (p === 'code') svg = svg.replace('</defs>', '</defs>' + coatTails());
+  if (p === 'code') svg = svg.replace(/(<path d="M15 104 C38 122 122 122 145 104 C144 130 117 139 80 139 C43 139 16 130 15 104Z" fill="url\(#robe[^)]*\)"><\/path>)/, '$1' + codeRain());
   // The Old master's long beard hangs behind his paws and whatever they hold (the user's call; the design
   // and iOS draw it over them). Brows and moustache stay where they are.
   if (f === 'master') {
@@ -85,37 +90,39 @@ export function bunSVG(robe, outfit = {}, { closed = false, blink = false, size 
   return svg.replace(/font-family="[^"]*Ma Shan Zheng[^"]*"/g, `font-family="${BRUSH}"`);
 }
 
+/** The long coat's tails flaring out behind him, either side. */
+function coatTails() {
+  const tail = 'M24 96 C10 110 2 130 4 147 C14 144 26 142 40 141 C30 128 26 112 30 98Z';
+  const one = `<path d="${tail}" fill="#141615" stroke="#2E3430" stroke-width="1"/><path d="M20 104 C12 118 8 132 9 143" fill="none" stroke="#3A423D" stroke-width="1.2" stroke-linecap="round"/>`;
+  return one + `<g transform="translate(160 0) scale(-1 1)">${one}</g>`;
+}
+
+/** Columns of faint green glyphs on the hem, brightest at each column's foot. */
+function codeRain() {
+  const id = 'cr' + uid();
+  const G = 'ｱｲｳｴｵｶｷｸｹｺ01ﾊﾋﾌﾍﾎ7ﾘﾙ';
+  let cols = '';
+  for (let i = 0; i < 13; i++) {
+    const x = 22 + i * 9.6, n = 3 + ((i * 7) % 4), y0 = 104 + ((i * 5) % 9);
+    for (let j = 0; j < n; j++) {
+      const ch = G[(i * 3 + j * 5) % G.length], last = j === n - 1;
+      cols += `<text x="${x}" y="${y0 + j * 7}" fill="${last ? '#C8FFD8' : '#3BE07A'}" opacity="${last ? 0.85 : 0.25 + 0.12 * j}">${ch}</text>`;
+    }
+  }
+  return `<clipPath id="${id}"><path d="M15 104 C38 122 122 122 145 104 C144 130 117 139 80 139 C43 139 16 130 15 104Z"/></clipPath>`
+    + `<g clip-path="url(#${id})" font-size="6.4" font-family="Menlo, monospace" text-anchor="middle">${cols}</g>`;
+}
+
 // ------------------------------------------------------------------ guests
 
-/**
- * The guests who come for tea (js/core/guests.js) are the design's pets (Bun.dc.html: the panda, the frog
- * and the bluebird, taken out of the wardrobe), cut out of Bun's template, each in its own box.
- */
-const GUEST_BOX = { panda: [-25, 86, 50, 58], frog: [112, 90, 30, 28], bird: [33, 9, 43, 27] };
-const guestArt = {};
-function guestGroup(id) {
-  if (guestArt[id] != null) return guestArt[id];
-  const t = D.BUN_T, at = t.indexOf(`{{d.${id}}}`);
-  if (at < 0) return (guestArt[id] = '');
-  const start = t.lastIndexOf('<g', at);
-  let depth = 0, i = start, end = -1;
-  while (end < 0) {
-    const open = t.indexOf('<g', i + 1), close = t.indexOf('</g>', i + 1);
-    if (close < 0) break;
-    if (open >= 0 && open < close) { depth += 1; i = open; } else if (depth === 0) { end = close + 4; } else { depth -= 1; i = close; }
-  }
-  return (guestArt[id] = t.slice(start, end).replace(/^<g style="display: \{\{d\.\w+\}\}">/, '<g>'));
-}
-/** A guest's shapes scaled into a w×h box at (x, y), feet on its bottom, centred. */
+/** The guests who come for tea (js/core/guests.js), drawn in js/art/guests.js in a 100×100 box, feet on y 98. */
+/** A guest's shapes scaled to height h with its feet at (x, y), centred. */
 export function guestShapes(id, x, y, h) {
-  const [bx, by, bw, bh] = GUEST_BOX[id];
-  const k = h / bh;
-  return `<g transform="translate(${x - (bw * k) / 2} ${y - h}) scale(${k}) translate(${-bx} ${-by})">${guestGroup(id)}</g>`;
+  const k = h / 100;
+  return `<g transform="translate(${x - 50 * k} ${y - 98 * k}) scale(${k})">${GUEST_ART[id] || ''}</g>`;
 }
-export const guestSVG = (id, size = 64) => {
-  const [bx, by, bw, bh] = GUEST_BOX[id];
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${bx} ${by} ${bw} ${bh}" width="${size}" height="${size * bh / bw}">${guestGroup(id)}</svg>`;
-};
+export const guestSVG = (id, size = 64) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${size}" height="${size}" style="overflow:visible">${GUEST_ART[id] || ''}</svg>`;
 
 // ------------------------------------------------------------------ teaware and tea
 
@@ -263,6 +270,29 @@ export function toadShapes(patina, wet = 0) {
     <circle cx="113.4" cy="686.8" r="0.7" fill="#fff" opacity="${Math.min(1, 0.2 + 0.6 * patina + 0.4 * wet)}"/>`;
 }
 
+/**
+ * The tea pet on the table (js/core/catalog.js TEA_PETS): the toad, or a best friend's guest made in
+ * purple clay, the guest's own art through a filter that turns it to clay, darker with patina.
+ */
+const PET_H = { panda: 23, frog: 20, bird: 20 };
+const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255);
+export function petShapes(id, patina, wet = 0) {
+  if (!id || id === 'toad' || !PET_H[id]) return toadShapes(patina, wet);
+  const t = Math.min(1, patina + 0.25 * wet), f = 'clay' + uid();
+  const lo = hex('#2E1B1E'), hi = hex(mix('#A87468', '#6E4440', t));
+  const fn = (c, i) => `<feFunc${c} type="linear" slope="${(hi[i] - lo[i]).toFixed(3)}" intercept="${lo[i].toFixed(3)}"/>`;
+  const shine = Math.min(1, 0.12 + 0.5 * patina + 0.35 * wet);
+  return `<filter id="${f}" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/>`
+    + `<feComponentTransfer>${['R', 'G', 'B'].map(fn).join('')}</feComponentTransfer></filter>`
+    + `<ellipse cx="119" cy="700" rx="10" ry="2.4" fill="#2B2420" opacity="0.25"/>`
+    + `<g filter="url(#${f})">${guestShapes(id, 119, 700, PET_H[id])}</g>`
+    + `<ellipse cx="115" cy="${700 - PET_H[id] * 0.62}" rx="2.6" ry="1.3" transform="rotate(-20 115 ${700 - PET_H[id] * 0.62})" fill="#fff" opacity="${shine}"/>`;
+}
+/** A tea pet alone, for its card. */
+export function petSVG(id, patina, size = 44) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="105 674 28 30" width="${size}" height="${size}" aria-hidden="true" style="display:block">${petShapes(id, patina)}</svg>`;
+}
+
 // ------------------------------------------------------------------ the altar
 
 const ALTAR_DEFS = '<radialGradient id="lgL"><stop offset="0" stop-color="#FFD98A" stop-opacity="0.7"/><stop offset="1" stop-color="#FFD98A" stop-opacity="0"/></radialGradient>';
@@ -328,7 +358,7 @@ export function altarSVG(day, opts = {}) {
 /** The pot with its shadow and soil (water under the lotus), in the plant's 100×120 box. */
 export const potShapes = (potId, plantId = 'pine') =>
   DC.PLANT_SHADOW + (DC.POTS[potId] || DC.POTS.cobalt) + (plantId === 'lotus' ? '' : DC.SOIL);
-export const plantShapes = (plantId) => PLANTS_DETAILED[plantId] || DC.PLANTS[plantId] || DC.PLANTS.pine;
+export const plantShapes = (plantId) => PLANTS_DETAILED[plantId] || FRIEND_PLANTS[plantId] || DC.PLANTS[plantId] || DC.PLANTS.pine;
 
 /** At night it dims like the tea table's things, and to 90% (iOS PlantArt). */
 const PLANT_NIGHT = '<filter id="plantNight" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.68 0 0 0 0  0 0.66 0 0 0  0 0 0.66 0 0  0 0 0 0.9 0"/></filter>';
@@ -350,7 +380,7 @@ export function plantSVG(plantId, potId, { night = false, sway = false, size = 1
 // ------------------------------------------------------------------ cushions and rugs (iOS CushionArt, RugArt)
 
 /** A cushion in its 140×56 box, with its shadow. Night dims it (iOS colorMultiply). */
-export const cushionShapes = (id) => DC.CUSHION_SHADOW + (CUSHIONS_DETAILED[id] || DC.CUSHIONS[id] || DC.CUSHIONS.red);
+export const cushionShapes = (id, { shadow = true } = {}) => (shadow ? DC.CUSHION_SHADOW : '') + (CUSHIONS_DETAILED[id] || FRIEND_CUSHIONS[id] || DC.CUSHIONS[id] || DC.CUSHIONS.red);
 export const CUSHION_NIGHT = '<filter id="cushNight" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.78 0 0 0 0  0 0.76 0 0 0  0 0 0.77 0 0  0 0 0 1 0"/></filter>';
 /** On the deck its top ellipse (r 62 at y 30 in its box) is r 68 at (195, 640) (iOS terraceCushionScale). */
 export const CUSHION_K = 68 / 62;

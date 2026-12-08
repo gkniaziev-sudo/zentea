@@ -4,7 +4,7 @@
 // Functions change the state they are given and return what happened.
 
 import {
-  VESSELS, CHABAN, SHELF, CUPS, TEAS, ROBES, ACCESSORIES, LEVELS, BY_ID, DECOR, ALL_DECOR_KINDS, DECOR_START, COLLECTION_BONUS, CUP_PLACES, MAX_TEA_SLOTS,
+  VESSELS, CHABAN, SHELF, CUPS, TEAS, ROBES, ACCESSORIES, LEVELS, BY_ID, TEA_PETS, DECOR, ALL_DECOR_KINDS, DECOR_START, COLLECTION_BONUS, CUP_PLACES, MAX_TEA_SLOTS,
 } from './catalog.js';
 
 export const VERSION = 2;
@@ -63,6 +63,7 @@ export function newState(now) {
     qi: 0,
     days: [],           // day keys with the tea of the day
     toadPours: 0,
+    teaPet: 'toad',
     plus: false,
     // Teaware
     teaware: ['gaiwan'],
@@ -103,6 +104,8 @@ export function migrate(s, now) {
   out.robes = (out.robes || []).filter((id) => BY_ID.robe[id]);
   if (!out.robes.includes('saffron')) out.robes.unshift('saffron');
   out.accessories = (out.accessories || []).filter((id) => BY_ID.accessory[id]);
+  grantGiftItems(out);
+  if (!ownsPet(out, out.teaPet)) out.teaPet = 'toad';
   if (!out.robes.includes(out.outfit.robe)) out.outfit.robe = 'saffron';
   for (const slot of ['head', 'face', 'hand']) if (out.outfit[slot] && !out.accessories.includes(out.outfit[slot])) out.outfit[slot] = null;
   out.decor = (Array.isArray(out.decor) ? out.decor : []).filter((k) => { const [kind, id] = k.split(':'); return DECOR[kind] && BY_ID[kind][id]; });
@@ -144,11 +147,29 @@ export const owns = (s, kind, id) =>
           : DECOR[kind] ? ownsDecor(s, kind, id)
             : s.accessories.includes(id);
 
-/** Starters are always yours, the Cloud seat from Cloud Bun on, the rest once bought. */
+// ---- Friends (the guests, js/core/guests.js) --------------------------------------------------
+/** Teas served for each level of friendship: friend, close friend, best friend. */
+export const FRIEND_LEVELS = [5, 15, 30];
+export const FRIEND_PAY = [1, 1.5, 1.75, 2];
+export const GIFTS_FOR_ITEM = 10;
+export const friendLevel = (s, id) => FRIEND_LEVELS.filter((n) => (s.guestBook?.[id]?.served || 0) >= n).length;
+export const giftsOf = (s, id) => s.guestBook?.[id]?.gifts || 0;
+/** Never sold: earned by days, Bun's level, a friendship or a guest's gifts. */
+export const isEarned = (it) => !!(it && (it.earnedDays || it.earnedLevel != null || it.earnedGuest || it.earnedGifts));
+export const ownsPet = (s, id) => { const p = TEA_PETS.find((x) => x.id === id); return !!p && (!p.earnedGuest || friendLevel(s, p.earnedGuest[0]) >= p.earnedGuest[1]); };
+/** Adds the accessories made from enough gifts. Returns the ids just added. */
+export function grantGiftItems(s) {
+  const added = [];
+  for (const a of ACCESSORIES) if (a.earnedGifts && giftsOf(s, a.earnedGifts[0]) >= a.earnedGifts[1] && !s.accessories.includes(a.id)) { s.accessories.push(a.id); added.push(a.id); }
+  return added;
+}
+
+/** Starters are always yours, the Cloud seat from Cloud Bun on, a friend's gift from that friendship, the rest once bought. */
 function ownsDecor(s, kind, id) {
   const it = BY_ID[kind][id];
   if (!it) return false;
   if (it.earnedLevel != null) return level(s.qi) >= it.earnedLevel;
+  if (it.earnedGuest) return friendLevel(s, it.earnedGuest[0]) >= it.earnedGuest[1];
   return it.price === 0 || s.decor.includes(`${kind}:${id}`);
 }
 
@@ -299,7 +320,7 @@ export function cantBuy(s, kind, id) {
   const it = item(kind, id);
   if (!it) return 'unknown';
   if (owns(s, kind, id)) return 'owned';
-  if (it.earnedDays || it.earnedLevel != null) return 'earned';
+  if (isEarned(it)) return 'earned';
   if (kind === 'cup' && id === 'clay') return 'gift';
   // Tray and shelf looks are for the chaban and the shelf bought in Teaware.
   if (kind === 'tray' && !s.teaware.includes('chaban')) return 'chaban';
@@ -417,6 +438,40 @@ export function upgrade(s, kind, id) {
   return { ok: true, cost, lvl, milestone: isMilestone(lvl) };
 }
 
+/**
+ * Several levels at once (the user's call: "to the next ×2, or all in"): what raising an owned vessel or
+ * cup to level `to` costs, level by level as `upgrade` charges it.
+ */
+export function upgradeCostTo(s, kind, id, to) {
+  const key = `${kind}:${id}`, was = s.levels[key];
+  let cost = 0;
+  for (let l = upgradeLevel(s, kind, id); l < to; l++) { s.levels[key] = l; cost += upgradeCost(s, kind, id); }
+  if (was === undefined) delete s.levels[key]; else s.levels[key] = was;
+  return cost;
+}
+/** The highest level the zen in hand reaches, and its cost (`to` is the current level if not even one). */
+export function maxUpgrade(s, kind, id) {
+  const key = `${kind}:${id}`, was = s.levels[key];
+  let l = upgradeLevel(s, kind, id), cost = 0;
+  for (;;) { s.levels[key] = l; const c = upgradeCost(s, kind, id); if (cost + c > s.zen || l > 100000) break; cost += c; l++; }
+  if (was === undefined) delete s.levels[key]; else s.levels[key] = was;
+  return { to: l, cost };
+}
+/** Raises an item to level `to` in one go if the zen covers it; `milestone` is the last ×2 crossed, or 0. */
+export function upgradeTo(s, kind, id, to) {
+  const from = upgradeLevel(s, kind, id);
+  if (to <= from) return { ok: false, reason: 'level' };
+  const cost = upgradeCostTo(s, kind, id, to);
+  if (s.zen < cost) return { ok: false, reason: 'zen' };
+  let milestone = 0;
+  for (let l = from + 1; l <= to; l++) {
+    const r = upgrade(s, kind, id);
+    if (!r.ok) return { ok: l > from + 1, reason: r.reason, lvl: l - 1, from, milestone };
+    if (r.milestone) milestone = r.lvl;
+  }
+  return { ok: true, cost, lvl: to, from, milestone };
+}
+
 /** A vessel's patina from its level: half way at level 20, never quite full. */
 export const patina = (lvl) => lvl / (lvl + 20);
 
@@ -427,7 +482,7 @@ export const patina = (lvl) => lvl / (lvl + 20);
  * cheapest show in full (dimmed, with a lock); the rest are blurred. Returns a Set of ids to blur.
  */
 export function blurred(s, kind, items) {
-  const waiting = items.filter((it) => !owns(s, kind, it.id) && !it.earnedDays && priceOf(it) > s.zen)
+  const waiting = items.filter((it) => !owns(s, kind, it.id) && !isEarned(it) && priceOf(it) > s.zen)
     .sort((a, b) => a.price - b.price);
   return new Set(waiting.slice(3).map((it) => it.id));
 }
@@ -438,10 +493,10 @@ export function blurred(s, kind, items) {
  */
 export function decorLook(s, kind, id) {
   const it = BY_ID[kind][id];
-  if (owns(s, kind, id) || it.earnedLevel != null || priceOf(it) <= s.zen) return 'normal';
+  if (owns(s, kind, id) || isEarned(it) || priceOf(it) <= s.zen) return 'normal';
   // The tea house's room has goals of its own, as it's sold from its own button (iOS).
   const room = kind.startsWith('th');
-  const waiting = ALL_DECOR_KINDS.filter((k) => k.startsWith('th') === room).flatMap((k) => DECOR[k]).filter((x) => x.earnedLevel == null && !owns(s, x.kind, x.id) && priceOf(x) > s.zen).sort((a, b) => a.price - b.price);
+  const waiting = ALL_DECOR_KINDS.filter((k) => k.startsWith('th') === room).flatMap((k) => DECOR[k]).filter((x) => !isEarned(x) && !owns(s, x.kind, x.id) && priceOf(x) > s.zen).sort((a, b) => a.price - b.price);
   return waiting.slice(0, 3).includes(it) ? 'locked' : 'far';
 }
 
