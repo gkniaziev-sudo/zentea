@@ -20,6 +20,7 @@ const HEART = '<svg viewBox="0 0 20 18" width="13" height="12" aria-hidden="true
 
 export function guestSheet(el, ctx) {
   let answer = null;   // the last wrong tea offered
+  let wrongs = 0;      // how many, so the guest's answer changes
 
   function today(s) {
     const g = s.guest;
@@ -28,11 +29,12 @@ export function guestSheet(el, ctx) {
     const level = friendLevel(s, g.id);
     let body;
     if (g.served) {
-      body = `<div class="dy-done">${CHECK}<span>${t(who.thanks)}</span></div>
+      body = `<div class="dy-done">${CHECK}<span>${t(GU.lineOf(who.thanks, GU.entry(s, g.id).served))}</span></div>
         <div class="gu-gift">${t('Left you a gift: {gift}.', { gift: t(who.gift) })} ${t('Stays till the day ends.')}</div>`;
     } else {
       const mine = s.teas.map((id) => BY_ID.tea[id]);
-      const reply = answer ? `<div class="dy-reply">${t('Not that one. {tea} tastes {tags}.', { tea: tc(answer.name), tags: answer.tags.map((x) => tc(x).toLowerCase()).join(', ') })}</div>` : '';
+      // A wrong tea: the guest answers in their own voice, with what the tea tastes of under it.
+      const reply = answer ? `<div class="dy-reply"><span class="dy-reply-say">${t(GU.lineOf(who.wrong, wrongs))}</span><span class="dy-reply-tags">${tc(answer.name)}: ${answer.tags.map((x) => tc(x).toLowerCase()).join(', ')}.</span></div>` : '';
       const shop = !GU.canAnswer(s) && GU.shopTeaFor(s);
       body = `${reply}<div class="dy-label">${t('Offer a tea from your collection')}</div>
         <div class="dy-teas">${mine.map((tea) => `<button class="dy-tea" data-offer="${tea.id}" aria-label="${tc(tea.name)}"><span class="dy-jar">${A.jarSVG(tea, { size: 36 })}</span><span>${tc(tea.name)}</span></button>`).join('')}</div>
@@ -41,8 +43,8 @@ export function guestSheet(el, ctx) {
     return `<section class="dy-card gu-today">
       <div class="gu-head"><div class="gu-art">${A.guestSVG(g.id, 84)}</div>
         <div><div class="dy-kicker">${t('Guest of the day')}${level ? ` · ${HEART} ${t(GU.FRIEND_NAMES[level])}` : ''}</div><div class="gu-name">${tc(who.name)}</div>
-          <div class="gu-hello">${t(who.hello)}</div>
-          ${g.served ? '' : `<div class="dy-say">${t(w.line)}</div><div class="dy-prize"><span class="gu-together">${t('Tea together')}</span>${COIN}<span>+${zen(GU.guestZen(s, g.id, Date.now()))}</span></div>`}</div></div>
+          <div class="gu-hello">${t(GU.lineOf(who.hello, GU.entry(s, g.id).visits))}</div>
+          ${g.served ? '' : `<div class="dy-say">${t(who.wish[g.wish])}</div><div class="dy-prize"><span class="gu-together">${t('Tea together')}</span>${COIN}<span>+${zen(GU.guestZen(s, g.id, Date.now()))}</span></div>`}</div></div>
       ${body}</section>`;
   }
 
@@ -100,7 +102,7 @@ export function guestSheet(el, ctx) {
       const who = GU.GUEST[s.guest.id], name = tc(who.name);
       setTimeout(() => {
         ctx.close();
-        ctx.guestSay(t(who.thanks), 3800);
+        ctx.guestSay(t(GU.lineOf(who.thanks, GU.entry(s, s.guest.id).served)), 3800);
         const R = GU.REWARDS[s.guest.id];
         const gave = r.level === 1 ? tc(BY_ID.cushion[R.cushion].name) : r.level === 2 ? tc(BY_ID.plant[R.plant].name) : r.level === 3 ? tc(TEA_PETS.find((p) => p.id === R.pet).name) : '';
         if (r.level) {
@@ -112,7 +114,7 @@ export function guestSheet(el, ctx) {
       }, 1500);
       return;
     }
-    if (r.wrong) { answer = BY_ID.tea[offer.dataset.offer]; P.haptic('light'); draw(); }
+    if (r.wrong) { answer = BY_ID.tea[offer.dataset.offer]; wrongs += 1; P.haptic('light'); draw(); }
   };
   return () => { el.onclick = null; };
 }

@@ -1,5 +1,6 @@
 // The pot's sheet (js/core/pot.js): pick how long to brew, see what each pays; while it brews, how
 // long is left and what it will pay.
+import { LINES } from '../core/lines.js';
 import * as PT from '../core/pot.js';
 import { BY_ID } from '../core/catalog.js';
 import * as A from '../art/art.js';
@@ -47,7 +48,7 @@ export function potSheet(el, ctx) {
     const opt = e.target.closest('[data-min]');
     if (opt && PT.startPot(s, Number(opt.dataset.min), now)) {
       S.pour(1.6); P.haptic('success'); ctx.save(); ctx.renderHUD(); ctx.close();
-      setTimeout(() => ctx.say(t('I’ll keep an eye on the pot.'), 3600), 500);
+      setTimeout(() => ctx.say(ctx.line(LINES.potStart), 3600), 500);
       return;
     }
     if (e.target.closest('[data-pour]')) { ctx.close(); ctx.pourPot(); }

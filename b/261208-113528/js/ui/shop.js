@@ -6,7 +6,8 @@
 import * as G from '../core/game.js';
 import { VESSELS, CHABAN, SHELF, CUPS, TEAS, TEA_GROUPS, TEA_GROUP_NAMES, BY_ID, SUITS } from '../core/catalog.js';
 import * as A from '../art/art.js';
-import { t, tc, zen, rate, isRu } from '../i18n.js';
+import { t, tc, zen, rate, isRu, lang } from '../i18n.js';
+import { CAT, pick as pickLine } from '../core/lines.js';
 import * as S from '../sound.js';
 import * as P from '../platform.js';
 import { deliver } from './parcel.js';
@@ -18,9 +19,9 @@ const LOCK = '<svg class="lock" viewBox="0 0 12 14" aria-hidden="true"><rect x="
 const COIN = '<span class="coin-dot" aria-hidden="true"></span>';
 
 const CAT_LINES = {
-  teaware: ['One pot on the table. Pick yours.', 'Tap a cup or a pot to upgrade it.', 'Cups earn even off the table. I checked.'],
-  decor: ['This is just for looks. Try anything.', 'Try first, buy later.'],
-  tea: ['Pick a slot, then a tea. Teas on the table add up.', 'Every tea you own: +2% zen.', 'Smell it. Go on, smell it!'],
+  teaware: ['One pot fits the table. Choose, I’ll wait. Mrr.', 'Mrr. I sniffed every cup here. Gently.', 'Cups earn even off the table. I checked.'],
+  decor: ['Just for looks. Trying on is free!', 'Try it. If it’s wrong, I won’t sulk. Much.'],
+  tea: ['Each new tea, plus two percent. Mrr, I counted.', 'Three teas beat one. Ask my whiskers.', 'Smell it. Go on, smell it!'],
 };
 
 const n1 = (v) => rate(v);
@@ -54,7 +55,7 @@ export function shopSheet(el, ctx, arg = {}) {
   let pickedSlot = 0;
   let view = null;   // null: the list; { card: [kind, id] } or { place: cupId }
   const catLine = { teaware: t(pickFrom(CAT_LINES.teaware)), tea: t(pickFrom(CAT_LINES.tea)), decor: t(pickFrom(CAT_LINES.decor)) };
-  if (!st().flags.upgradesExplained && tab === 'teaware') catLine.teaware = t('Teaware can be upgraded. Tap a pot to earn more.');
+  if (!st().flags.upgradesExplained && tab === 'teaware') catLine.teaware = t('Tap a pot or a cup. I polish them for coins, and they earn more.');
   const scroll = {};
 
   function draw() {
@@ -110,7 +111,7 @@ export function shopSheet(el, ctx, arg = {}) {
     let fact = tc(it.fact);
     if (kind === 'cup' && it.id === 'clay' && !owned) fact = t('The cat brings it with your first tea of the day.');
     const rest = kind === 'tea' && owned ? G.restLeftHours(s, it.id, Date.now()) : 0;
-    return `<div class="row${dim ? ' dim' : ''}${blur ? ' blur' : ''}">
+    return `<div class="row${dim ? ' dim' : ''}${blur ? ' blur' : ''}" data-row="${it.id}">
       <div class="row-main" ${opens}>
         <div class="row-art">${artFor(kind, it, 52, kind === 'cup' && owned ? G.milestonesReached(lvl) : 0)}${lvl ? `<span class="lv">${t('Lv {n}', { n: lvl })}</span>` : ''}${canUp ? '<span class="up" aria-label="upgrade">▲</span>' : ''}</div>
         <div class="row-text">
@@ -160,7 +161,8 @@ export function shopSheet(el, ctx, arg = {}) {
     return `<p class="slots-note">${t('Tap a slot, then Use on a tea.')}</p><div class="slots" role="radiogroup" aria-label="${t('Tea slots')}">${[0, 1, 2].map((i) => {
       const id = s.slots[i];
       // As iOS: three tiles, the jar large over its name; a locked one says what opens it.
-      if (i >= n) return `<div class="slot locked" aria-label="${i === 1 ? t('with the chaban') : t('with the shelf')}"><span class="slot-art">${LOCK}</span><span class="slot-name">${i === 1 ? t('Chaban') : t('Shelf')}</span></div>`;
+      // A locked one says what opens it and takes you there, on the Teaware tab.
+      if (i >= n) return `<button class="slot locked" data-need="${i === 1 ? 'chaban' : 'shelf'}"><span class="slot-art">${LOCK}</span><span class="slot-name">${i === 1 ? t('Needs the chaban') : t('Needs the shelf')} ›</span></button>`;
       const tea = id && BY_ID.tea[id];
       return `<button class="slot${i === pickedSlot ? ' picked' : ''}${tea ? '' : ' empty'}" data-slot="${i}" role="radio" aria-checked="${i === pickedSlot}" aria-label="${t('Slot {n}', { n: i + 1 })}${tea ? `, ${tc(tea.name)}` : ''}">
         <span class="slot-art">${tea ? A.jarSVG(tea, { size: 40 }) : '<span class="slot-plus">+</span>'}</span><span class="slot-name">${tea ? tc(tea.name) : t('Empty')}</span></button>`;
@@ -230,10 +232,21 @@ export function shopSheet(el, ctx, arg = {}) {
 
   // ------------------------------------------------------------ actions
 
+  /** The cat's bubble at the top of the sheet says something else for a few seconds. */
+  let catTimer = null;
+  function catSays(text) {
+    const b = el.querySelector('.sh-line');
+    if (!b) return;
+    const was = b.textContent;
+    b.textContent = text; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+    clearTimeout(catTimer);
+    catTimer = setTimeout(() => { if (b.isConnected) b.textContent = was; }, 3200);
+  }
+
   function buy(kind, id) {
     const s = st();
     const it = G.item(kind, id);
-    if (s.zen < G.priceOf(it)) { P.haptic('warning'); ctx.toast(t('Not enough zen yet')); return; }
+    if (s.zen < G.priceOf(it)) { P.haptic('warning'); catSays(pickLine(CAT.notYet, lang)); return; }
     const before = { slots: [...s.slots], vessel: s.vessel, teaware: [...s.teaware] };
     const r = G.buy(s, kind, id, Date.now(), { slot: kind === 'tea' ? pickedSlot : null });
     if (!r.ok) return;
@@ -272,6 +285,12 @@ export function shopSheet(el, ctx, arg = {}) {
     if (b.dataset.close != null) { ctx.close(); return; }
     if (b.dataset.try) { const [k, id] = b.dataset.try.split(':'); tryOn(ctx, k, id); return; }
     if (b.dataset.tab) { tab = b.dataset.tab; view = null; draw(); return; }
+    if (b.dataset.need) {
+      tab = 'teaware'; view = null; draw();
+      const r = el.querySelector(`[data-row="${b.dataset.need}"]`), body = el.querySelector('#shBody');
+      if (r && body) { body.scrollTop = r.offsetTop - body.offsetTop - 60; r.classList.add('flash'); }
+      return;
+    }
     if (b.dataset.room != null) { ctx.openSheet('collection'); return; }
     if (b.dataset.back != null) { view = null; draw(); return; }
     if (b.dataset.slot) { pickedSlot = Number(b.dataset.slot); P.haptic('light'); draw(); return; }

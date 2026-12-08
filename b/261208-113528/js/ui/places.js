@@ -31,7 +31,7 @@ export function sceneImage(parts, viewBox) {
   return URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
 }
 
-async function preview(id) {
+export async function preview(id) {
   if (previews.has(id)) return previews.get(id);
   // Each card shows the place's view, not its floor (a player found Bangkok all floorboards).
   const top = { terrace: 120, hongKong: 90, teaHouse: 80, bangkok: 30 }[id] ?? 120;
