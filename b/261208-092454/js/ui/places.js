@@ -65,7 +65,7 @@ export function placesSheet(el, ctx) {
     const button = here ? `<span class="pl-status here">${t('Here')}</span>`
       : open ? `<button class="pl-go" data-go="${p.id}" aria-label="${t('Go to {name}', { name: t(p.name) })}">${t('Go')}</button>`
       : `<span class="pl-status">${t('Locked')}</span>`;
-    return `<div class="pl-card">
+    return `<div class="pl-card${here ? ' here' : ''}">
       <div class="pl-preview${open ? '' : ' locked'}" data-preview="${p.id}">${open ? '' : `<span class="pl-lock">${LOCK_ICON}</span>`}</div>
       <div class="pl-text"><div class="pl-name">${t(p.name)}</div><div class="pl-note">${t(p.note)}</div>
         ${open ? '' : `<div class="pl-days">${t('{n} / {m} days', { n: Math.min(have, p.days), m: p.days })}</div>`}</div>
