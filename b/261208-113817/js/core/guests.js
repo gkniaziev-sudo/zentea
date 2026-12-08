@@ -1,6 +1,6 @@
 // Guests (Dec 2026, the user's idea: "not only Bun's whims: guests come, a panda, that kind of thing").
 //
-// From the second day of tea, one guest a day comes up to the terrace and sits on the deck by the tea
+// From the third day of play, one guest a day comes up to the terrace and sits on the deck by the tea
 // table: the panda, the frog or the bluebird, the little friends from the design's old Pets tab. Each
 // has a taste of their own (the panda sweet and soft, the frog fresh and green, the bird flowers and
 // fruit) and asks for one of Bun's whims within it. A tea from the collection that answers it is
@@ -12,17 +12,33 @@
 // ten gifts make something for Bun to wear (bamboo shoots a sprig, lotus seeds a leaf hat, blue
 // feathers a feather). Like the day's tasks, everything is picked from the date, so reloads change nothing.
 import { BY_ID, TEAS } from './catalog.js';
-import { dayKey, zenPerSecond, FRIEND_LEVELS, FRIEND_PAY, friendLevel, grantGiftItems } from './game.js';
+import { dayKey, teaDay, zenPerSecond, FRIEND_LEVELS, FRIEND_PAY, friendLevel, grantGiftItems } from './game.js';
 import { WHIM, fits, count } from './daily.js';
 
+// Each guest speaks in a voice of their own (VOICE.md, Dec 8, 2026): the panda slow and sleepy, all
+// "mmm…", honey and naps; the frog a chatty weather forecaster, puddles and ponds, never glum; the
+// bluebird quick and excited, news from far places. Their wishes are their own words for Bun's whims.
 export const GUESTS = [
   { id: 'panda', name: 'Panda', likes: 'Likes sweet, soft tea.', wishes: ['sweet', 'creamy', 'honey', 'soft'],
-    hello: 'Hello. I smelled tea from the bamboo grove.', thanks: 'Mmm, tasty tea! Thank you, Bun.', gift: 'Bamboo shoot' },
+    hello: ['Mmm… hi. I smelled tea in my sleep.', 'Hi… I walked slowly. Very slowly.'],
+    wish: { sweet: 'Mmm… something sweet, like honey cake.', creamy: 'Mmm… something creamy. Like warm milk.',
+      honey: 'Honey… is there a tea that tastes of honey?', soft: 'Something soft… like a blanket.' },
+    wrong: ['Mmm… no. Something sweeter?', 'Mmm… too lively. I wanted a nap.'],
+    thanks: ['Mmm… sweet. May I nap here a little?', 'Mmm… like honey on bamboo. Thank you, Bun.'], gift: 'Bamboo shoot' },
   { id: 'frog', name: 'Frog', likes: 'Likes fresh, green tea.', wishes: ['fresh', 'herbal', 'nutty'],
-    hello: 'Ribbit. It rained all night. Is the kettle on?', thanks: 'Ribbit! Tasty tea, like a pond in spring. Thank you!', gift: 'Lotus seed' },
+    hello: ['Ribbit. It rained all night. Is the kettle on?', 'Ribbit! Puddles everywhere today. Lovely!'],
+    wish: { fresh: 'Ribbit! Something green and fresh, like me.', herbal: 'Ribbit. Something that smells of a wet meadow.',
+      nutty: 'Ribbit! Something nutty. Frogs like nuts. Probably.' },
+    wrong: ['Ribbit. Not that. Something greener?', 'Ribbit! Tasty, but my pond says no.'],
+    thanks: ['Ribbit! Like jumping into a spring pond!', 'Ribbit! Now I’ll croak all evening. Thank you!'], gift: 'Lotus seed' },
   { id: 'bird', name: 'Bluebird', likes: 'Likes flowers and fruit.', wishes: ['floral', 'fruity'],
-    hello: 'Tweet! I flew over three mountains for this.', thanks: 'Tweet! What tasty tea! Thank you!', gift: 'Blue feather' },
+    hello: ['Tweet-tweet! Flew over three mountains. Any tea?', 'Tweet! News from the valley: the plums are out!'],
+    wish: { floral: 'Tweet! Something with flowers, like plums in bloom!', fruity: 'Tweet! Something fruity! I love berries!' },
+    wrong: ['Tweet? No-no, not that one!', 'Tweet! Not that! Another one?'],
+    thanks: ['Tweet! I’ll tell every mountain!', 'Tweet-tweet! Best tea in the valley!'], gift: 'Blue feather' },
 ];
+/** A guest's line from one of their lists, steady for the day (`n`: visits, or teas offered). */
+export const lineOf = (list, n = 0) => list[Math.abs(n) % list.length];
 export const GUEST = Object.fromEntries(GUESTS.map((g) => [g.id, g]));
 
 /** Teas served for the first level of friendship. */
@@ -34,7 +50,7 @@ export const REWARDS = {
   frog: { cushion: 'lily', plant: 'iris', pet: 'frog', wear: 'lotushat' },
   bird: { cushion: 'sky', plant: 'camellia', pet: 'bird', wear: 'feather' },
 };
-export const FIRST_DAY = 2;    // days of tea before the first guest comes
+export const FIRST_DAY = 3;    // the day of play the first guest comes on (teaDay)
 
 function rng(seed) {
   let h = 2166136261;
@@ -61,12 +77,12 @@ export function guestZen(s, id, now) {
 
 /**
  * Today's guest, made the first time the day is seen: { day, id, wish, served, seen }, or null
- * before the second day of tea or with no tea at all. Usually one whose wish a tea owned answers.
+ * before the third day of play or with no tea at all. Usually one whose wish a tea owned answers.
  */
 export function guestToday(s, now) {
   const day = dayKey(now);
   if (s.guest && s.guest.day === day) return s.guest;
-  if (s.days.length < FIRST_DAY || !s.teas.length) return null;
+  if (teaDay(s, now) < FIRST_DAY || !s.teas.length) return null;
   const r = rng(`zentea/guest/${day}`);
   const options = GUESTS.flatMap((g) => g.wishes.map((w) => ({ id: g.id, wish: w })));
   const answered = options.filter((o) => s.teas.some((t) => fits(WHIM[o.wish], t)));

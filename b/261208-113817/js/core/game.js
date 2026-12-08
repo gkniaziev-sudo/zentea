@@ -269,6 +269,8 @@ export function tap(s, now, { rush = false, tired = false } = {}) {
 // ---- The tea of the day ------------------------------------------------------------------------
 
 export const brewedToday = (s, now) => s.days.includes(dayKey(now));
+/** Which day of play this is, counted in days of tea: 1 until a second day's tea is due, and so on. */
+export const teaDay = (s, now) => s.days.length + (brewedToday(s, now) ? 0 : 1);
 
 /** Which tea Bun brews today: one from the table or the collection, else the cat's house Long Jing. */
 export function teaOfTheDay(s, now) {
