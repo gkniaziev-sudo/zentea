@@ -7,6 +7,7 @@ import { isExtra, extraArt, extraIcon } from './accessories.js';
 import * as DC from './decor.js';
 import { PLANTS_DETAILED } from './plants.js';
 import { CUSHIONS_DETAILED } from './cushions.js';
+import { FRIEND_CUSHIONS, FRIEND_PLANTS } from './friends.js';
 import { furnitureSVG } from './furniture.js';
 import { teapotSVG, jarSVG, JAR_BOTTOM } from './teaart.js';
 export { teapotSVG, jarSVG, JAR_BOTTOM };
@@ -75,7 +76,10 @@ export function bunSVG(robe, outfit = {}, { closed = false, blink = false, size 
     closedDisp: blink ? 'none" class="eyes-closed' : on(closed),
   });
   // Face items added in iOS after the design go over his face, under the hand items.
-  svg = svg.replace('<!--extra-->', isExtra(f) ? extraArt(f) : '');
+  svg = svg.replace('<!--extra-->', [a, f, h].filter(isExtra).map(extraArt).join(''));
+  // The code robe (web version only): green glyphs running down the hem, clipped to the robe.
+  if (p === 'code') svg = svg.replace('</defs>', '</defs>' + coatTails());
+  if (p === 'code') svg = svg.replace(/(<path d="M15 104 C38 122 122 122 145 104 C144 130 117 139 80 139 C43 139 16 130 15 104Z" fill="url\(#robe[^)]*\)"><\/path>)/, '$1' + codeRain());
   // The Old master's long beard hangs behind his paws and whatever they hold (the user's call; the design
   // and iOS draw it over them). Brows and moustache stay where they are.
   if (f === 'master') {
@@ -84,6 +88,32 @@ export function bunSVG(robe, outfit = {}, { closed = false, blink = false, size 
     if (beard && paws > 0) svg = svg.replace(beard[0], '').replace('<ellipse cx="68" cy="127"', beard[0] + '<ellipse cx="68" cy="127"');
   }
   return svg.replace(/font-family="[^"]*Ma Shan Zheng[^"]*"/g, `font-family="${BRUSH}"`);
+}
+
+/**
+ * The long coat flaring out behind him at the sides. It ends above the cushion's rim (y 128), so a
+ * cushion never cuts it off (the first tails reached the floor and slid under the cushion, the user's note).
+ */
+function coatTails() {
+  const tail = 'M28 92 C15 101 6 113 4 127 C13 129 25 128 35 124 C29 114 28 103 32 94Z';
+  const one = `<path d="${tail}" fill="#141615" stroke="#2E3430" stroke-width="1"/><path d="M22 101 C14 109 10 117 9 125" fill="none" stroke="#3A423D" stroke-width="1.2" stroke-linecap="round"/>`;
+  return one + `<g transform="translate(160 0) scale(-1 1)">${one}</g>`;
+}
+
+/** Columns of faint green glyphs on the hem, brightest at each column's foot. */
+function codeRain() {
+  const id = 'cr' + uid();
+  const G = 'ｱｲｳｴｵｶｷｸｹｺ01ﾊﾋﾌﾍﾎ7ﾘﾙ';
+  let cols = '';
+  for (let i = 0; i < 13; i++) {
+    const x = 22 + i * 9.6, n = 3 + ((i * 7) % 4), y0 = 104 + ((i * 5) % 9);
+    for (let j = 0; j < n; j++) {
+      const ch = G[(i * 3 + j * 5) % G.length], last = j === n - 1;
+      cols += `<text x="${x}" y="${y0 + j * 7}" fill="${last ? '#C8FFD8' : '#3BE07A'}" opacity="${last ? 0.85 : 0.25 + 0.12 * j}">${ch}</text>`;
+    }
+  }
+  return `<clipPath id="${id}"><path d="M15 104 C38 122 122 122 145 104 C144 130 117 139 80 139 C43 139 16 130 15 104Z"/></clipPath>`
+    + `<g clip-path="url(#${id})" font-size="6.4" font-family="Menlo, monospace" text-anchor="middle">${cols}</g>`;
 }
 
 // ------------------------------------------------------------------ guests
@@ -243,6 +273,29 @@ export function toadShapes(patina, wet = 0) {
     <circle cx="113.4" cy="686.8" r="0.7" fill="#fff" opacity="${Math.min(1, 0.2 + 0.6 * patina + 0.4 * wet)}"/>`;
 }
 
+/**
+ * The tea pet on the table (js/core/catalog.js TEA_PETS): the toad, or a best friend's guest made in
+ * purple clay, the guest's own art through a filter that turns it to clay, darker with patina.
+ */
+const PET_H = { panda: 23, frog: 20, bird: 20 };
+const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255);
+export function petShapes(id, patina, wet = 0) {
+  if (!id || id === 'toad' || !PET_H[id]) return toadShapes(patina, wet);
+  const t = Math.min(1, patina + 0.25 * wet), f = 'clay' + uid();
+  const lo = hex('#2E1B1E'), hi = hex(mix('#A87468', '#6E4440', t));
+  const fn = (c, i) => `<feFunc${c} type="linear" slope="${(hi[i] - lo[i]).toFixed(3)}" intercept="${lo[i].toFixed(3)}"/>`;
+  const shine = Math.min(1, 0.12 + 0.5 * patina + 0.35 * wet);
+  return `<filter id="${f}" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/>`
+    + `<feComponentTransfer>${['R', 'G', 'B'].map(fn).join('')}</feComponentTransfer></filter>`
+    + `<ellipse cx="119" cy="700" rx="10" ry="2.4" fill="#2B2420" opacity="0.25"/>`
+    + `<g filter="url(#${f})">${guestShapes(id, 119, 700, PET_H[id])}</g>`
+    + `<ellipse cx="115" cy="${700 - PET_H[id] * 0.62}" rx="2.6" ry="1.3" transform="rotate(-20 115 ${700 - PET_H[id] * 0.62})" fill="#fff" opacity="${shine}"/>`;
+}
+/** A tea pet alone, for its card. */
+export function petSVG(id, patina, size = 44) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="105 674 28 30" width="${size}" height="${size}" aria-hidden="true" style="display:block">${petShapes(id, patina)}</svg>`;
+}
+
 // ------------------------------------------------------------------ the altar
 
 const ALTAR_DEFS = '<radialGradient id="lgL"><stop offset="0" stop-color="#FFD98A" stop-opacity="0.7"/><stop offset="1" stop-color="#FFD98A" stop-opacity="0"/></radialGradient>';
@@ -308,7 +361,7 @@ export function altarSVG(day, opts = {}) {
 /** The pot with its shadow and soil (water under the lotus), in the plant's 100×120 box. */
 export const potShapes = (potId, plantId = 'pine') =>
   DC.PLANT_SHADOW + (DC.POTS[potId] || DC.POTS.cobalt) + (plantId === 'lotus' ? '' : DC.SOIL);
-export const plantShapes = (plantId) => PLANTS_DETAILED[plantId] || DC.PLANTS[plantId] || DC.PLANTS.pine;
+export const plantShapes = (plantId) => PLANTS_DETAILED[plantId] || FRIEND_PLANTS[plantId] || DC.PLANTS[plantId] || DC.PLANTS.pine;
 
 /** At night it dims like the tea table's things, and to 90% (iOS PlantArt). */
 const PLANT_NIGHT = '<filter id="plantNight" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.68 0 0 0 0  0 0.66 0 0 0  0 0 0.66 0 0  0 0 0 0.9 0"/></filter>';
@@ -330,7 +383,7 @@ export function plantSVG(plantId, potId, { night = false, sway = false, size = 1
 // ------------------------------------------------------------------ cushions and rugs (iOS CushionArt, RugArt)
 
 /** A cushion in its 140×56 box, with its shadow. Night dims it (iOS colorMultiply). */
-export const cushionShapes = (id) => DC.CUSHION_SHADOW + (CUSHIONS_DETAILED[id] || DC.CUSHIONS[id] || DC.CUSHIONS.red);
+export const cushionShapes = (id, { shadow = true } = {}) => (shadow ? DC.CUSHION_SHADOW : '') + (CUSHIONS_DETAILED[id] || FRIEND_CUSHIONS[id] || DC.CUSHIONS[id] || DC.CUSHIONS.red);
 export const CUSHION_NIGHT = '<filter id="cushNight" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.78 0 0 0 0  0 0.76 0 0 0  0 0 0.77 0 0  0 0 0 1 0"/></filter>';
 /** On the deck its top ellipse (r 62 at y 30 in its box) is r 68 at (195, 640) (iOS terraceCushionScale). */
 export const CUSHION_K = 68 / 62;

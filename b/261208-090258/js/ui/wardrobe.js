@@ -12,6 +12,7 @@ import * as P from '../platform.js';
 import { cap, LOCK, COIN } from './shop.js';
 import { sceneParts, sceneImage } from './places.js';
 import * as DY from '../core/daily.js';
+import * as GU from '../core/guests.js';
 
 // The backdrop is the player's own place, closer, as iOS WardrobeScene: the place's still layers as
 // one image, then their rug, cushion and plant, and Bun on the cushion in what's being tried.
@@ -39,6 +40,7 @@ export function wardrobeSheet(el, ctx) {
   function cardArt(slot, it) {
     if (slot !== 'robe') return it ? A.itemSVG(it.id, 54) : '<span class="none-mark"></span>';
     const legend = it.tier === 'legendary';
+    if (it.p === 'code') return `<svg viewBox="0 0 60 60" width="54" height="54"><circle cx="30" cy="30" r="24" fill="${it.c}" stroke="${it.t}" stroke-width="5"/><g font-family="Menlo, monospace" font-size="9" text-anchor="middle"><text x="22" y="24" fill="#3BE07A" opacity="0.5">ｱ</text><text x="22" y="34" fill="#3BE07A" opacity="0.8">1</text><text x="30" y="30" fill="#3BE07A" opacity="0.6">ﾊ</text><text x="30" y="40" fill="#C8FFD8">0</text><text x="38" y="27" fill="#3BE07A" opacity="0.7">ｷ</text><text x="38" y="37" fill="#3BE07A">7</text></g></svg>`;
     return `<svg viewBox="0 0 60 60" width="54" height="54"><circle cx="30" cy="30" r="24" fill="${it.c}" stroke="${it.t}" stroke-width="5"/>${legend || it.c1 ? `<text x="30" y="38" font-size="20" text-anchor="middle" fill="${it.t}" font-family="${A.BRUSH}">${it.c1 || ''}</text>` : ''}</svg>`;
   }
 
@@ -49,6 +51,7 @@ export function wardrobeSheet(el, ctx) {
     if (worn) return `<span class="w-state on">${t('Wearing')}</span>`;
     if (owned(slot, id)) return `<span class="w-state">${t('Owned')}</span>`;
     if (it.earnedDays) return `<span class="w-state">${t('{a} / {b} days', { a: s.days.length, b: it.earnedDays })}</span>`;
+    if (it.earnedGifts) return `<span class="w-state">${G.giftsOf(s, it.earnedGifts[0])} / ${it.earnedGifts[1]}</span>`;
     return `<span class="w-state price">${G.priceOf(it) > s.zen ? LOCK : ''}${zen(G.priceOf(it))}</span>`;
   }
 
@@ -59,7 +62,7 @@ export function wardrobeSheet(el, ctx) {
     const cardFor = (it) => {
       const id = it ? it.id : 'none';
       const isTrying = (trying[slot] ?? null) === (it ? it.id : null);
-      const dim = it && !owned(slot, it.id) && !it.earnedDays && !blur.has(it.id) && G.priceOf(it) > s.zen;
+      const dim = it && !owned(slot, it.id) && !G.isEarned(it) && !blur.has(it.id) && G.priceOf(it) > s.zen;
       return `<button class="w-card${isTrying ? ' trying' : ''}${blur.has(id) ? ' blur' : ''}${dim ? ' dim' : ''}${it && it.rarest ? ' rarest' : ''}" data-try="${id}">
         <span class="w-art">${cardArt(slot, it)}</span><span class="w-name">${it ? (slot === 'robe' ? it.name : tc(it.name)) : t('None')}</span>${cardState(slot, it)}</button>`;
     };
@@ -74,6 +77,7 @@ export function wardrobeSheet(el, ctx) {
     if (s.outfit[tab] === id) return `<span class="btn-wide static">${t('Wearing now')}</span>`;
     if (owned(tab, id)) return `<button class="btn-wide jade" data-wear>${t('Wear it')}</button>`;
     if (it.earnedDays) return `<span class="btn-wide static">${t('Brew tea on {n} days · {a} / {n}', { n: it.earnedDays, a: s.days.length })}</span>`;
+    if (it.earnedGifts) return `<span class="btn-wide static">${t('{gift}: {a} / {n}', { gift: t(GU.GUEST[it.earnedGifts[0]].gift), a: G.giftsOf(s, it.earnedGifts[0]), n: it.earnedGifts[1] })}</span>`;
     const name = tab === 'robe' ? it.name : tc(it.name);
     if (G.priceOf(it) > s.zen) return `<span class="btn-wide static">${LOCK} ${t('Not enough zen yet')} · ${zen(G.priceOf(it))}</span>`;
     return `<button class="btn-wide gold" data-buy>${t('Buy {name} for {n} zen', { name, n: zen(G.priceOf(it)) })}</button>`;
@@ -83,6 +87,7 @@ export function wardrobeSheet(el, ctx) {
     const id = trying[tab] ?? null;
     const it = id && (tab === 'robe' ? BY_ID.robe[id] : BY_ID.accessory[id]);
     if (it && it.earnedDays && !owned(tab, id)) return t('Not for sale. Brew the tea of the day: {a} of {n} days.', { n: it.earnedDays, a: st().days.length });
+    if (it && it.earnedGifts && !owned(tab, id)) return t('Not for sale. Made from {n} gifts from {name}. Treat them to tea.', { n: it.earnedGifts[1], name: tc(GU.GUEST[it.earnedGifts[0]].name) });
     return '';
   }
 
