@@ -52,15 +52,55 @@ function tableTop(id) {
       return P(`M${E.l + 2} ${E.y} C${E.l - 2} ${E.y - 8} ${E.l + 6} ${b + 1} ${E.l + 20} ${b + 1} C150 ${b - 2} 180 ${b + 2} 200 ${b} C230 ${b - 2} 260 ${b + 2} ${E.r - 14} ${b + 1} C${E.r - 4} ${b + 2} ${E.r + 2} ${E.y - 8} ${E.r - 2} ${E.y}Z`, '#7E4C2A')
         + S(`M150 ${E.y - 8} c10 -5 34 -5 44 0 c-10 4 -34 4 -44 0z M140 ${E.y - 8} c14 -8 50 -8 64 0 c-14 7 -50 7 -64 0z M128 ${E.y - 8} c20 -11 68 -11 88 0 c-20 10 -68 10 -88 0z`, '#5E3418', 0.6, { op: 0.7 })
         + shade('#4A2A16');
-    default:
-      return P(quad, '#5C3A26') + along(3, '#4A2E1E', 0.7, 0.7) + shade('#2E1C12')
-        + P(`M${E.l + 30} ${E.y - 3} H${E.r - 50} L${E.r - 53} ${E.y - 5} H${E.l + 33}Z`, '#7A5236', 0.35);
+    default: {
+      // The starting table (home-screen step 3, web only): warm old wood, darker toward the back, with
+      // long wavy grain, a soft lit band where the low sun falls and a shaded back edge.
+      const g = `<linearGradient id="tblTop" x1="0" y1="${b}" x2="0" y2="${E.y}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#55301A"/><stop offset="1" stop-color="#7E4A2A"/></linearGradient>`;
+      const wave = (y, x0, x1, a) => `M${x0} ${y} C${x0 + (x1 - x0) * 0.3} ${y - a} ${x0 + (x1 - x0) * 0.6} ${y + a} ${x1} ${y}`;
+      const grain = [wave(b + 3.2, 104, 200, 0.6), wave(b + 5.5, 150, 290, 0.7), wave(b + 8.4, 98, 236, 0.8), wave(b + 11.6, 180, 294, 0.6), wave(b + 14.4, 95, 170, 0.7), wave(b + 13.5, 232, 296, 0.5)].join(' ');
+      return `<defs>${g}</defs>` + P(quad, 'url(#tblTop)') + S(grain, '#3A2012', 0.7, { op: 0.55, cap: 'round' })
+        + S('M130 691.5 c4 -1.6 9 -1.6 12 0 c-3 1.4 -8 1.4 -12 0z', '#3A2012', 0.6, { op: 0.6 })
+        + P(`M${E.l + 34} ${E.y - 2.6} H${E.r - 62} L${E.r - 70} ${E.y - 8} H${E.l + 46}Z`, '#B07A4E', 0.22)
+        + P(`M${E.l + 60} ${E.y - 3.2} H${E.r - 96} L${E.r - 100} ${E.y - 5.4} H${E.l + 66}Z`, '#E0A870', 0.16)
+        + shade('#24120A') + S(`M${E.l + 1} ${E.y - 0.5} H${E.r - 1}`, '#B88050', 0.9, { op: 0.8 });
+    }
   }
 }
 
 /** A table: its top in perspective, then the iOS front (edge, apron, legs) stretched to the web length. */
 export function tableShapes(id, night = false) {
+  if (!['bamboo', 'rosewood', 'lacquer', 'stone', 'root'].includes(id)) return tableTop(id) + lowWoodFront();
   return tableTop(id) + stretch((TABLE_EDGE.r - 195) / 87, tableFront(id, night));
+}
+
+/** The starting table's front, drawn at the web length (home-screen step 3, after the ChatGPT picture;
+ *  web only): a thick lit edge, an apron with a carved fret of small panels and a ruyi cloud in the
+ *  middle, curved brackets into the legs, and legs that turn in at the foot. Lit from the left. */
+function lowWoodFront() {
+  const wood = '#6E3C20', lit = '#B8784A', dark = '#42200F', deep = '#261208';
+  let s = '';
+  // Legs, with the foot turned in (a horse-hoof foot), lit on the left.
+  const leg = (x, dir) => `M${x} 711 H${x + 9 * dir} V729 Q${x + 9 * dir} 733 ${x + 12 * dir} 735 H${x - 1 * dir} Q${x + 1 * dir} 732 ${x} 728Z`;
+  s += P(leg(106, 1) + leg(284, -1), wood);
+  s += S('M107.2 712 V729 M276.2 712 V729', lit, 1.2, { op: 0.7 }) + S('M114 712 V729 M283 712 V729', dark, 1.2, { op: 0.7 });
+  // The apron: a dark band with a row of small carved panels, a cloud in the middle.
+  s += R(112, 710, 166, 9, dark);
+  for (let x = 121; x < 270; x += 12.4) {
+    if (Math.abs(x + 4 - 195) < 18) continue;
+    s += R(x, 712.2, 8, 4.6, deep, 0.8) + S(`M${x} 716.8 H${x + 8}`, lit, 0.5, { op: 0.45 });
+  }
+  // A ruyi cloud carved in the middle: two curls meeting in a point.
+  s += P('M181 711 H209 C209 715 205 717.6 201 716.4 C199 718.4 196.5 719 195 719 C193.5 719 191 718.4 189 716.4 C185 717.6 181 715 181 711Z', wood)
+    + S('M186 712.6 c0 2 2.6 2.8 4 1.2 M204 712.6 c0 2 -2.6 2.8 -4 1.2 M192.4 715.6 Q195 717.4 197.6 715.6', lit, 0.7, { op: 0.75, cap: 'round' })
+    + R(112, 718.2, 166, 1.2, deep, 0, 0.8);
+  // Curved brackets between the apron and the legs.
+  s += P('M115 719 H124 Q117 720 115 727Z M275 719 H266 Q273 720 275 727Z', wood) + S('M116 720 Q118 723 115.6 725', lit, 0.6, { op: 0.6 });
+  // The thick front edge of the top, lit along its upper lip, grain along it.
+  s += R(92, 700, 206, 10.6, wood, 2.4)
+    + R(93, 700.4, 204, 1.6, lit, 1, 0.9)
+    + S('M100 704.6 C140 703.6 170 705.6 210 704.4 C240 703.6 270 705.2 292 704.4 M108 707.4 C150 706.6 190 708.4 230 707.2', dark, 0.6, { op: 0.6, cap: 'round' })
+    + R(92, 709.4, 206, 1.2, deep, 0, 0.7);
+  return s;
 }
 
 /** `night`: the first table has night colours of its own; the others dim like what stands on them. */

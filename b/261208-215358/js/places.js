@@ -8,6 +8,7 @@
 import { sceneLight } from './light.js';
 import { valleyFront } from './valley.js';
 import { woodFront } from './wood.js';
+import { wallsFront } from './walls.js';
 import * as A from './art/art.js';
 import * as G from './core/game.js';
 import { TEAS, VESSELS, CUPS, BY_ID } from './core/catalog.js';
@@ -21,9 +22,9 @@ export const PLACES = [
 ];
 export const PLACE = Object.fromEntries(PLACES.map((p) => [p.id, p]));
 
-// The terrace's front art with the valley redrawn (js/valley.js) and wood on the deck, railing and beams (js/wood.js), made once.
+// The terrace's front art with the valley redrawn (js/valley.js) wood on the deck, railing and beams (js/wood.js) and the arch's carved band (js/walls.js), made once.
 const fronts = {};
-export const terraceFront = (night) => (fronts[night ? 'n' : 'd'] ??= woodFront(valleyFront(night ? TERRACE_NIGHT_FRONT : TERRACE_DAY_FRONT, night), night));
+export const terraceFront = (night) => (fronts[night ? 'n' : 'd'] ??= wallsFront(woodFront(valleyFront(night ? TERRACE_NIGHT_FRONT : TERRACE_DAY_FRONT, night), night), night));
 export const isOpen = (s, id) => s.days.length >= (PLACE[id] || PLACES[0]).days;
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');

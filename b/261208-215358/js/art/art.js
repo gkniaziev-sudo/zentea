@@ -440,6 +440,52 @@ const SHRINE_STEPS = '<rect x="52" y="198" width="136" height="8" rx="1.5" fill=
 const miniPosts = (day) => day >= 30
   ? '<rect x="40" y="94" width="5" height="80" fill="#5A1E12"/><rect x="195" y="94" width="5" height="80" fill="#5A1E12"/>'
   : day >= 14 ? '<rect x="40" y="134" width="5" height="40" fill="#5A1E12"/><rect x="195" y="134" width="5" height="40" fill="#5A1E12"/>' : '';
+// The altar's table, redrawn for the web version (Dec 8, 2026, after the tea table, the user's request):
+// the plain wood one of the first week and the red lacquer one from day 7, each with a top face, a thick
+// lit edge, a carved apron and legs turned in at the foot. The things on the altar stand between y 172 and
+// 182, so the top runs from 164 at the back to its front edge at 183 and they stand on it (the first try
+// kept the edge at 172 and they hung in the air in front of it, the user's note); the legs still reach
+// the floor at 204. The day-30 gold apron hangs from the new edge. In the altar's 240×260 units; the deck
+// shows it at about half size, so the carving is kept bold.
+const AT = { back: 164, edge: 183, foot: 204 };
+function altarTableFeet(l, r, top, bottom, wood, lit) {
+  const leg = (x, dir) => `M${x} ${top} H${x + 7 * dir} V${bottom - 5} Q${x + 7 * dir} ${bottom - 1.6} ${x + 9.5 * dir} ${bottom} H${x - 0.5 * dir} Q${x + 0.6 * dir} ${bottom - 2.6} ${x} ${bottom - 5}Z`;
+  return `<path d="${leg(l, 1)}${leg(r, -1)}" fill="${wood}"/><path d="M${l + 1.1} ${top + 1} V${bottom - 5} M${r - 5.9} ${top + 1} V${bottom - 5}" stroke="${lit}" stroke-width="1.1" opacity="0.7"/>`;
+}
+const ALTAR_TABLE_WOOD = (() => {
+  const wood = '#7A4626', lit = '#C08050', dark = '#4A2814', deep = '#2A140A';
+  const { back: b, edge: e, foot } = AT;
+  let s = `<path d="M38 ${e} L45 ${b} H195 L202 ${e}Z" fill="#8A5634"/><path d="M45 ${b} H195 L196 ${b + 2} H44Z" fill="${deep}" opacity="0.35"/>`
+    + `<path d="M50 167.4 C90 166.6 120 168.2 160 167.2 C175 166.8 185 167.6 193 167.2 M46 172.6 C100 171.8 140 173.2 196 172.4 M44 178 C80 177.2 150 178.8 198 178" fill="none" stroke="${dark}" stroke-width="0.6" opacity="0.45"/>`;
+  s += altarTableFeet(46, 194, e + 13, foot, wood, lit);
+  s += `<rect x="44" y="${e + 7}" width="152" height="7" fill="${dark}"/>`;
+  for (let x = 54; x < 186; x += 13) if (Math.abs(x + 4 - 120) > 14) s += `<rect x="${x}" y="${e + 8.6}" width="8" height="3.6" rx="0.8" fill="${deep}"/>`;
+  s += `<path d="M108 ${e + 7.4} H132 C132 ${e + 11} 128 ${e + 13} 124.6 ${e + 12} C123 ${e + 13.6} 121 ${e + 14.2} 120 ${e + 14.2} C119 ${e + 14.2} 117 ${e + 13.6} 115.4 ${e + 12} C112 ${e + 13} 108 ${e + 11} 108 ${e + 7.4}Z" fill="${wood}"/><path d="M112 ${e + 9} c0 1.6 2.2 2.2 3.4 1 M128 ${e + 9} c0 1.6 -2.2 2.2 -3.4 1" fill="none" stroke="${lit}" stroke-width="0.7" stroke-linecap="round"/>`;
+  s += `<path d="M52 ${e + 14} H59 Q53 ${e + 15} 52 ${e + 19}Z M188 ${e + 14} H181 Q187 ${e + 15} 188 ${e + 19}Z" fill="${wood}"/>`;
+  s += `<rect x="38" y="${e}" width="164" height="7.4" rx="2" fill="${wood}"/><rect x="39" y="${e + 0.3}" width="162" height="1.5" rx="0.8" fill="${lit}" opacity="0.9"/><path d="M46 ${e + 4} C90 ${e + 3.2} 130 ${e + 4.8} 196 ${e + 3.8}" fill="none" stroke="${dark}" stroke-width="0.6" opacity="0.6"/><rect x="38" y="${e + 6.6}" width="164" height="0.9" fill="${deep}" opacity="0.7"/>`;
+  return s;
+})();
+const ALTAR_TABLE_LACQUER = (() => {
+  const red = '#A82E1E', redLit = '#D8604A', deepRed = '#7A2418', shade = '#5A1A10', gold = '#D9A04A', goldLit = '#F2C46E';
+  const { back: b, edge: e, foot } = AT;
+  let s = `<path d="M30 ${e} L38 ${b} H202 L210 ${e}Z" fill="#94291B"/><path d="M38 ${b} H202 L203 ${b + 2} H37Z" fill="#3A0E08" opacity="0.4"/>`
+    + `<path d="M38 ${e - 1.6} L44 ${b + 2.4} H196 L202 ${e - 1.6}Z" fill="none" stroke="${gold}" stroke-width="0.7" opacity="0.85"/>`
+    + `<path d="M56 ${e - 3} L60 ${b + 5} H104 L100 ${e - 3}Z" fill="#E07A60" opacity="0.22"/>`;
+  s += altarTableFeet(36, 204, e + 15, foot, shade, '#8E3424');
+  s += `<rect x="35" y="${foot - 2.2}" width="10" height="2.2" rx="0.8" fill="${gold}"/><rect x="195" y="${foot - 2.2}" width="10" height="2.2" rx="0.8" fill="${gold}"/>`;
+  s += `<rect x="34" y="${e + 8}" width="172" height="8" fill="${deepRed}"/><rect x="40" y="${e + 9.4}" width="160" height="5.2" rx="1.2" fill="none" stroke="${gold}" stroke-width="0.8"/>`;
+  s += `<path d="M46 ${e + 13.6} c0 -2.6 4.4 -3.2 5.2 -0.8 c0.6 -2.4 5 -2.2 4.6 0.6 M194 ${e + 13.6} c0 -2.6 -4.4 -3.2 -5.2 -0.8 c-0.6 -2.4 -5 -2.2 -4.6 0.6" fill="none" stroke="${gold}" stroke-width="0.9" stroke-linecap="round"/>`;
+  s += `<path d="M106 ${e + 8} H134 C134 ${e + 12} 129.4 ${e + 14.4} 125.4 ${e + 13.3} C123.6 ${e + 15.1} 121.2 ${e + 15.8} 120 ${e + 15.8} C118.8 ${e + 15.8} 116.4 ${e + 15.1} 114.6 ${e + 13.3} C110.6 ${e + 14.4} 106 ${e + 12} 106 ${e + 8}Z" fill="${red}" stroke="${gold}" stroke-width="0.8"/><path d="M110.6 ${e + 9.8} c0 1.6 2.4 2.2 3.8 1 M129.4 ${e + 9.8} c0 1.6 -2.4 2.2 -3.8 1" fill="none" stroke="${goldLit}" stroke-width="0.7" stroke-linecap="round"/>`;
+  s += `<path d="M43 ${e + 16} H51 Q44 ${e + 17} 43 ${e + 21}Z M197 ${e + 16} H189 Q196 ${e + 17} 197 ${e + 21}Z" fill="${shade}" stroke="${gold}" stroke-width="0.6"/>`;
+  s += `<rect x="30" y="${e}" width="180" height="8.4" rx="2" fill="${red}"/><rect x="30" y="${e}" width="180" height="2" rx="1" fill="${gold}"/><rect x="31" y="${e + 2}" width="178" height="0.8" fill="${goldLit}" opacity="0.5"/><path d="M40 ${e + 5.4} H120" stroke="${redLit}" stroke-width="1.4" stroke-linecap="round" opacity="0.4"/><rect x="30" y="${e + 7.2}" width="180" height="1.2" fill="${gold}" opacity="0.85"/>`;
+  return s;
+})();
+const altarTable = (svg) => svg.startsWith('<rect x="38" y="172" width="164" height="7"') ? ALTAR_TABLE_WOOD
+  : svg.startsWith('<rect x="30" y="172" width="180" height="8"') ? ALTAR_TABLE_LACQUER
+  // The day-30 gold apron hangs from the table's new front edge.
+  // (Its gold foot caps are left out: the lacquer table has its own at the floor.)
+  : svg.startsWith('<path d="M40 182 q8 6') ? `<g transform="translate(0 ${AT.edge + 8.4 - 180})">${svg.replace(/<path d="M36 204[^>]*>(<\/path>)?/, '')}</g>` : svg;
+
 export const altarGlowRadius = (day) => Math.round(66 + 1.5 * Math.min(day, 90));
 
 function lanternShapes(x, top, i) {
@@ -470,7 +516,7 @@ export function altarShapes(day, { mini = false, night = false } = {}) {
   for (const e of A.entries) {
     if (e.from > day || (e.until != null && day > e.until)) continue;
     if (mini && e.svg.includes('静')) continue;
-    s += e.svg.replace(/url\(#lgL\)/g, `url(#lgL${id})`);
+    s += altarTable(e.svg).replace(/url\(#lgL\)/g, `url(#lgL${id})`);
   }
   if (day >= 90) s += SHRINE_STEPS;
   // Flames: every one flickers on its own (CSS), small ones in four groups.
