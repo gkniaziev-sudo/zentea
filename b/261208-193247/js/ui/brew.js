@@ -5,7 +5,7 @@
 // iOS; steam and drifting leaves keep real time. Reduce Motion: no pouring or unfurling, the leaves
 // simply fade in open.
 import * as A from '../art/art.js';
-import { TEAPOT_OPENING } from '../art/teaart.js';
+import { TEAPOT_OPENING, teapotLidShapes } from '../art/teaart.js';
 import { gaiwanParts } from '../art/porcelain.js';
 import { t } from '../i18n.js';
 
@@ -19,7 +19,7 @@ export const K = 3.4;   // a teapot drawn large
 /** A word on how this kind of tea is brewed. */
 export function brewHeading(tea) {
   if (!tea) return t('Let the leaves open');
-  if (tea.group === 'puer') return t('Rinse it first: the first pour goes over the toad');
+  if (tea.group === 'puer') return t('Rinse it first: the first pour is poured off');
   if (tea.group === 'greenWhite') return t('Not too hot: let the leaves open');
   if (tea.group === 'oolong') return t('Boiling water: let the leaves unfurl');
   return t('Let the leaves open');
@@ -101,7 +101,7 @@ export function teapot(shape, clay) {
     : '';
   g += A.place(A.teapotSVG(shape, lifted, 80, { lid: false }), f(195 - 38 * K), f(262 - 40 * K), 80 * K, 64 * K);
   g += `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(rx)}" ry="${f(rx * 0.3)}" fill="${A.shade(clay, 0.6)}"/>`;
-  const lid = `<g transform="translate(318 300) rotate(-20) scale(2.4)"><ellipse cx="0" cy="0" rx="11" ry="3.6" fill="${A.shade(clay, 0.75)}"/><circle cx="0" cy="-5" r="3.8" fill="${A.shade(clay, 0.75)}"/></g>`;
+  const lid = `<g transform="translate(318 300) rotate(-20) scale(2.4)">${teapotLidShapes(shape, lifted)}</g>`;
   return { body: g, lid };
 }
 

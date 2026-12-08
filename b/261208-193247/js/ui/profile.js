@@ -13,6 +13,8 @@ import { t, tc, zen, plural } from '../i18n.js';
 import { nickProblem, tidyNick, NICK_MAX } from '../core/nick.js';
 import { streaks } from './misc.js';
 import { artFor } from './shop.js';
+import { config } from '../config.js';
+import { INVITE_PARAM } from '../core/invite.js';
 
 export const STAT_MAX = 6;
 const DEFAULT_STATS = ['days', 'streak', 'longest', 'taps', 'earned', 'teas'];
@@ -111,6 +113,8 @@ export function profileSheet(el, ctx) {
         <div class="j-grid">${p.stats.map(tile).join('')}</div>
         <div class="pf-shelf-head"><span>${t('My shelf')}</span><button class="pf-all" data-all>${t('All')} ›</button></div>
         <div class="pf-shelf">${p.shelf.length ? p.shelf.map(piece).join('') : `<p class="pf-empty">${t('Buy tea or teaware to put it here.')}</p>`}</div>
+        <button class="btn-wide jade pf-invite" data-invite>${t('Invite a friend')}</button>
+        <p class="a-caption pf-invite-note">${t('Your friend gets a cup from you when they open the game.')}</p>
         <button class="pf-edit" data-edit>${PENCIL}<span>${t('Edit profile')}</span></button>
         <p class="a-caption">${t('Miss a day, lose nothing.')}</p>
       </div>`;
@@ -152,6 +156,13 @@ export function profileSheet(el, ctx) {
   el.onclick = (e) => {
     if (e.target.closest('[data-close]')) { if (editing && !el.querySelector('[data-done]').disabled) save(); ctx.close(); return; }
     if (e.target.closest('[data-all]')) { ctx.openSheet('collection'); return; }
+    if (e.target.closest('[data-invite]')) {
+      // The Mini App's link with startapp=friend (js/core/invite.js): no name or id in it.
+      P.haptic('light');
+      const link = `${P.appLink(config)}?startapp=${INVITE_PARAM}`;
+      P.shareText(t('Brew tea with Bun and me! There’s a gift waiting for you.'), link).then((how) => { if (how === 'copied') ctx.toast(t('Link copied')); });
+      return;
+    }
     if (e.target.closest('[data-edit]')) { draft = { ...profileOf(ctx.state), stats: [...profileOf(ctx.state).stats], shelf: [...profileOf(ctx.state).shelf] }; draft.name = draft.name || ''; editing = true; draw(); return; }
     const stat = e.target.closest('[data-stat]');
     if (stat) {

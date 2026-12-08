@@ -97,7 +97,7 @@ export const LINES = {
   },
   potStart: { en: ['I’ll guard the pot. No blinking.', 'I’ll watch it. With both eyes.'], ru: ['Буду сторожить чайник. Не моргая.', 'Пригляжу. Обоими глазами.'] },
   potReady: { en: ['The pot’s puffing! Tap it, let’s pour.'], ru: ['Чайник пыхтит! Нажми, нальём.'] },
-  tasksNew: { en: ['Ooh, a scroll! Tasks for today, and my whim.'], ru: ['О, свиток! Там задания и мой каприз.'] },
+  tasksNew: { en: ['Ooh, a star! Tasks for today, and my whim.'], ru: ['О, звёздочка! Там задания и мой каприз.'] },
 };
 
 export const CAT = {

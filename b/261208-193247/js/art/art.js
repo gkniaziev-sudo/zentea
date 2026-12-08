@@ -154,6 +154,8 @@ export function itemSVG(id, size = 44) {
 
 /** Tea colour in a cup, by kind of tea. */
 export const LIQUOR = { greenWhite: '#D8C46A', oolong: '#C8893A', black: '#A8452C', puer: '#6E3A1E' };
+/** A tea's colour in the cup: by its group, but raw pu’er brews golden, not dark like shou (the tea expert's note). */
+export const liquorOf = (tea) => (!tea ? LIQUOR.greenWhite : tea.id === 'sheng' || tea.id === 'oldtree' ? '#CDA444' : LIQUOR[tea.group]);
 
 // ------------------------------------------------------------------ cups (TeaCup.swift CupArt)
 

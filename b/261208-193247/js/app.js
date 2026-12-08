@@ -30,6 +30,8 @@ import * as DE from './ui/decor.js';
 import * as TD from './ui/teaday.js';
 import { brewHeading } from './ui/brew.js';
 import * as PL from './places.js';
+import * as IV from './core/invite.js';
+import { deliver } from './ui/parcel.js';
 
 registerSheet('shop', shopSheet);
 registerSheet('wardrobe', wardrobeSheet);
@@ -190,12 +192,24 @@ function dayTasks() {
 }
 
 /**
- * Today's guest (js/core/guests.js): made when the day is first seen; when one first shows up, the
- * deck redraws, they fade in and Bun says so. Once served they stay with their cup till the day ends.
+ * Guests (js/core/guests.js): one comes while the game is open, up to three a day; when one first shows
+ * up, the deck redraws, they fade in and Bun says so. They stay an hour, then fade out with a word.
  */
+let guestShown = null;   // the visit on the deck, so a leaving one is noticed
 function guestCheck() {
+  if (guestShown && !GU.present(state, now())) {
+    const gone = guestShown; guestShown = null;
+    if (!sheetOpen('guest')) {
+      const layer = $('guestLayer');
+      layer.classList.remove('arrive'); layer.classList.add('leave');
+      setTimeout(() => { layer.classList.remove('leave'); renderScene(); }, 1200);
+      if (!ui.brewing && !sheetOpen()) say(t('{name} went home. See you!', { name: tc(GU.GUEST[gone.id].name) }), 3600);
+    } else renderScene();
+  }
   const g = GU.guestToday(state, now());
+  if (g && g.seen) guestShown = g;
   if (!g || g.seen || ui.brewing || app.classList.contains('delivering') || sheetOpen()) return;
+  guestShown = g;
   g.seen = true;
   renderScene();
   const layer = $('guestLayer');
@@ -218,7 +232,7 @@ function potHUD() {
   btn.classList.toggle('ready', st === 'ready');
   $('potLabel').textContent = st === 'idle' ? t('Brew') : st === 'ready' ? t('Pour +{n}', { n: fmtZen(state.pot.zen) }) : potTime(PT.potLeft(state, n));
   $('potBar').style.width = `${Math.round(100 * PT.potProgress(state, n))}%`;
-  btn.setAttribute('aria-label', st === 'idle' ? t('Brew a pot') : $('potLabel').textContent);
+  btn.setAttribute('aria-label', st === 'idle' ? t('Infusions on a timer') : $('potLabel').textContent);
   if (st === 'ready' && !state.pot.told) {
     state.pot.told = true; saveSoon();
     if (!ui.brewing && !sheetOpen()) { S.chime(0.5); say(line(LINES.potReady), 4200); }
@@ -236,10 +250,10 @@ function pourPot() {
   save(); renderHUD();
 }
 
-/** The guest on the deck, if one is here today and has been seen arriving. */
+/** The guest on the deck, if one is here and has been seen arriving. */
 function guestHere() {
-  const g = state.guest;
-  return g && g.day === G.dayKey(now()) && g.seen ? g : null;
+  const g = GU.present(state, now());
+  return g && g.seen ? g : null;
 }
 
 /** Bun sips (from the whim, or a cup). */
@@ -279,7 +293,7 @@ function guide() {
     saveSoon();
   } else if (state.daily && state.daily.whim && !state.daily.whim.served && !state.daily.whimSaid && G.brewedToday(state, now()) && !bubbleTimer) {
     state.daily.whimSaid = true;
-    say(`${t(DY.WHIM[state.daily.whim.id].line)} ${t('(tap the scroll)')}`, 5200);
+    say(`${t(DY.WHIM[state.daily.whim.id].line)} ${t('(tap the star)')}`, 5200);
     saveSoon();
   }
 }
@@ -305,7 +319,7 @@ export function renderScene() {
   $('cupHits').innerHTML = SC.cupHits(state);
   const guest = guestHere();
   const room = guestRoom();
-  $('guestLayer').innerHTML = SC.guestSVG(guest, guest && guest.served ? A.LIQUOR[BY_ID.tea[guest.served].group] : null, room);
+  $('guestLayer').innerHTML = SC.guestSVG(guest, guest && guest.served ? A.liquorOf(BY_ID.tea[guest.served]) : null, room);
   $('guestHit').hidden = !guest;
   if (guest) Object.assign($('guestHit').style, { top: `${room.feet - room.h - 6}px`, height: `${room.h + 16}px` });
   if (guest) $('guestHit').setAttribute('aria-label', tc(GU.GUEST[guest.id].name));
@@ -364,6 +378,7 @@ function placeBun(animate) {
   // Some cushions seat him higher (iOS seatLift); the shadow still measures from the cushion.
   el.style.transform = `translateY(${-(rest + A.seatLift(seatOn))}px)`;
   app.classList.toggle('floating', rest > 0.5);
+  app.style.setProperty('--bun-lift', `${Math.round(rest + A.seatLift(seatOn))}px`);   // his word rises with him
   $('lip').style.display = rest > 18 ? 'none' : '';
   updateShadow(rest);
 }
@@ -620,6 +635,13 @@ function closeWelcome() {
   $('welcome').hidden = true;
   app.classList.remove('welcoming');
   setTimeout(() => { if (!state.flags.tapped) say(line(LINES.tapHint), 60000); }, 500);
+  // Came through a friend's link: the cat brings their cup first (js/core/invite.js).
+  if (state.flags.friendGift === 'due') setTimeout(() => {
+    const id = IV.grantFriendGift(state);
+    if (!id) return;
+    save();
+    deliver(ctx, 'cup', id, { gift: true, from: 'friend', place: state.table.indexOf(id) });
+  }, 900);
 }
 
 function showAway(gain) {
@@ -719,10 +741,13 @@ async function boot() {
   if (params.has('zen')) state.zen = Number(params.get('zen')) || 0;
   // Testing: ?teas=milk,lapsang adds teas to the collection, ?daily=new makes today's tasks and whim again.
   if (params.has('teas')) for (const id of params.get('teas').split(',')) if (BY_ID.tea[id] && !state.teas.includes(id)) state.teas.push(id);
-  if (params.get('daily') === 'new') { state.daily = null; state.guest = null; }
-  // ?guest=panda brings that guest today (with ?days and ?teas, since guests come from the second day of tea).
-  if (params.has('guest') && GU.GUEST[params.get('guest')]) { state.guest = null; const g = GU.guestToday(state, now()); if (g) { GU.entry(state, g.id).visits -= 1; g.id = params.get('guest'); g.wish = GU.GUEST[g.id].wishes[0]; GU.entry(state, g.id).visits += 1; } }
+  if (params.get('daily') === 'new') { state.daily = null; state.guest = null; state.guestDay = null; }
   if (params.has('days')) { const n = Number(params.get('days')) || 0; state.days = Array.from({ length: n }, (_, i) => G.dayKey(now() - (n - i) * 86400e3)); state.qi = Math.max(state.qi, 20 + 10 * n); }
+  // ?guestLeaves=10: the guest on the deck leaves in that many seconds (to try a leaving).
+  if (params.has('guestLeaves') && state.guest) state.guest.leaves = now() + 1000 * (Number(params.get('guestLeaves')) || 0);
+  // ?guest=panda brings that guest today (with ?days and ?teas, since guests come from the second day of tea).
+  if (params.has('guest') && GU.GUEST[params.get('guest')]) { state.guest = null; state.guestDay = null; const g = GU.guestToday(state, now()); if (g) { GU.entry(state, g.id).visits -= 1; g.id = params.get('guest'); g.wish = GU.GUEST[g.id].wishes[0]; GU.entry(state, g.id).visits += 1; } }
+  IV.markInvite(state, P.startParam());   // came through a friend's link (after ?debug=fresh, so it can be tried)
   const gone = saved ? now() - state.lastSeen : 0;   // how long the game was closed, for Bun's hello
   const away = saved ? G.tick(state, now()) : { away: false };
   if (state.flags.altarOpened) app.classList.add('altar-opened');

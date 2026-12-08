@@ -25,10 +25,10 @@ export function potSheet(el, ctx) {
     const st = PT.potState(s, now);
     // Teas like Bai Mu Dan add to the pot: say how much, or which tea would.
     const pct = Math.round(100 * G.potBonus(s, now));
-    const boost = pct ? `<div class="pt-boost">${t('Teas on the table: +{n}% to the pot', { n: pct })}</div>` : st === 'idle' ? `<div class="pt-boost dim">${t('Bai Mu Dan and some other teas add to the pot.')}</div>` : '';
+    const boost = pct ? `<div class="pt-boost">${t('Teas on the table: +{n}% to the infusions', { n: pct })}</div>` : st === 'idle' ? `<div class="pt-boost dim">${t('Bai Mu Dan and some other teas add to the infusions.')}</div>` : '';
     let body;
     if (st === 'idle') {
-      body = `<p class="pt-lead">${t('Put the kettle on and come back. The longer it brews, the more it pays.')}</p>
+      body = `<p class="pt-lead">${t('Bun pours infusion after infusion while you’re away. The longer the session, the more zen.')}</p>
         <div class="pt-grid">${PT.POTS.map((p) => `<button class="pt-opt" data-min="${p.min}"><b>${length(p.min)}</b><span>${COIN}+${zen(PT.potZen(s, p.min, now))}</span></button>`).join('')}</div>`;
     } else {
       const ready = st === 'ready';
@@ -37,7 +37,7 @@ export function potSheet(el, ctx) {
           <div class="pt-pays">${COIN}+${zen(s.pot.zen)}</div></div>
         ${ready ? `<button class="btn-wide gold" data-pour>${t('Pour it out')}</button>` : `<div class="card-small">${t('One pot at a time. Come back when it’s ready.')}</div>`}`;
     }
-    el.innerHTML = `<div class="a-head"><div class="a-title">${t('Brew a pot')}</div><button class="sh-close" data-close aria-label="${t('Close')}">×</button></div>
+    el.innerHTML = `<div class="a-head"><div class="a-title">${t('Infusions on a timer')}</div><button class="sh-close" data-close aria-label="${t('Close')}">×</button></div>
       <div class="pt-body"><div class="pt-art">${A.vesselSVG(vessel, 0, vessel.art.teapot ? 120 : 100)}</div>
         <div class="pt-what">${what}</div>${boost}${body}</div>`;
   }
