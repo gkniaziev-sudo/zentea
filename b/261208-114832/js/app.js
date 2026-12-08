@@ -20,6 +20,7 @@ import { profileSheet } from './ui/profile.js';
 import { daySheet } from './ui/daily.js';
 import * as DY from './core/daily.js';
 import * as GU from './core/guests.js';
+import * as RD from './core/road.js';
 import { guestSheet } from './ui/guests.js';
 import * as PT from './core/pot.js';
 import { potSheet, potTime } from './ui/pot.js';
@@ -169,11 +170,12 @@ function renderHUD() {
  */
 function dayTasks() {
   const btn = $('dayBtn');
-  btn.hidden = state.days.length === 0 || !state.flags.introSeen;
+  // From the second day of play: day one is only Bun, the shop and the tea of the day.
+  btn.hidden = state.days.length === 0 || G.teaDay(state, now()) < RD.TASKS_DAY || !state.flags.introSeen;
   if (btn.hidden) return;
   guestCheck();
   const d = DY.today(state, now(), { places: PL.PLACES.filter((p) => PL.isOpen(state, p.id)).length, guestFits: GU.canAnswer(state) });
-  const ready = DY.waiting(state);
+  const ready = DY.waiting(state) + RD.readyDays(state).length;   // tasks and day bonuses to collect
   btn.dataset.badge = ready ? String(ready) : '';
   btn.classList.toggle('fresh', !ready && !d.seen);
   d.told = d.told || [];
@@ -265,6 +267,13 @@ function guide() {
   } else if (!f.firstTeaTaught && state.teas.length > 0) {
     f.firstTeaTaught = true;
     setTimeout(() => { say(line(LINES.firstTea), 5200); toast(t('Every tea you own adds 2% to all zen.'), 4200); }, 600);
+    saveSoon();
+  } else if (!f.tasksTold && !$('dayBtn').hidden && !bubbleTimer) {
+    // The day's tasks are new today: that's the one thing Bun points at, the whim is in the same scroll.
+    f.tasksTold = true;
+    if (state.daily) state.daily.whimSaid = true;
+    $('dayBtn').classList.add('pulse');
+    say(line(LINES.tasksNew), 5200);
     saveSoon();
   } else if (state.daily && state.daily.whim && !state.daily.whim.served && !state.daily.whimSaid && G.brewedToday(state, now()) && !bubbleTimer) {
     state.daily.whimSaid = true;
@@ -587,6 +596,12 @@ function closeReward() {
     placeBun(true);
     say(line(LINES.afterTea));
   }
+  // Then what's near on the road: Hong Kong after the very first tea, or whatever comes tomorrow.
+  const tease = RD.teaseAfterTea(state, now());
+  if (tease) {
+    ui.quietUntil = Date.now() + 10000;
+    setTimeout(() => { if (!ui.brewing && !sheetOpen()) say(t(tease), 4800); }, r && r.levelAfter > r.levelBefore ? 5200 : 4400);
+  }
   renderHUD();
 }
 
@@ -637,7 +652,7 @@ function idleLine() {
 /** Bun's word on something the cat just brought, once it's in its place (the first tea has its own). */
 function afterDelivery(kind) {
   if (kind === 'tea' && state.teas.length <= 1) return;
-  setTimeout(() => say(line(kind === 'tea' ? LINES.newTea : LINES.newWare), 3200), 500);
+  setTimeout(() => say(line(kind === 'gift' ? LINES.newGift : kind === 'tea' ? LINES.newTea : LINES.newWare), 3200), 500);
 }
 
 function onHide() { G.tick(state, now()); save(); store.flush(); S.pause(true); }
@@ -693,6 +708,10 @@ async function boot() {
 
   const saved = await store.load();
   state = G.migrate(saved, now());
+  // Saves from before the road (Dec 2026) already know the day's tasks: no "new" line for them.
+  if (state.daily && !('tasksTold' in state.flags)) state.flags.tasksTold = true;
+  // Saves from before the day bonuses: the days already past count as collected, today's is there.
+  if (!state.road) { state.road = {}; for (let n = 1; n < state.days.length; n++) state.road[n] = { old: true }; }
   if (params.get('debug') === 'fresh') state = G.newState(now());
   if (params.has('zen')) state.zen = Number(params.get('zen')) || 0;
   // Testing: ?teas=milk,lapsang adds teas to the collection, ?daily=new makes today's tasks and whim again.
@@ -743,7 +762,7 @@ async function boot() {
   $('settingsBtn').addEventListener('click', () => openSheet('settings', ctx));
   $('houseBtn').addEventListener('click', () => openSheet('teaHouse', ctx));
   $('placeBtn').addEventListener('click', () => openSheet('places', ctx));
-  $('dayBtn').addEventListener('click', () => openSheet('day', ctx));
+  $('dayBtn').addEventListener('click', () => { $('dayBtn').classList.remove('pulse'); openSheet('day', ctx); });
   $('backdrop').addEventListener('click', () => closeSheet(ctx));
 
   setInterval(everySecond, 1000);

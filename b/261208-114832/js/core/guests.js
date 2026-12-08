@@ -1,6 +1,6 @@
 // Guests (Dec 2026, the user's idea: "not only Bun's whims: guests come, a panda, that kind of thing").
 //
-// From the second day of tea, one guest a day comes up to the terrace and sits on the deck by the tea
+// From the third day of play, one guest a day comes up to the terrace and sits on the deck by the tea
 // table: the panda, the frog or the bluebird, the little friends from the design's old Pets tab. Each
 // has a taste of their own (the panda sweet and soft, the frog fresh and green, the bird flowers and
 // fruit) and asks for one of Bun's whims within it. A tea from the collection that answers it is
@@ -12,7 +12,7 @@
 // ten gifts make something for Bun to wear (bamboo shoots a sprig, lotus seeds a leaf hat, blue
 // feathers a feather). Like the day's tasks, everything is picked from the date, so reloads change nothing.
 import { BY_ID, TEAS } from './catalog.js';
-import { dayKey, zenPerSecond, FRIEND_LEVELS, FRIEND_PAY, friendLevel, grantGiftItems } from './game.js';
+import { dayKey, teaDay, zenPerSecond, FRIEND_LEVELS, FRIEND_PAY, friendLevel, grantGiftItems } from './game.js';
 import { WHIM, fits, count } from './daily.js';
 
 // Each guest speaks in a voice of their own (VOICE.md, Dec 8, 2026): the panda slow and sleepy, all
@@ -50,7 +50,7 @@ export const REWARDS = {
   frog: { cushion: 'lily', plant: 'iris', pet: 'frog', wear: 'lotushat' },
   bird: { cushion: 'sky', plant: 'camellia', pet: 'bird', wear: 'feather' },
 };
-export const FIRST_DAY = 2;    // days of tea before the first guest comes
+export const FIRST_DAY = 3;    // the day of play the first guest comes on (teaDay)
 
 function rng(seed) {
   let h = 2166136261;
@@ -77,12 +77,12 @@ export function guestZen(s, id, now) {
 
 /**
  * Today's guest, made the first time the day is seen: { day, id, wish, served, seen }, or null
- * before the second day of tea or with no tea at all. Usually one whose wish a tea owned answers.
+ * before the third day of play or with no tea at all. Usually one whose wish a tea owned answers.
  */
 export function guestToday(s, now) {
   const day = dayKey(now);
   if (s.guest && s.guest.day === day) return s.guest;
-  if (s.days.length < FIRST_DAY || !s.teas.length) return null;
+  if (teaDay(s, now) < FIRST_DAY || !s.teas.length) return null;
   const r = rng(`zentea/guest/${day}`);
   const options = GUESTS.flatMap((g) => g.wishes.map((w) => ({ id: g.id, wish: w })));
   const answered = options.filter((o) => s.teas.some((t) => fits(WHIM[o.wish], t)));

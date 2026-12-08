@@ -82,6 +82,10 @@ export const LINES = {
     en: ['New tea! Can I sniff it first?', 'Ooh, a new jar. What’s inside? Tea! Hee.', 'Another tea! Our shelf is getting fancy.'],
     ru: ['Новый чай! Можно я первый понюхаю?', 'Ой, новая баночка. А что там? Чай! Хи-хи.', 'Ещё чай! Наша полка становится важной.'],
   },
+  newGift: {
+    en: ['A gift! Thank you, kitty.', 'For me? I’m blushing like a crust.', 'The cat is kind today. Suspicious.'],
+    ru: ['Подарок! Спасибо, котик.', 'Мне? Я румянюсь, как корочка.', 'Кот сегодня добрый. Подозрительно.'],
+  },
   newWare: {
     en: ['Ooh, shiny! I can see myself in it!', 'New things! The table stands up straighter.', 'Careful, careful… perfect.'],
     ru: ['Ого, блестит! Я там отражаюсь!', 'Обновка! Стол прямо выпрямился.', 'Осторожно, осторожно… идеально.'],
@@ -93,6 +97,7 @@ export const LINES = {
   },
   potStart: { en: ['I’ll guard the pot. No blinking.', 'I’ll watch it. With both eyes.'], ru: ['Буду сторожить чайник. Не моргая.', 'Пригляжу. Обоими глазами.'] },
   potReady: { en: ['The pot’s puffing! Tap it, let’s pour.'], ru: ['Чайник пыхтит! Нажми, нальём.'] },
+  tasksNew: { en: ['Ooh, a scroll! Tasks for today, and my whim.'], ru: ['О, свиток! Там задания и мой каприз.'] },
 };
 
 export const CAT = {

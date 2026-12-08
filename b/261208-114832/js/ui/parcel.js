@@ -32,7 +32,14 @@ const LINES = {
     'Here: {name}. Wrapped it twice.', 'Mrrp! {name}. Took the stairs slowly.'],
   // Something dear (100k zen and up): the cat who loves coins can't hide it.
   big: ['Ding! What a jingle. I need to sit down.', 'Mrr. {name}. Wrapped in silk. Two silks.'],
+  // A gift of the day (js/core/road.js): free, and the cat makes a little show of it.
+  gift: ['Mrrp! A gift. Free, don’t tell anyone.', 'For you. Wrapped it myself, with paws.',
+    'A present! No coins today. Just this once.', 'Mrr. Guess what’s inside. No, don’t. Open it!'],
 };
+
+/** What a gift is, in a word, for the card's label. */
+const GIFT_LABEL = { cup: 'Cup', plant: 'Plant', pot: 'Pot', cushion: 'Cushion', tea: 'Tea' };
+const SLOT_LABEL = { head: 'For the head', face: 'For the face', hand: 'For the paws' };
 
 /** The parcel on the cat's head (iOS ParcelArt, 110×86). `string`: 1 tied … 0 gone. */
 function parcelShapes(string, seal) {
@@ -65,6 +72,9 @@ function flapShapes(open) {
 const STAR = 'l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3z';
 
 function itemArt(kind, it) {
+  if (kind === 'cup') return `<div class="pf-jar">${A.cupSVG(it, {}, 60)}</div>`;
+  if (kind === 'accessory') return A.itemSVG(it.id, 80);
+  if (['plant', 'pot', 'cushion', 'rug'].includes(kind)) return A.decorIconSVG({ ...it, kind }, 90);
   if (kind === 'tea') return `<div class="pf-jar">${A.jarSVG(it, { size: 40 })}</div>`;
   if (it.kind === 'tray') return A.teaIconSVG('chaban', 60);
   if (it.kind === 'shelf') return `<div class="pf-shelf"><svg viewBox="282 648 52 90">${A.shelfShapes()}</svg></div>`;
@@ -75,6 +85,12 @@ function itemArt(kind, it) {
 function landing(s, kind, it, result) {
   const chaban = s.teaware.includes('chaban');
   const lift = chaban ? A.TABLE.trayLift : 0;
+  if (kind === 'cup') {
+    if (result.place == null || result.place < 0) return null;
+    const p = SC.cupGlowPoint(s, result.place);
+    return { x: p.x, y: p.y - 6, w: 34 };
+  }
+  if (!['tea', 'teaware'].includes(kind)) return null;   // something to wear or decor: it goes where it's kept
   if (kind === 'tea') {
     if (result.slot < 0 || result.slot == null) return null;   // into the collection: it fades
     const sp = A.jarSpot(result.slot, chaban);
@@ -86,10 +102,14 @@ function landing(s, kind, it, result) {
   return { x: A.TABLE.vesselX, y: A.TABLE.top - lift - 22, w: 60 * A.TABLE.gaiwanScale };
 }
 
-function cardInfo(kind, it) {
+function cardInfo(kind, it, gift) {
+  if (gift && kind !== 'tea') {
+    const effect = kind === 'cup' ? effectText('cup', it) : kind === 'accessory' ? t('In the wardrobe now') : t('In the decor now');
+    return { banner: t('A gift from the cat'), label: t(kind === 'accessory' ? SLOT_LABEL[it.slot] || 'Gift' : GIFT_LABEL[kind] || 'Gift'), seal: '礼', sub: '', tags: [], story: tc(it.fact || it.story || ''), effect };
+  }
   if (kind === 'tea') {
     return {
-      banner: t('Added to your collection'), label: t('Tea no. {n}', { n: G.TEAS.indexOf(it) + 1 }), seal: it.glyph,
+      banner: gift ? t('A gift from the cat') : t('Added to your collection'), label: t('Tea no. {n}', { n: G.TEAS.indexOf(it) + 1 }), seal: it.glyph,
       sub: lang === 'ru' ? `${tc(it.style)} · ${tc(it.region)}` : `${it.style} from ${it.region}`,
       tags: (it.tags || []).map(tc), story: tc(it.story || it.fact), hint: tc(bestIn(it)), effect: effectText('tea', it),
     };
@@ -105,9 +125,10 @@ function cardInfo(kind, it) {
 export function deliver(ctx, kind, id, result = {}) {
   const it = G.item(kind, id);
   const rm = reduceMotion();
-  const seal = '茶';
+  const gift = !!result.gift;
+  const seal = gift ? '礼' : '茶';
   const name = tc(it.name);
-  const lines = G.priceOf(it) >= 100000 ? LINES.big : LINES[kind === 'tea' ? 'tea' : 'ware'];
+  const lines = gift ? LINES.gift : G.priceOf(it) >= 100000 ? LINES.big : LINES[kind === 'tea' ? 'tea' : 'ware'];
   const catLine = t(lines[Math.floor(Math.random() * lines.length)], { name });
   const land = landing(ctx.state, kind, it, result);
   const art = itemArt(kind, it);
@@ -138,7 +159,7 @@ export function deliver(ctx, kind, id, result = {}) {
     <div class="pf-parcel"><svg viewBox="0 0 110 86" width="110" height="86"></svg></div>
     <div class="pf-bubble">${catLine}</div>
     <div class="pf-pill pf-hint-deliver">${t('Tap the parcel to untie it')}</div>
-    <div class="pf-head"><div class="pf-kicker">${kind === 'tea' ? t('New tea') : t('New teaware')}</div><div class="pf-title">${t('Open the paper')}</div></div>
+    <div class="pf-head"><div class="pf-kicker">${gift ? t('A gift from the cat') : kind === 'tea' ? t('New tea') : t('New teaware')}</div><div class="pf-title">${t('Open the paper')}</div></div>
     <svg class="pf-brew" viewBox="0 0 390 844" aria-hidden="true"></svg>
     <div class="pf-brew-head"><div class="pf-kicker">${t('First brew')}</div><div class="pf-title">${kind === 'tea' ? brewHeading(it) : ''}</div>
       <div class="pf-brew-note">${t('Bun is brewing your first cup')}</div></div>
@@ -241,8 +262,9 @@ export function deliver(ctx, kind, id, result = {}) {
   }
 
   function showCard() {
-    const c = cardInfo(kind, it);
-    const where = kind === 'tea' && (result.slot < 0 || result.slot == null) ? t('Put it in the collection') : t('Place it on the table');
+    const c = cardInfo(kind, it, gift);
+    const where = kind === 'accessory' ? t('To the wardrobe') : ['plant', 'pot', 'cushion', 'rug'].includes(kind) ? t('To the decor')
+      : (kind === 'tea' || kind === 'cup') && (result.slot ?? result.place ?? -1) < 0 ? t('Put it in the collection') : t('Place it on the table');
     box.insertAdjacentHTML('beforeend', `<div class="pf-card-wrap">
       <div class="pf-banner">${c.banner}</div>
       <div class="pf-card">
@@ -266,7 +288,7 @@ export function deliver(ctx, kind, id, result = {}) {
     box.remove();
     ctx.app.classList.remove('delivering');
     ctx.app.dataset.tableFrom = Date.now() + 1000;
-    ctx.afterDelivery?.(kind);
+    ctx.afterDelivery?.(gift ? 'gift' : kind);
   }
 
   box.addEventListener('click', (e) => {
