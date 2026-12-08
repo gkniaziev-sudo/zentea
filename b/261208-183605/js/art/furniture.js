@@ -1,10 +1,15 @@
 // The tea tables, chaban trays and tea shelves, ported by hand from the iOS game (Tea/TableArt.swift,
-// Tea/ShelfArt.swift; they exist only in its code). In the 390×844 scene: every table's top is flat at
-// y 700 from x 108 to 282, every tray fills TABLE.tray, every shelf keeps the same footprint, so
-// nothing standing on them moves. SVG strings.
+// Tea/ShelfArt.swift; they exist only in its code). In the 390×844 scene. The web version's table is
+// longer than iOS's and shows its top in perspective (the user's note: things seemed to stand on the
+// rug behind a thin edge): the front edge runs at y 700 from x 92 to 298 and the top goes back to
+// TOP_BACK; the iOS front art is stretched to that length. The tray is wider and stands on the top,
+// its own top face back to TRAY_BACK. Every look keeps that footprint, so nothing on them moves. SVG strings.
 
-const TRAY = { x: 126, y: 693, w: 138, h: 7.5 };
-const SH = { l: 287, r: 329, top: 655, board: 699, low: 718, floor: 732 };
+const TRAY = { x: 126, y: 693, w: 138, h: 7.5 };   // the iOS tray, before it's stretched and set back
+const SH = { l: 303, r: 345, top: 655, board: 699, low: 718, floor: 732 };
+export const TABLE_EDGE = { l: 92, r: 298, y: 700, back: 683, inset: 6 };
+export const TRAY_EDGE = { l: 115, r: 275, y: 691, back: 685.5, inset: 2, dy: -2 };
+const stretch = (k, art, dy = 0) => `<g transform="translate(195 ${dy}) scale(${k} 1) translate(-195 0)">${art}</g>`;
 
 const fill = (shape, c, op) => shape.replace('/>', ` fill="${c}"${op != null ? ` opacity="${op}"` : ''}/>`);
 const rect = (x, y, w, h, rx = 0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}"${rx ? ` rx="${rx}"` : ''}/>`;
@@ -19,8 +24,47 @@ const range = (from, to, by) => { const a = []; for (let x = from; x <= to + 1e-
 
 // ---------------------------------------------------------------- tables
 
-/** `night`: the first table has night colours of its own; the others dim like what stands on them. */
+/** The table's top in perspective, from its front edge back to TABLE_EDGE.back. */
+function tableTop(id) {
+  const E = TABLE_EDGE, b = E.back, d = E.y - b;
+  const quad = `M${E.l} ${E.y} L${E.l + E.inset} ${b} H${E.r - E.inset} L${E.r} ${E.y}Z`;
+  // lines running along the top, at a few depths
+  const along = (n, c, w, op) => S(Array.from({ length: n }, (_, i) => {
+    const y = b + d * (i + 1) / (n + 1), dx = E.inset * (E.y - y) / d;
+    return `M${E.l + dx + 3} ${y.toFixed(1)} H${E.r - dx - 3}`;
+  }).join(' '), c, w, { op });
+  // lines running back, converging a little
+  const back = (xs, c, w, op) => S(xs.map((x) => `M${x} ${E.y} L${(195 + (x - 195) * (1 - E.inset / (E.r - 195))).toFixed(1)} ${b}`).join(' '), c, w, { op });
+  const shade = (c) => P(`M${E.l + E.inset} ${b} H${E.r - E.inset} L${E.r - E.inset + 1} ${b + 3} H${E.l + E.inset - 1}Z`, c, 0.35);
+  switch (id) {
+    case 'bamboo':
+      return P(quad, '#D4B272') + back(range(104, 290, 12), '#A8864A', 0.8, 0.8) + shade('#8A6A34');
+    case 'rosewood':
+      return P(quad, '#6E3422') + along(4, '#5A2A1A', 0.7, 0.8) + shade('#3E1A12')
+        + S(`M120 ${E.y - 5} q30 -2 60 0 M214 ${E.y - 9} q30 -2 58 0`, '#8A4A30', 0.6, { op: 0.6 });
+    case 'lacquer':
+      return P(quad, '#B3301F') + S(`M${E.l + 6} ${E.y - 2} L${E.l + E.inset + 4} ${b + 2.5} H${E.r - E.inset - 4} L${E.r - 6} ${E.y - 2}Z`, '#D9A04A', 0.8)
+        + P(`M${E.l + 40} ${E.y - 4} H${E.r - 60} L${E.r - 64} ${E.y - 6} H${E.l + 44}Z`, '#E07A60', 0.35) + shade('#5A140C');
+    case 'stone':
+      return P(`M${E.l} ${E.y} L${E.l + 4} ${b + 3} Q${E.l + 8} ${b} ${E.l + 16} ${b + 0.5} Q160 ${b - 1} 195 ${b} Q240 ${b + 1} ${E.r - 14} ${b} Q${E.r - 6} ${b + 0.5} ${E.r - 4} ${b + 3} L${E.r} ${E.y}Z`, '#A3A1A9')
+        + S(`M118 ${E.y - 6} l10 -1 l6 2 M170 ${E.y - 11} l12 1 M224 ${E.y - 5} l9 -2 M262 ${E.y - 10} l8 1`, '#85838C', 0.9, { cap: 'round' }) + shade('#5E5A64');
+    case 'root':
+      return P(`M${E.l + 2} ${E.y} C${E.l - 2} ${E.y - 8} ${E.l + 6} ${b + 1} ${E.l + 20} ${b + 1} C150 ${b - 2} 180 ${b + 2} 200 ${b} C230 ${b - 2} 260 ${b + 2} ${E.r - 14} ${b + 1} C${E.r - 4} ${b + 2} ${E.r + 2} ${E.y - 8} ${E.r - 2} ${E.y}Z`, '#7E4C2A')
+        + S(`M150 ${E.y - 8} c10 -5 34 -5 44 0 c-10 4 -34 4 -44 0z M140 ${E.y - 8} c14 -8 50 -8 64 0 c-14 7 -50 7 -64 0z M128 ${E.y - 8} c20 -11 68 -11 88 0 c-20 10 -68 10 -88 0z`, '#5E3418', 0.6, { op: 0.7 })
+        + shade('#4A2A16');
+    default:
+      return P(quad, '#5C3A26') + along(3, '#4A2E1E', 0.7, 0.7) + shade('#2E1C12')
+        + P(`M${E.l + 30} ${E.y - 3} H${E.r - 50} L${E.r - 53} ${E.y - 5} H${E.l + 33}Z`, '#7A5236', 0.35);
+  }
+}
+
+/** A table: its top in perspective, then the iOS front (edge, apron, legs) stretched to the web length. */
 export function tableShapes(id, night = false) {
+  return tableTop(id) + stretch((TABLE_EDGE.r - 195) / 87, tableFront(id, night));
+}
+
+/** `night`: the first table has night colours of its own; the others dim like what stands on them. */
+function tableFront(id, night = false) {
   switch (id) {
     case 'bamboo': {
       const cane = '#C9A45E', joint = '#9A7A3C', deep = '#8A6A34';
@@ -72,7 +116,30 @@ const slats = (every) => {
   return d;
 };
 
+/** The tray's top face, from its front edge back to TRAY_EDGE.back, with the gaps between its slats. */
+function trayTop(id) {
+  const E = TRAY_EDGE, b = E.back, d = E.y - b;
+  const quad = `M${E.l} ${E.y} L${E.l + E.inset} ${b} H${E.r - E.inset} L${E.r} ${E.y}Z`;
+  const gaps = (n) => Array.from({ length: n }, (_, i) => {
+    const y = b + d * (i + 1) / (n + 1), dx = E.inset * (E.y - y) / d;
+    return `M${E.l + dx + 2} ${y.toFixed(2)} H${E.r - dx - 2}`;
+  }).join(' ');
+  const rim = (c) => S(quad, c, 0.8);
+  switch (id) {
+    case 'bamboo': return P(quad, '#D8B66E') + S(gaps(3), '#9A7A3C', 0.7) + rim('#B8944E');
+    case 'stone': return P(quad, '#3A3A42') + S('M140 689 q8 -2 16 0 t16 0 M226 688.5 q8 -2 16 0 t16 0', '#5E5E68', 0.7, { cap: 'round' }) + rim('#24242A');
+    case 'celadon': return P(quad, '#B8D8C2') + S('M140 688 l6 2 l-3 1.5 M196 687.5 l7 1.5 l-2 2 M244 688 l-5 2', '#5E8C74', 0.6, { join: 'round' }) + rim('#8FB79C');
+    case 'goldLacquer': return P(quad, '#2A1C16') + S(`M${E.l + 4} ${E.y - 1} L${E.l + E.inset + 3} ${b + 1} H${E.r - E.inset - 3} L${E.r - 4} ${E.y - 1}Z`, '#F2C94C', 0.6) + rim('#C99A2E');
+    default: return P(quad, '#7A5636') + S(gaps(3), '#3E2816', 0.9) + rim('#5E3E24');
+  }
+}
+
+/** A tray: its top face, then the iOS front stretched and set back on the table. */
 export function trayShapes(id) {
+  return trayTop(id) + stretch((TRAY_EDGE.r - 195) / 69, trayFront(id), TRAY_EDGE.dy);
+}
+
+function trayFront(id) {
   const r = TRAY, bottom = r.y + r.h - 2;
   switch (id) {
     case 'bamboo':
@@ -209,8 +276,8 @@ export function shelfShapes(id) {
 
 /** Card art: a table, tray or shelf alone, as iOS TableItemView / ShelfItemView. */
 export function furnitureSVG(kind, id, width) {
-  const [vb, h, shapes] = kind === 'tray' ? ['122 691 146 12', 12 / 146, trayShapes(id)]
-    : kind === 'shelf' ? ['278 646 60 90', 90 / 60, shelfShapes(id)]
-      : ['104 698 182 39', 39 / 182, tableShapes(id)];
+  const [vb, h, shapes] = kind === 'tray' ? ['111 683 168 17', 17 / 168, trayShapes(id)]
+    : kind === 'shelf' ? ['294 646 60 90', 90 / 60, shelfShapes(id)]
+      : ['86 681 218 56', 56 / 218, tableShapes(id)];
   return `<svg viewBox="${vb}" width="${width}" height="${Math.round(width * h * 10) / 10}" aria-hidden="true" style="display:block;overflow:visible">${shapes}</svg>`;
 }

@@ -35,7 +35,7 @@ export function effectText(kind, it, lvl = 0) {
   }
   const e = it.effect;
   let s = e.zps ? t('+{n} zen/sec', { n: n1(e.zps) }) : e.tap ? t('+{n} per tap', { n: e.tap })
-    : e.daily ? t('+{n}% zen from the tea of the day', { n: e.daily }) : t('+{n}% income while away', { n: e.away });
+    : e.pot ? t('+{n}% zen from a pot on the timer', { n: e.pot }) : t('+{n}% income while away', { n: e.away });
   s = t('{effect} while on the table', { effect: s });
   if (it.restHours) s += t(' · after a day of rest');
   return s;

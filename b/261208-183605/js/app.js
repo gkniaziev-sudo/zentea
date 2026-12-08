@@ -98,8 +98,10 @@ function isNight() {
 
 let bubbleTimer = null;
 const queue = [];
+let held = null;   // a line Bun wanted to say while the cat was delivering: said once the cat leaves
 export function say(text, ms = 3800) {
   if (!text) return;
+  if (app.classList.contains('delivering')) { held = { text, ms }; return; }
   queue.push({ text, ms });
   if (!bubbleTimer) nextLine();
 }
@@ -368,9 +370,9 @@ function placeBun(animate) {
 function updateShadow(rest, lift = 0) {
   const h = rest + lift;
   const k = Math.max(0.5, 1 - h / 200);
-  // On the cushion a soft contact shadow; floating, a clear one that shrinks and fades as he rises.
+  // A soft shadow on the cushion that shrinks and fades as he rises; never a dark hole (the user's note).
   $('bunShadow').style.transform = `scale(${k})`;
-  $('bunShadow').style.opacity = h < 2 ? 0.5 : 0.35 + 0.55 * k;
+  $('bunShadow').style.opacity = h < 2 ? 0.45 : 0.2 + 0.4 * k;
 }
 
 // ---------------------------------------------------------------- taps
@@ -651,8 +653,9 @@ function idleLine() {
 
 /** Bun's word on something the cat just brought, once it's in its place (the first tea has its own). */
 function afterDelivery(kind) {
-  if (kind === 'tea' && state.teas.length <= 1) return;
-  setTimeout(() => say(line(kind === 'gift' ? LINES.newGift : kind === 'tea' ? LINES.newTea : LINES.newWare), 3200), 500);
+  const later = held; held = null;
+  if (kind === 'tea' && state.teas.length <= 1) { if (later) setTimeout(() => say(later.text, later.ms), 500); return; }
+  setTimeout(() => { say(line(kind === 'gift' ? LINES.newGift : kind === 'tea' ? LINES.newTea : LINES.newWare), 3200); if (later) say(later.text, later.ms); }, 500);
 }
 
 function onHide() { G.tick(state, now()); save(); store.flush(); S.pause(true); }
@@ -790,7 +793,7 @@ export const ctx = {
   openSheet(name, arg) { closeSheet(ctx); openSheet(name, ctx, arg); },
   /** A soft glow where a new cup landed, with a tiny haptic. */
   glowCup(place) { glowAt(SC.cupGlowPoint(state, place), 26); S.clink(); P.haptic('light'); },
-  glowTable() { glowAt({ x: 232, y: 680 }, 60); },
+  glowTable() { glowAt({ x: A.TABLE.vesselX, y: 680 }, 60); },
   glowAt,
 };
 

@@ -19,19 +19,19 @@ import { WHIM, fits, count } from './daily.js';
 // "mmm…", honey and naps; the frog a chatty weather forecaster, puddles and ponds, never glum; the
 // bluebird quick and excited, news from far places. Their wishes are their own words for Bun's whims.
 export const GUESTS = [
-  { id: 'panda', name: 'Panda', likes: 'Likes sweet, soft tea.', wishes: ['sweet', 'creamy', 'honey', 'soft'],
+  { id: 'panda', about: 'Lives in the bamboo grove below the temple. Sleeps most of the day and wakes up for tea and honey.', name: 'Panda', likes: 'Likes sweet, soft tea.', wishes: ['sweet', 'creamy', 'honey', 'soft'],
     hello: ['Mmm… hi. I smelled tea in my sleep.', 'Hi… I walked slowly. Very slowly.'],
     wish: { sweet: 'Mmm… something sweet, like honey cake.', creamy: 'Mmm… something creamy. Like warm milk.',
       honey: 'Honey… is there a tea that tastes of honey?', soft: 'Something soft… like a blanket.' },
     wrong: ['Mmm… no. Something sweeter?', 'Mmm… too lively. I wanted a nap.'],
     thanks: ['Mmm… sweet. May I nap here a little?', 'Mmm… like honey on bamboo. Thank you, Bun.'], gift: 'Bamboo shoot' },
-  { id: 'frog', name: 'Frog', likes: 'Likes fresh, green tea.', wishes: ['fresh', 'herbal', 'nutty'],
+  { id: 'frog', about: 'Lives in the lotus pond by the temple stairs. Forecasts the rain for the whole valley, and is usually right.', name: 'Frog', likes: 'Likes fresh, green tea.', wishes: ['fresh', 'herbal', 'nutty'],
     hello: ['Ribbit. It rained all night. Is the kettle on?', 'Ribbit! Puddles everywhere today. Lovely!'],
     wish: { fresh: 'Ribbit! Something green and fresh, like me.', herbal: 'Ribbit. Something that smells of a wet meadow.',
       nutty: 'Ribbit! Something nutty. Frogs like nuts. Probably.' },
     wrong: ['Ribbit. Not that. Something greener?', 'Ribbit! Tasty, but my pond says no.'],
     thanks: ['Ribbit! Like jumping into a spring pond!', 'Ribbit! Now I’ll croak all evening. Thank you!'], gift: 'Lotus seed' },
-  { id: 'bird', name: 'Bluebird', likes: 'Likes flowers and fruit.', wishes: ['floral', 'fruity'],
+  { id: 'bird', about: 'Carries news and letters between the mountain villages. Knows where the plums bloom first.', name: 'Bluebird', likes: 'Likes flowers and fruit.', wishes: ['floral', 'fruity'],
     hello: ['Tweet-tweet! Flew over three mountains. Any tea?', 'Tweet! News from the valley: the plums are out!'],
     wish: { floral: 'Tweet! Something with flowers, like plums in bloom!', fruity: 'Tweet! Something fruity! I love berries!' },
     wrong: ['Tweet? No-no, not that one!', 'Tweet! Not that! Another one?'],
