@@ -3,8 +3,9 @@
 //
 // The pot button stands in the middle of the dock whenever the tea of the day isn't due. Pick how long
 // (15 minutes to 8 hours); the zen it will pay is fixed then, from the table's income: a share of what
-// the table makes in that time, on top of it, the share smaller for longer brews, so checking in often
-// pays a little more per hour and a long brew still pays the most. One pot at a time, no cancelling.
+// the table makes in that time, on top of it. The share grows with the length (the user's call: four
+// 15-minute pots must not beat one hour), so waiting always pays a little more than coming back often.
+// One pot at a time, no cancelling.
 // When it's ready the button glows; a tap pours it out and pays.
 import { zenPerSecond } from './game.js';
 
@@ -12,16 +13,16 @@ const MIN = 60e3;
 
 /** The lengths offered, and the share of the table's income over that time each one pays on top. */
 export const POTS = [
-  { min: 15, share: 0.6 },
+  { min: 15, share: 0.4 },
   { min: 60, share: 0.5 },
-  { min: 240, share: 0.42 },
-  { min: 480, share: 0.36 },
+  { min: 240, share: 0.6 },
+  { min: 480, share: 0.7 },
 ];
 
 /** What a brew of `min` minutes would pay if started now. */
 export function potZen(s, min, now) {
   const p = POTS.find((x) => x.min === min) || POTS[0];
-  return Math.round(60 + min * 4 + zenPerSecond(s, now) * min * 60 * p.share);
+  return Math.round(min * 4 * (1 + p.share) + zenPerSecond(s, now) * min * 60 * p.share);
 }
 
 /** Puts the kettle on. Returns false if a pot is already brewing or waiting. */

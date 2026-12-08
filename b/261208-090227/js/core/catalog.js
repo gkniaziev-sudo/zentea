@@ -231,6 +231,8 @@ export const ROBES = [
   robe('cloud', 'Cloud', 'common', '#EEF1F5', '#B9C3D2', '#7B9CC4', 700),
   robe('emerald', 'Deep Emerald', 'rare', '#1F6B4A', '#0B3524', '#E8C46A', 25000, { p: 'waves', b: true, bc: '#8A4B33', bs: '#5A2E1E', pc: '#E8C46A' }),
   robe('violet', 'Royal Violet', 'rare', '#7A3FC4', '#43207A', '#F2D58A', 40000, { p: 'clouds', b: true, bc: '#5E9C82', bs: '#3F7563', pc: '#F2D58A' }),
+  // A long black coat with green code down the hem (web version only, the user's idea; worn with the dark shades).
+  robe('code', 'Code', 'rare', '#232624', '#070807', '#2E4436', 60000, { p: 'code' }),
   robe('celestial', 'Celestial', 'rare', '#F2C94C', '#B8861E', '#C8452E', 80000, { p: 'chars', b: true, bc: '#F7F2E8', bs: '#B9AE9A', pc: '#C8452E', c1: '天', c2: '光' }),
   robe('dragon', 'Dragon', 'legendary', '#4A3170', '#1E1430', '#C99A2E', 1000000, { p: 'dragon', b: true, bc: '#A3161A', bs: '#4E080A', pc: '#F4EFE6', c1: '龍', c2: '禪' }),
   robe('phoenix', 'Phoenix', 'legendary', '#A3161A', '#4E080A', '#F2C94C', 1200000, { p: 'phoenix', b: true, bc: '#E2B347', bs: '#9A7420', pc: '#4FA37A', c1: '鳳', c2: '福' }),
@@ -257,11 +259,26 @@ export const ACCESSORIES = [
   { id: 'goatee', slot: 'face', name: 'Goatee', price: 400 },
   { id: 'monocle', slot: 'face', name: 'Gold monocle', price: 500 },
   { id: 'butterfly', slot: 'face', name: 'Butterfly', price: 600 },
+  { id: 'shades', slot: 'face', name: 'Dark shades', price: 700 },
   { id: 'master', slot: 'face', name: 'Old master', price: 0, earnedDays: 30 },
   { id: 'cup', slot: 'hand', name: 'Teacup', price: 150 },
   { id: 'fan', slot: 'hand', name: 'Fan', price: 350 },
   { id: 'scroll', slot: 'hand', name: 'Scroll', price: 400 },
   { id: 'flute', slot: 'hand', name: 'Bamboo flute', price: 600 },
+  // Made from a guest's gifts (js/core/guests.js): ten of them and the item is Bun's. Never sold.
+  { id: 'sprig', slot: 'hand', name: 'Bamboo sprig', price: 0, earnedGifts: ['panda', 10] },
+  { id: 'lotushat', slot: 'head', name: 'Lotus leaf hat', price: 0, earnedGifts: ['frog', 10] },
+  { id: 'feather', slot: 'head', name: 'Blue feather', price: 0, earnedGifts: ['bird', 10] },
+];
+
+// ---- Tea pets --------------------------------------------------------------------------------
+// The clay figure on the tea table that the last tea is poured over. The toad is everyone's; a best
+// friend (js/core/guests.js) leaves a clay figure of themselves, and either can stand there.
+export const TEA_PETS = [
+  { id: 'toad', name: 'Money toad', fact: 'A clay toad with a coin in its mouth, for wealth. Tea poured over it darkens it.' },
+  { id: 'panda', name: 'Clay panda', fact: 'A best friend’s gift: the panda in purple clay, holding its bamboo.', earnedGuest: ['panda', 3] },
+  { id: 'frog', name: 'Clay frog', fact: 'A best friend’s gift: the frog in purple clay, smiling.', earnedGuest: ['frog', 3] },
+  { id: 'bird', name: 'Clay bluebird', fact: 'A best friend’s gift: the bluebird in purple clay, round as a pebble.', earnedGuest: ['bird', 3] },
 ];
 
 // ---- Decor -----------------------------------------------------------------------------------
@@ -280,6 +297,10 @@ export const PLANTS = [
   plant('orchid', 'Moth orchid', 'rare', 25000, 'celadon', 'A moth orchid can stay in flower for months.'),
   plant('plum', 'Plum blossom', 'rare', 40000, 'stone', 'Plum blossom opens in late winter, the first flower of the year.'),
   plant('lotus', 'Lotus bowl', 'legendary', 1500000, 'copper', 'The lotus rises from the mud and opens clean. Monks have loved it for that.'),
+  // A close friend's gift (`earnedGuest`: the guest and the friendship level). Never sold.
+  { ...plant('grove', 'Panda’s bamboo', 'rare', 0, 'stone', 'Real bamboo, the kind pandas eat. A new shoot comes up every spring.'), earnedGuest: ['panda', 2] },
+  { ...plant('iris', 'Frog’s iris', 'rare', 0, 'celadon', 'Irises grow at the edge of ponds, where frogs sit and sing.'), earnedGuest: ['frog', 2] },
+  { ...plant('camellia', 'Bluebird’s camellia', 'rare', 0, 'porcelain', 'Camellias flower in winter. The tea bush is one of them.'), earnedGuest: ['bird', 2] },
 ];
 
 const decorPot = (id, name, tier, price, fact) => ({ id, name, kind: 'pot', tier, price, fact });
@@ -308,6 +329,10 @@ export const CUSHIONS = [
   cushion('lotus', 'Lotus seat', 'rare', 35000),
   cushion('imperial', 'Imperial cushion', 'legendary', 2200000),
   cushion('cloud', 'Cloud seat', 'legendary', 0, undefined, { earnedLevel: 4 }),
+  // A friend's gift (js/core/guests.js): the guest's own cushion, for Bun.
+  cushion('panda', 'Panda’s cushion', 'rare', 0, 'Pink as a peach, with bamboo stitched round the side.', { earnedGuest: ['panda', 1] }),
+  cushion('lily', 'Lily pad', 'rare', 0, 'The frog’s own seat, still a little damp from the pond.', { earnedGuest: ['frog', 1] }),
+  cushion('sky', 'Bluebird’s cushion', 'rare', 0, 'Sky blue, with blue feathers sewn round it.', { earnedGuest: ['bird', 1] }),
 ];
 export const RUGS = [
   rug('none', 'No rug', 'common', 0),

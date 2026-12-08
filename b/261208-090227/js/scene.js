@@ -15,7 +15,6 @@ export function restingLift(qi) {
   return REST[i] + (REST[i + 1] - REST[i]) * G.levelProgress(qi);
 }
 
-const NIGHT_DIM = '<filter id="tableNight" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.74 0 0 0 0  0 0.72 0 0 0  0 0 0.78 0 0  0 0 0 1 0"/></filter>';
 
 export function buildStage(stage) {
   stage.innerHTML = `
@@ -49,7 +48,8 @@ export function buildStage(stage) {
     <button class="guest-hit" id="guestHit" hidden></button>
     <button class="table-hit" id="tableHit" data-label="Tea table"></button>
     <div id="cupHits"></div>
-    <div class="bubble" id="bubble" role="status" aria-live="polite"></div>`;
+    <div class="bubble" id="bubble" role="status" aria-live="polite"></div>
+    <div class="bubble guest-say" id="guestSay" role="status" aria-live="polite"></div>`;
 }
 
 // ------------------------------------------------------------------ Bun
@@ -86,7 +86,8 @@ export function drawSeat(stage, cushion, rug, night) {
   const key = `${cushion}/${rug}/${night}`;
   if (key === seatKey) return;
   seatKey = key;
-  const cush = `<g transform="${A.cushionOnDeck(cushion)}">${A.cushionShapes(cushion)}</g>`;
+  // No shadow under the cushion on the deck (it lies on the floor, the user's note); Bun casts his own.
+  const cush = `<g transform="${A.cushionOnDeck(cushion)}">${A.cushionShapes(cushion, { shadow: false })}</g>`;
   const rugArt = A.rugShapes(rug);
   stage.querySelector('#seatLayer').innerHTML = `<defs>${A.RUG_NIGHT}${A.CUSHION_NIGHT}</defs>`
     + (rugArt ? (night ? `<g filter="url(#rugNight)">${rugArt}</g>` : rugArt) : '')
@@ -126,10 +127,12 @@ export function tableSVG(s, now, { night = false, empty = [], look = null } = {}
   const lift = chaban ? T.trayLift : 0;
   const main = s.slots.find(Boolean);
   const liquor = A.LIQUOR[main ? BY_ID.tea[main].group : 'greenWhite'];
-  let g = A.tableShapes(L.table, night);
+  // At night only the place behind dims: the table, the tea set and the guest in front of Bun stay
+  // lit (the user's call), as if by the lamps.
+  let g = A.tableShapes(L.table, false);
   if (shelf) g += A.shelfShapes(L.shelf);
   if (chaban) g += A.trayShapes(L.tray);
-  g += `<g id="toadArt">${A.toadShapes(G.toadPatina(s))}</g>`;
+  g += `<g id="toadArt">${A.petShapes(s.teaPet, G.toadPatina(s))}</g>`;
   const k = 22 / 34;
   s.table.forEach((id, i) => {
     if (!id) return;
@@ -161,7 +164,7 @@ export function tableSVG(s, now, { night = false, empty = [], look = null } = {}
     const kk = T.gaiwanScale;
     g += A.place(A.vesselSVG(v, p, 60), T.vesselX - 30 * kk, T.top + 1 - lift - 55.8 * kk, 60 * kk, 60 * kk);
   }
-  return night ? `<defs>${NIGHT_DIM}</defs><g filter="url(#tableNight)">${g}</g>` : g;
+  return g;
 }
 
 /** Steam rises only from what holds fresh tea: the vessel when a tea is in use, and full cups. */
@@ -191,25 +194,44 @@ const GUEST_H = { panda: 80, frog: 66, bird: 64 };
 const ASK_AT = { panda: [24, -4], frog: [24, -6], bird: [30, -14] };   // the bubble beside the head, clear of the altar's label
 const GUEST_AT = [50, 754];   // the deck's free front corner, left of the table, below the altar's label
 
+/** Each guest's cushion: base, top, trim. The panda's is pink (the user's call), the frog's jade, the bird's indigo. */
+const GUEST_CUSHION = { panda: ['#C9707F', '#EBA3B1', '#FFF1D6'], frog: ['#4F8A6E', '#79B092', '#F2B652'], bird: ['#4F5E96', '#6676B0', '#F2B652'] };
+
+/** The guest's wish: a speech bubble with a porcelain cup on its saucer, steaming. */
+function askBubble(x0, y0) {
+  const w = 34, h = 26, cx = x0 + 17, ln = 'stroke-linecap="round" stroke-linejoin="round"';
+  return `<rect x="${x0 + 0.8}" y="${y0 + 1.4}" width="${w}" height="${h}" rx="11" fill="#2B2420" opacity="0.18"/>
+    <path d="M${x0 + 8} ${y0 + h - 1} l-4.5 7.5 l11 -7.5z" fill="#FFF8EC" stroke="#E2C9A0" stroke-width="0.8" ${ln}/>
+    <rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="11" fill="#FFF8EC" stroke="#E2C9A0" stroke-width="0.8"/>
+    <path d="M${x0 + 7} ${y0 + h - 1.4} h10 v1.2 h-10z" fill="#FFF8EC"/>
+    <ellipse cx="${cx}" cy="${y0 + 20.2}" rx="9.6" ry="2.1" fill="#EDE5D8" stroke="#BBA98C" stroke-width="0.6"/>
+    <path d="M${cx - 7.4} ${y0 + 11.4} C${cx - 7.4} ${y0 + 17.4} ${cx - 4.2} ${y0 + 19.8} ${cx} ${y0 + 19.8} C${cx + 4.2} ${y0 + 19.8} ${cx + 7.4} ${y0 + 17.4} ${cx + 7.4} ${y0 + 11.4}Z" fill="#FFFFFF" stroke="#BBA98C" stroke-width="0.6"/>
+    <path d="M${cx - 6.9} ${y0 + 14} q6.9 2 13.8 0" fill="none" stroke="#5D7FA8" stroke-width="0.9"/>
+    <path d="M${cx - 2.2} ${y0 + 16.6} q2.2 -1.6 4.4 0" fill="none" stroke="#5D7FA8" stroke-width="0.6" opacity="0.8"/>
+    <ellipse cx="${cx}" cy="${y0 + 11.4}" rx="7.4" ry="1.7" fill="#C98A3A" stroke="#BBA98C" stroke-width="0.5"/>
+    <ellipse cx="${cx - 2}" cy="${y0 + 11.1}" rx="2.4" ry="0.5" fill="#F2C48A" opacity="0.8"/>
+    <path d="M${cx - 2.4} ${y0 + 9.2} q-1.6 -1.6 0 -3.2 q1.6 -1.6 0 -3.2 M${cx + 2.4} ${y0 + 9.2} q-1.6 -1.6 0 -3.2 q1.6 -1.6 0 -3.2" fill="none" stroke="#B9A88C" stroke-width="0.9" ${ln} opacity="0.85"/>`;
+}
+
 /**
  * Today's guest (js/core/guests.js) on a little cushion: before tea, a bubble with a cup asks for one;
  * after it, a full cup stands beside them. `liquor` is the served tea's colour.
  */
-export function guestSVG(g, liquor) {
+export function guestSVG(g, liquor, room = { feet: GUEST_AT[1], top: 0, h: 99 }) {
   if (!g) return '';
-  const [x, y] = GUEST_AT, h = GUEST_H[g.id] || 40;
+  const x = GUEST_AT[0], y = room.feet, h = Math.min(GUEST_H[g.id] || 40, room.h);
+  const [c1, c2, trim] = GUEST_CUSHION[g.id] || GUEST_CUSHION.bird;
   let out = `<ellipse cx="${x}" cy="${y + 3}" rx="38" ry="8.5" fill="#2B2420" opacity="0.22"/>
-    <ellipse cx="${x}" cy="${y}" rx="36" ry="8" fill="#4F5E96"/><ellipse cx="${x}" cy="${y - 1.6}" rx="31" ry="5.6" fill="#6676B0"/>
-    <path d="M${x - 31} ${y - 1.6} a31 5.6 0 0 0 62 0" fill="none" stroke="#F2B652" stroke-width="0.9" opacity="0.8"/>`;
+    <ellipse cx="${x}" cy="${y}" rx="36" ry="8" fill="${c1}"/><ellipse cx="${x}" cy="${y - 1.6}" rx="31" ry="5.6" fill="${c2}"/>
+    <path d="M${x - 31} ${y - 1.6} a31 5.6 0 0 0 62 0" fill="none" stroke="${trim}" stroke-width="0.9" opacity="0.85"/>
+    <ellipse cx="${x - 9}" cy="${y - 3}" rx="12" ry="1.6" fill="#FFFFFF" opacity="0.22"/>`;
   out += `<g class="guest-bob">${A.guestShapes(g.id, x, y - 1, h)}</g>`;
   if (g.served) {
     const k = 0.42;
     out += `<g transform="translate(${x + 24 - 30 * k} ${y + 2 - 48 * k}) scale(${k})">${A.cupShapes(BY_ID.cup.clay, { liquor, steam: true })}</g>`;
   } else {
-    const [ax, ay] = ASK_AT[g.id] || [24, -4], bx = x + ax, by = y - h + ay;
-    out += `<g class="guest-ask"><path d="M${bx} ${by} h26 a6 6 0 0 1 6 6 v9 a6 6 0 0 1 -6 6 h-15 l-6 6 l1 -6 h-6 a6 6 0 0 1 -6 -6 v-9 a6 6 0 0 1 6 -6z" fill="#FFF8EC" stroke="#E2C9A0" stroke-width="0.8"/>
-      <path d="M${bx + 5} ${by + 7} h16 q0 9 -8 9 q-8 0 -8 -9z" fill="#C8452E"/><path d="M${bx + 21} ${by + 9} q4 0 3 3 q-1 2 -4 2" fill="none" stroke="#C8452E" stroke-width="1.4"/>
-      <path d="M${bx + 10} ${by + 4} q-1.5 -2 0 -3.5 M${bx + 15} ${by + 4} q-1.5 -2 0 -3.5" fill="none" stroke="#B9A88C" stroke-width="1" stroke-linecap="round"/></g>`;
+    const [ax, ay] = ASK_AT[g.id] || [24, -4], bx = x + ax, by = Math.max(y - h + ay, (room.top || 0) + 2);
+    out += `<g class="guest-ask">${askBubble(bx - 4, by - 4)}</g>`;
   }
   return out;
 }
