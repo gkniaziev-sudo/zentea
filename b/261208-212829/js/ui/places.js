@@ -18,7 +18,7 @@ export async function sceneParts(id, { night = false, look = PL.TH_START } = {})
     // picture gets them here at their place: 60 by 200 at (20, 186), the right one mirrored.
     const vine = inner(night ? VINE_NIGHT : VINE_DAY);
     const vines = `<svg><svg x="20" y="186" width="60" height="200" viewBox="0 0 60 200">${vine}</svg><g transform="translate(370 0) scale(-1 1)"><svg x="0" y="186" width="60" height="200" viewBox="0 0 60 200">${vine}</svg></g></svg>`;
-    return night ? [TERRACE_NIGHT_BACK, TERRACE_NIGHT_FRONT, vines, LANTERNS_NIGHT] : [TERRACE_DAY_BACK, TERRACE_DAY_FRONT, vines, LANTERNS_DAY];
+    return night ? [TERRACE_NIGHT_BACK, PL.terraceFront(true), vines, LANTERNS_NIGHT] : [TERRACE_DAY_BACK, PL.terraceFront(false), vines, LANTERNS_DAY];
   }
   const art = await import(`../art/places/${PL.PLACE[id].module}-${night ? 'night' : 'day'}.js`);
   return [art.BACK, ...art.FRONT.map((l) => (typeof l === 'string' ? l : l.svg || roomPiece(art.DATA, l.slot, look)))];
@@ -37,6 +37,20 @@ export async function preview(id) {
   const top = { terrace: 120, hongKong: 90, teaHouse: 80, bangkok: 30 }[id] ?? 120;
   const url = sceneImage(await sceneParts(id), `0 ${top} 390 407`);
   previews.set(id, url);
+  return url;
+}
+
+/**
+ * The day-by-day cards (Today, js/ui/daily.js) are wider than tall, so each place gets a tight crop of
+ * what it's known for: Hong Kong's skyline, the tea house's window, Bangkok's towers (the Places
+ * sheet's crop showed Hong Kong as sky, the user's note).
+ */
+const CARD = { hongKong: '20 296 350 274', teaHouse: '20 150 350 274', bangkok: '10 140 370 289', terrace: '40 200 310 242' };
+const cards = new Map();
+export async function cardPreview(id) {
+  if (cards.has(id)) return cards.get(id);
+  const url = sceneImage(await sceneParts(id), CARD[id] || CARD.terrace);
+  cards.set(id, url);
   return url;
 }
 
