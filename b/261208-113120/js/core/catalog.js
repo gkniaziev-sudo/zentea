@@ -81,7 +81,7 @@ export const VESSELS = [
     6.8, 16, 900000),
   pot('celadon', 'Moon Ru', 'celadon', '#B4CFD0', 'Ru kiln celadon', 'legendary',
     'Sky-blue celadon with a fine crackle and a gold rim.',
-    'Ru ware from the Northern Song is among the rarest ceramics in the world; fewer than a hundred pieces survive. Its glaze is the colour of the sky after rain, and green and white teas stay tender in it.',
+    'Ru ware from the Northern Song is among the rarest ceramics in the world; fewer than a hundred pieces survive. This pot is new, glazed after them in the colour of the sky after rain, and green and white teas stay tender in it.',
     11, 25, 1600000),
 ];
 
@@ -177,8 +177,8 @@ export const TEAS = [
     'Yellow Mountain Fur Peak. It grows in the mists of Huangshan, and the fine hairs on its buds give it its name.',
     { daily: 30 }, 120000),
   tea('dongding', 'Dong Ding', '凍', 'oolong', 'Oolong', 'Nantou, Taiwan', J('round', '#6A6E3E', '#4C5028', null, 'bambooTag'), ['Toasty', 'Nutty', 'Honey'],
-    'Rolled and lightly roasted, from Frozen Summit.',
-    'Dong Ding means Frozen Summit, a mountain in Nantou said to be so slippery that climbers went up on tiptoe. Its rolled leaves are lightly roasted.',
+    'Rolled and roasted, from Frozen Summit.',
+    'Dong Ding means Frozen Summit, a mountain in Nantou said to be so slippery that climbers went up on tiptoe. Its rolled leaves are roasted over charcoal.',
     { zps: 0.8 }, 170000),
   tea('lapsang', 'Lapsang Souchong', '正', 'black', 'Black tea', 'Wuyi, Fujian', J('tall', '#3E2A22', '#2A1A14', '#3E2A22', 'smoked'), ['Smoky', 'Pine', 'Longan'],
     'Dried over pinewood fires. Smoky like a campfire.',

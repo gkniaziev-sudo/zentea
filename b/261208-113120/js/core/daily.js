@@ -14,18 +14,18 @@ import { dayKey, zenPerSecond } from './game.js';
 
 /** Bun's cravings: a short line and the tea tags that answer it. */
 export const WHIMS = [
-  { id: 'creamy', line: 'Something creamy, please.', tags: ['Creamy', 'Buttery'] },
-  { id: 'floral', line: 'Something with flowers in it.', tags: ['Floral', 'Orchid', 'Jasmine'] },
-  { id: 'honey', line: 'Something that tastes of honey.', tags: ['Honey'] },
-  { id: 'fresh', line: 'Something fresh and light.', tags: ['Fresh', 'Light'] },
-  { id: 'sweet', line: 'Something sweet, please.', tags: ['Sweet', 'Sweet finish', 'Sweet potato'] },
-  { id: 'fruity', line: 'Something fruity.', tags: ['Fruity', 'Melon', 'Ripe fruit', 'Apricot', 'Muscat', 'Longan'] },
-  { id: 'nutty', line: 'Something nutty.', tags: ['Nutty', 'Chestnut', 'Toasty'] },
-  { id: 'warm', line: 'Something warm and roasty.', tags: ['Roasted', 'Warming', 'Toasty', 'Malty', 'Cocoa'] },
-  { id: 'smoky', line: 'Something with a bit of smoke.', tags: ['Smoky', 'Hint of smoke', 'Pine'] },
-  { id: 'deep', line: 'Something deep and earthy.', tags: ['Earthy', 'Woody', 'Deep', 'Mineral'] },
-  { id: 'soft', line: 'Something soft and gentle.', tags: ['Mellow', 'Smooth', 'Delicate'] },
-  { id: 'herbal', line: 'Something herbal.', tags: ['Herbal', 'Licorice', 'Hay'] },
+  { id: 'creamy', line: 'Something creamy, like milk foam.', tags: ['Creamy', 'Buttery'] },
+  { id: 'floral', line: 'Something that smells of flowers.', tags: ['Floral', 'Orchid', 'Jasmine'] },
+  { id: 'honey', line: 'Something honeyed. Bees should be jealous.', tags: ['Honey'] },
+  { id: 'fresh', line: 'Something fresh, like morning air.', tags: ['Fresh', 'Light'] },
+  { id: 'sweet', line: 'Something sweet. I’m a bun, after all.', tags: ['Sweet', 'Sweet finish', 'Sweet potato'] },
+  { id: 'fruity', line: 'Something fruity, like a ripe peach.', tags: ['Fruity', 'Melon', 'Ripe fruit', 'Apricot', 'Muscat', 'Longan'] },
+  { id: 'nutty', line: 'Something nutty, like roasted chestnuts.', tags: ['Nutty', 'Chestnut', 'Toasty'] },
+  { id: 'warm', line: 'Something roasty, warm as a crust.', tags: ['Roasted', 'Warming', 'Toasty', 'Malty', 'Cocoa'] },
+  { id: 'smoky', line: 'Something smoky, like a campfire.', tags: ['Smoky', 'Hint of smoke', 'Pine'] },
+  { id: 'deep', line: 'Something earthy, like woods after rain.', tags: ['Earthy', 'Woody', 'Deep', 'Mineral'] },
+  { id: 'soft', line: 'Something soft. Like a pillow, but tea.', tags: ['Mellow', 'Smooth', 'Delicate'] },
+  { id: 'herbal', line: 'Something herbal, like a summer meadow.', tags: ['Herbal', 'Licorice', 'Hay'] },
 ];
 export const WHIM = Object.fromEntries(WHIMS.map((w) => [w.id, w]));
 export const fits = (whim, teaId) => BY_ID.tea[teaId].tags.some((t) => whim.tags.includes(t));

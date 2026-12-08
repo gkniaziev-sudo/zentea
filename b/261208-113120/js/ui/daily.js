@@ -5,11 +5,13 @@
 import * as DY from '../core/daily.js';
 import { BY_ID } from '../core/catalog.js';
 import * as A from '../art/art.js';
-import { t, tc, zen } from '../i18n.js';
+import { t, tc, zen, lang } from '../i18n.js';
+import { LINES, pick } from '../core/lines.js';
 import * as S from '../sound.js';
 import * as P from '../platform.js';
 import { COIN } from './shop.js';
 import * as GU from '../core/guests.js';
+import * as RD from '../core/road.js';
 import { dayKey } from '../core/game.js';
 
 const CHECK = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4 10.5 L8.2 14.5 L16 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -36,7 +38,7 @@ export function daySheet(el, ctx) {
         const mine = s.teas.map((id) => BY_ID.tea[id]);
         const fitsAny = mine.some((tea) => DY.fits(w, tea.id));
         const reply = answer && !answer.ok
-          ? `<div class="dy-reply">${t('Not that one. {tea} tastes {tags}.', { tea: tc(answer.tea.name), tags: answer.tea.tags.map((x) => tc(x).toLowerCase()).join(', ') })}</div>` : '';
+          ? `<div class="dy-reply"><span class="dy-reply-say">${answer.say}</span><span class="dy-reply-tags">${tc(answer.tea.name)}: ${answer.tea.tags.map((x) => tc(x).toLowerCase()).join(', ')}.</span></div>` : '';
         const shop = !fitsAny && DY.shopTeaFor(s, w.id);
         body = `${reply}<div class="dy-label">${t('Offer a tea from your collection')}</div>
           <div class="dy-teas">${mine.map((tea) => `<button class="dy-tea" data-offer="${tea.id}" aria-label="${tc(tea.name)}"><span class="dy-jar">${A.jarSVG(tea, { size: 36 })}</span><span>${tc(tea.name)}</span></button>`).join('')}</div>
@@ -65,10 +67,22 @@ export function daySheet(el, ctx) {
     const guest = g ? `<button class="dy-card dy-guest" data-guests>
         <span class="dy-guest-art">${A.guestSVG(g.id, 40)}</span>
         <span class="dy-guest-text"><span class="dy-kicker">${t('Guest of the day')}</span><b>${tc(GU.GUEST[g.id].name)}</b>
-          <span>${g.served ? t('Had tea. Stays till the day ends.') : t(DY.WHIM[g.wish].line)}</span></span><span class="dy-guest-go">›</span></button>`
+          <span>${g.served ? t('Had tea. Stays till the day ends.') : t(GU.GUEST[g.id].wish[g.wish])}</span></span><span class="dy-guest-go">›</span></button>`
       : Object.keys(GU.book(s)).length ? `<button class="dy-card dy-guest" data-guests><span class="dy-guest-text"><b>${t('Guest book')}</b></span><span class="dy-guest-go">›</span></button>` : '';
+    // What's ahead (js/core/road.js): the next stops with their progress; places open the Places sheet.
+    const road = RD.ahead(s, now).map((r) => {
+      const p = RD.progress(s, now, r);
+      const when = p.left === 1 ? t(r.by === 'day' ? 'Tomorrow' : 'One more tea')
+        : t(r.by === 'day' ? '{a} / {b} days' : '{a} / {b} days of tea', { a: p.have, b: p.at });
+      const tag = r.place ? 'button' : 'div';
+      return `<${tag} class="dy-road-row${p.left === 1 ? ' near' : ''}"${r.place ? ' data-places' : ''}>
+        <span class="dy-road-main"><span class="dy-road-name">${tc(r.name)}</span>
+          <span class="dy-bar"><i style="width:${Math.round((100 * p.have) / p.at)}%"></i></span></span>
+        <span class="dy-road-when">${when}${r.place ? ' ›' : ''}</span></${tag}>`;
+    }).join('');
+    const ahead = road ? `<section class="dy-card dy-road"><div class="dy-kicker">${t('Ahead')}</div>${road}</section>` : '';
     el.innerHTML = `<div class="a-head"><div class="a-title">${t('Today')}</div><button class="sh-close" data-close aria-label="${t('Close')}">×</button></div>
-      <div class="dy-scroll">${whim}${guest}<section class="dy-card"><div class="dy-kicker">${t('Tasks of the day')}</div>${rows}${bonus}</section></div>`;
+      <div class="dy-scroll">${whim}${guest}<section class="dy-card"><div class="dy-kicker">${t('Tasks of the day')}</div>${rows}${bonus}</section>${ahead}</div>`;
   }
 
   // Redrawn only when something on it changes: replacing the buttons under a finger loses the tap.
@@ -81,6 +95,7 @@ export function daySheet(el, ctx) {
     if (e.target.closest('[data-close]')) { ctx.close(); return; }
     if (e.target.closest('[data-shop]')) { ctx.openShop('tea'); return; }
     if (e.target.closest('[data-guests]')) { ctx.openSheet('guest'); return; }
+    if (e.target.closest('[data-places]')) { ctx.openSheet('places'); return; }
     const offer = e.target.closest('[data-offer]');
     if (offer) {
       const r = DY.serve(s, offer.dataset.offer, now);
@@ -88,10 +103,10 @@ export function daySheet(el, ctx) {
         answer = null; S.slurp(); setTimeout(() => S.coin(), 500); P.haptic('success');
         ctx.toast(t('+{n} zen', { n: zen(r.zen) }));
         ctx.save(); ctx.render(); ctx.close();
-        setTimeout(() => { ctx.sip(); ctx.say(t('Just what I wanted. Thank you!'), 4000); }, 400);
+        setTimeout(() => { ctx.sip(); ctx.say(pick(LINES.whimRight, lang), 4000); }, 400);
         return;
       }
-      if (r.wrong) { answer = { ok: false, tea: BY_ID.tea[offer.dataset.offer] }; P.haptic('light'); draw(); shown = key(); }
+      if (r.wrong) { answer = { ok: false, tea: BY_ID.tea[offer.dataset.offer], say: pick(LINES.whimWrong, lang) }; P.haptic('light'); draw(); shown = key(); }
       return;
     }
     const c = e.target.closest('[data-claim]');
