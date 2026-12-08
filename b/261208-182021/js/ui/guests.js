@@ -21,6 +21,7 @@ const HEART = '<svg viewBox="0 0 20 18" width="13" height="12" aria-hidden="true
 export function guestSheet(el, ctx) {
   let answer = null;   // the last wrong tea offered
   let wrongs = 0;      // how many, so the guest's answer changes
+  let open = null;     // the guest whose card is open
 
   function today(s) {
     const g = s.guest;
@@ -48,41 +49,64 @@ export function guestSheet(el, ctx) {
       ${body}</section>`;
   }
 
-  /** What a guest's friendship gives: chips for the cushion, plant, clay figure and the thing made from gifts. */
+  /** What a guest's friendship gives, as picture tiles: the cushion, the plant, the clay figure and the
+   *  thing made from ten gifts. Not yet earned: dimmed, with a lock and how far along it is. */
   function rewards(s, id) {
     const R = GU.REWARDS[id], lvl = friendLevel(s, id), served = GU.book(s)[id]?.served || 0;
-    const chip = (got, name, need) => `<span class="gu-reward${got ? ' got' : ''}">${got ? CHECK : LOCK_S}<span>${name}</span>${got ? '' : `<em>${need}</em>`}</span>`;
-    const teas = (lv) => `${served} / ${FRIEND_LEVELS[lv - 1]}`;
-    const wear = BY_ID.accessory[R.wear], gifts = giftsOf(s, id);
-    return `<div class="gu-rewards">
-      ${chip(lvl >= 1, tc(BY_ID.cushion[R.cushion].name), teas(1))}
-      ${chip(lvl >= 2, tc(BY_ID.plant[R.plant].name), teas(2))}
-      ${chip(ownsPet(s, R.pet), tc(TEA_PETS.find((p) => p.id === R.pet).name), teas(3))}
-      ${chip(s.accessories.includes(R.wear), tc(wear.name), `${gifts} / ${wear.earnedGifts[1]}`)}</div>`;
+    const teas = (lv) => `${Math.min(served, FRIEND_LEVELS[lv - 1])} / ${FRIEND_LEVELS[lv - 1]}`;
+    const cushion = BY_ID.cushion[R.cushion], plant = BY_ID.plant[R.plant], wear = BY_ID.accessory[R.wear];
+    const pet = TEA_PETS.find((p) => p.id === R.pet), gifts = giftsOf(s, id);
+    const tile = (got, art, name, how, need) => `<div class="gu-tile${got ? ' got' : ''}">
+        <div class="gu-tile-art">${art}</div>${got ? `<span class="gu-tile-badge">${CHECK}</span>` : `<span class="gu-tile-badge lock">${LOCK_S}</span>`}
+        <div class="gu-tile-name">${name}</div><div class="gu-tile-how">${got ? how : need}</div></div>`;
+    const lvName = (lv) => t(GU.FRIEND_NAMES[lv]);
+    return `<div class="gu-tiles">
+      ${tile(lvl >= 1, A.decorIconSVG({ ...cushion, kind: 'cushion' }, 120), tc(cushion.name), lvName(1), `${lvName(1)} · ${teas(1)}`)}
+      ${tile(lvl >= 2, A.decorIconSVG({ ...plant, kind: 'plant' }, 64), tc(plant.name), lvName(2), `${lvName(2)} · ${teas(2)}`)}
+      ${tile(ownsPet(s, R.pet), A.petSVG(R.pet, 0.3, 60), tc(pet.name), lvName(3), `${lvName(3)} · ${teas(3)}`)}
+      ${tile(s.accessories.includes(R.wear), A.itemSVG(R.wear, 60), tc(wear.name), t('From gifts'), `${t(GU.GUEST[id].gift)} · ${Math.min(gifts, wear.earnedGifts[1])} / ${wear.earnedGifts[1]}`)}</div>`;
   }
 
+  // The book lists only who and how many teas together; a tap opens the guest's own card.
   function guestBook(s) {
     const rows = GU.GUESTS.map((who) => {
       const e = GU.book(s)[who.id];
       const met = !!(e && e.visits);
-      const fav = GU.favourite(s, who.id);
-      const level = friendLevel(s, who.id), left = GU.toNextLevel(s, who.id);
-      const stats = met
-        ? [t('Visits: {n}', { n: e.visits }), t('Teas: {n}', { n: e.served }), e.gifts ? `${t(who.gift)} ×${e.gifts}` : ''].filter(Boolean).join(' · ')
-        : t('Not met yet');
+      const level = friendLevel(s, who.id);
       const status = level ? `<span class="gu-friend">${HEART} ${t(GU.FRIEND_NAMES[level])}</span>` : '';
-      const next = met && left ? `<div class="gu-to-friend">${t('“{level}” after {n} more teas', { level: t(GU.FRIEND_NAMES[level + 1]), n: left })}</div>` : '';
-      return `<div class="gu-row${met ? '' : ' unmet'}"><div class="gu-row-art">${A.guestSVG(who.id, 48)}</div>
-        <div class="gu-row-text"><div class="gu-row-name">${met ? tc(who.name) : '?'} ${status}</div><div class="gu-row-likes">${t(who.likes)}</div>
-          <div class="gu-row-stats">${stats}${fav ? ` · ${t('Favourite: {tea}', { tea: tc(fav.name) })}` : ''}</div>${next}${met ? rewards(s, who.id) : ''}</div></div>`;
+      const stats = met ? t('Teas together: {n}', { n: e.served }) : t('Not met yet');
+      const inner = `<div class="gu-row-art">${A.guestSVG(who.id, 48)}</div>
+        <div class="gu-row-text"><div class="gu-row-name">${met ? tc(who.name) : '?'} ${status}</div><div class="gu-row-stats">${stats}</div></div>`;
+      return met ? `<button class="gu-row" data-who="${who.id}">${inner}<span class="gu-row-go">›</span></button>` : `<div class="gu-row unmet">${inner}</div>`;
     }).join('');
-    return `<section class="dy-card"><div class="dy-kicker">${t('Guest book')}</div>${rows}
+    return `<section class="dy-card"><div class="dy-kicker">${t('Guest book')}</div>${rows}</section>`;
+  }
+
+  /** A guest's own card: who they are, how you get on, and what their friendship gives. */
+  function card(s, id) {
+    const who = GU.GUEST[id], e = GU.book(s)[id] || {};
+    const level = friendLevel(s, id), left = GU.toNextLevel(s, id), fav = GU.favourite(s, id);
+    const stat = (label, value) => `<div class="gu-stat"><b>${value}</b><span>${label}</span></div>`;
+    return `<section class="dy-card gu-card">
+      <div class="gu-card-art">${A.guestSVG(id, 128)}</div>
+      <div class="gu-name">${tc(who.name)}</div>
+      ${level ? `<div class="gu-friend">${HEART} ${t(GU.FRIEND_NAMES[level])}</div>` : ''}
+      <div class="gu-about">${t(who.about)}</div>
+      <div class="gu-row-likes">${t(who.likes)}</div>
+      <div class="gu-stats">${stat(t('visits'), e.visits || 0)}${stat(t('teas together'), e.served || 0)}${stat(t(who.gift), e.gifts || 0)}</div>
+      ${fav ? `<div class="gu-row-stats">${t('Favourite: {tea}', { tea: tc(fav.name) })}</div>` : ''}
+      ${left ? `<div class="gu-to-friend">${t('“{level}” after {n} more teas', { level: t(GU.FRIEND_NAMES[level + 1]), n: left })}</div>` : ''}
+      <div class="dy-kicker gu-gifts-head">${t('Gifts of friendship')}</div>
+      ${rewards(s, id)}
       <div class="gu-note">${t('The closer the friend, the more zen tea together brings. Friends bring gifts, and ten gifts make something for Bun.')}</div></section>`;
   }
 
   function draw() {
     const s = ctx.state;
-    el.innerHTML = `<div class="a-head"><div class="a-title">${t('Guests')}</div><button class="sh-close" data-close aria-label="${t('Close')}">×</button></div>
+    el.innerHTML = open
+      ? `<div class="a-head"><button class="gu-back" data-back>‹ ${t('Guests')}</button><button class="sh-close" data-close aria-label="${t('Close')}">×</button></div>
+      <div class="dy-scroll">${card(s, open)}</div>`
+      : `<div class="a-head"><div class="a-title">${t('Guests')}</div><button class="sh-close" data-close aria-label="${t('Close')}">×</button></div>
       <div class="dy-scroll">${today(s)}${guestBook(s)}</div>`;
   }
 
@@ -91,6 +115,9 @@ export function guestSheet(el, ctx) {
     const s = ctx.state, now = Date.now();
     if (e.target.closest('[data-close]')) { ctx.close(); return; }
     if (e.target.closest('[data-shop]')) { ctx.openShop('tea'); return; }
+    const who = e.target.closest('[data-who]');
+    if (who) { open = who.dataset.who; P.haptic('light'); draw(); el.querySelector('.dy-scroll').scrollTop = 0; return; }
+    if (e.target.closest('[data-back]')) { open = null; draw(); return; }
     const offer = e.target.closest('[data-offer]');
     if (!offer) return;
     const r = GU.serveGuest(s, offer.dataset.offer, now);

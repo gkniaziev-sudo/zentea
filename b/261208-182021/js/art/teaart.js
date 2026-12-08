@@ -48,7 +48,7 @@ export function teapotSVG(shape, clay, size = 80, { lid = true } = {}) {
       if (lid) g += E(38, 24, 11, 3.6, dk) + C(38, 19, 3.8, dk);
       break;
     case 'shipiao':
-      g += S('M18 36 q-11 5 -3 16', c, 5, { cap: 'round' }) + P('M56 40 L72 28 l3 3 L60 46z', c)
+      g += S('M18 36 q-11 5 -3 16', c, 5, { cap: 'round' }) + P('M51 38 Q63 34 71.5 27.6 l3.4 3.2 Q66 40 55 48z', c)   // its base tucked inside the body (it used to stand apart)
         + P('M14 55 L30 22 H46 L62 55 Q38 61 14 55Z', c) + S('M30 26 L22 50', hi, 3, { cap: 'round', o: 0.55 });
       if (lid) g += E(38, 22, 9, 2.6, dk) + S('M33 21 q5 -7 10 0', dk, 3);
       break;

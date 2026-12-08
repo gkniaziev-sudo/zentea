@@ -98,8 +98,10 @@ function isNight() {
 
 let bubbleTimer = null;
 const queue = [];
+let held = null;   // a line Bun wanted to say while the cat was delivering: said once the cat leaves
 export function say(text, ms = 3800) {
   if (!text) return;
+  if (app.classList.contains('delivering')) { held = { text, ms }; return; }
   queue.push({ text, ms });
   if (!bubbleTimer) nextLine();
 }
@@ -651,8 +653,9 @@ function idleLine() {
 
 /** Bun's word on something the cat just brought, once it's in its place (the first tea has its own). */
 function afterDelivery(kind) {
-  if (kind === 'tea' && state.teas.length <= 1) return;
-  setTimeout(() => say(line(kind === 'tea' ? LINES.newTea : LINES.newWare), 3200), 500);
+  const later = held; held = null;
+  if (kind === 'tea' && state.teas.length <= 1) { if (later) setTimeout(() => say(later.text, later.ms), 500); return; }
+  setTimeout(() => { say(line(kind === 'gift' ? LINES.newGift : kind === 'tea' ? LINES.newTea : LINES.newWare), 3200); if (later) say(later.text, later.ms); }, 500);
 }
 
 function onHide() { G.tick(state, now()); save(); store.flush(); S.pause(true); }

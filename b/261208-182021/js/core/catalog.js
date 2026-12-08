@@ -121,10 +121,27 @@ export const CUPS = [
   cup('jade', 'Hetian jade', 'legendary', 'Carved white jade', 'Cut from a single river stone, with two small ears.', 2500000, 11, 'eared', 'jadeClouds', '#EEEBDD', '#DAD5C2', '#A9A38C', '#F6F4EC'),
 ];
 
+// A longer story for a cup's card (web version only; iOS cups have just the fact).
+export const CUP_STORY = {
+  clay: 'The cat’s own first cup. Plain fired clay, warm in the hand, darker with every tea.',
+  dehua: 'Dehua in Fujian has made white porcelain since the Ming. Europe called it blanc de Chine and tried for years to copy it.',
+  blueWhite: 'The cobalt came from Persia along the Silk Road. Jingdezhen painted it under the glaze, and the whole world wanted it.',
+  longquan: 'Longquan fired celadon for a thousand years, chasing the look of jade. Where the glaze pools, the carved petals show darker.',
+  zisha: 'Yixing clay is never glazed, so it keeps a little of every tea. Brew one tea in it, and the cup starts to smell of it.',
+  famille: 'Famille rose reached the Qing court in the early 1700s, with a new pink made from gold. Each petal goes from deep to pale.',
+  jian: 'Song scholars held tea contests, whisking tea to a white foam. The black Jian glaze showed the foam best. Japan calls these bowls tenmoku.',
+  ru: 'The Ru kiln fired for the Song court for only about twenty years. Fewer than a hundred pieces survive, and the crackle was their charm.',
+  cloisonne: 'Gold wire is bent into tiny cells, filled with enamel, fired again and again and polished smooth. Beijing made it for the Ming emperors.',
+  mended: 'Kintsugi: a broken cup is joined with lacquer and the seams are dusted with gold. The cracks become part of its story.',
+  chicken: 'Painted for the Chenghua emperor: a hen and her chicks under a rooster. Blue outlines under the glaze, colours filled in over it.',
+  jade: 'Hetian jade comes from river stones below the Kunlun mountains. The whitest is called mutton fat, and it feels warm in the hand.',
+};
+
 export const CUP_PLACES = 3;
 
 // ---- Teas ------------------------------------------------------------------------------------
-// Effects: { zps }, { tap }, { daily } (% more zen from the tea of the day; was meditation in iOS),
+// Effects: { zps }, { tap }, { pot } (% more zen from a pot brewed on the timer; was meditation in iOS, then the tea of the day,
+// which the user found pointless for a tea),
 // { away } (% more income while away).
 
 const tea = (id, name, glyph, group, style, region, jar, tags, fact, story, effect, price, restHours = 0) =>
@@ -147,7 +164,7 @@ export const TEAS = [
   tea('baimudan', 'Bai Mu Dan', '丹', 'greenWhite', 'White tea', 'Zhenghe, Fujian', J('tin', '#EFE9D4', '#D2C9AE', '#8A7E5E', 'peony'), ['Floral', 'Melon', 'Mellow'],
     'White Peony: a bud and two leaves, gently dried.',
     'Bai Mu Dan means White Peony. A silver bud and two young leaves are simply withered and dried, and they open in the cup like a flower.',
-    { daily: 10 }, 5000),
+    { pot: 10 }, 5000),
   tea('jasmine', 'Jasmine pearls', '茉', 'greenWhite', 'Green tea', 'Fuzhou, Fujian', J('tin', '#F1ECF4', '#D2C8DC', '#8A7AA6', 'jasmine'), ['Jasmine', 'Sweet', 'Fresh'],
     'Green tea rolled into pearls and scented with jasmine.',
     'Jasmine opens at night, so the tea is layered with fresh blossoms over several nights. Each pearl unrolls slowly in the water.',
@@ -159,7 +176,7 @@ export const TEAS = [
   tea('ginseng', 'Ginseng oolong', '参', 'oolong', 'Oolong', 'Taiwan and Fujian', J('tin', '#6E8A46', '#4E6A30', '#3E5A26', 'ginseng'), ['Sweet', 'Herbal', 'Licorice'],
     'Rolled with ginseng and licorice. Sweet and herbal.',
     'Oolong leaves rolled in ginseng and licorice root. The coating dissolves first, so the early cups are sweet and the later ones taste of oolong.',
-    { daily: 20 }, 25000),
+    { pot: 20 }, 25000),
   tea('yinzhen', 'Bai Hao Yin Zhen', '银', 'greenWhite', 'White tea', 'Fuding, Fujian', J('tin', '#E4E4E2', '#C2C4C6', '#6E7076', 'needles'), ['Honey', 'Hay', 'Delicate'],
     'Silver needle buds. Honey and hay, very delicate.',
     'Silver Needle is made only from unopened buds covered in fine white down. They are just withered and dried, nothing else.',
@@ -175,7 +192,7 @@ export const TEAS = [
   tea('maofeng', 'Huangshan Mao Feng', '峰', 'greenWhite', 'Green tea', 'Anhui', J('tin', '#E6EFD8', '#C2D4A8', '#6A8A4A', 'mountainPine'), ['Orchid', 'Sweet', 'Light'],
     'A downy bud and leaf from the misty Yellow Mountains.',
     'Yellow Mountain Fur Peak. It grows in the mists of Huangshan, and the fine hairs on its buds give it its name.',
-    { daily: 30 }, 120000),
+    { pot: 30 }, 120000),
   tea('dongding', 'Dong Ding', '凍', 'oolong', 'Oolong', 'Nantou, Taiwan', J('round', '#6A6E3E', '#4C5028', null, 'bambooTag'), ['Toasty', 'Nutty', 'Honey'],
     'Rolled and roasted, from Frozen Summit.',
     'Dong Ding means Frozen Summit, a mountain in Nantou said to be so slippery that climbers went up on tiptoe. Its rolled leaves are roasted over charcoal.',
@@ -187,7 +204,7 @@ export const TEAS = [
   tea('keemun', 'Keemun', '祁', 'black', 'Black tea', 'Qimen, Anhui', J('tall', '#6E2230', '#4A1620', '#6E2230', 'orchid'), ['Fruity', 'Floral', 'Hint of smoke'],
     'Fruity and floral, a classic of breakfast blends.',
     'Qimen county began making black tea in 1875. Its winey, orchid-like aroma was long the heart of English Breakfast blends.',
-    { daily: 40 }, 300000),
+    { pot: 40 }, 300000),
   tea('jinjunmei', 'Jin Jun Mei', '金', 'black', 'Black tea', 'Wuyi, Fujian', J('tin', '#C8502E', '#8A3A1E', '#7A2E16', 'goldEyebrows'), ['Honey', 'Fruity', 'Smooth'],
     'Golden Eyebrow, made only from tiny buds.',
     'Golden Eyebrow was first made in 2005 in the Wuyi Mountains, from tiny buds alone. It takes tens of thousands of buds for one pound.',

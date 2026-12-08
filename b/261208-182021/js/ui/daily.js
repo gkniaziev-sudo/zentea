@@ -13,6 +13,8 @@ import { COIN } from './shop.js';
 import * as GU from '../core/guests.js';
 import * as RD from '../core/road.js';
 import { preview as placePreview } from './places.js';
+import { deliver } from './parcel.js';
+import * as SC from '../scene.js';
 import { dayKey } from '../core/game.js';
 
 const LOCK = '<svg viewBox="0 0 12 14" width="11" height="13" aria-hidden="true"><rect x="1.5" y="6" width="9" height="7" rx="1.6" fill="currentColor"/><path d="M3.5 6 V4.2 a2.5 2.5 0 0 1 5 0 V6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
@@ -123,11 +125,15 @@ export function daySheet(el, ctx) {
     if (e.target.closest('[data-places]')) { ctx.openSheet('places'); return; }
     const day = e.target.closest('[data-day]');
     if (day) {
+      // A gift comes the way a purchase does: the cat brings the parcel, the table waits for it.
+      const before = { slots: [...s.slots], table: [...s.table], cups: [...s.cups], teas: [...s.teas] };
       const got = RD.claimDay(s, Number(day.dataset.day), now);
       if (!got) return;
-      if (got.zen) { S.coin(); P.haptic('success'); ctx.toast(t('+{n} zen', { n: zen(got.zen) })); }
-      else { S.chime(0.6); P.haptic('success'); ctx.toast(t('A gift from the cat: {x}', { x: tc(BY_ID[got.kind][got.id].name) })); }
-      ctx.save(); ctx.renderHUD(); ctx.renderScene(); draw(); shown = key();
+      ctx.save();
+      if (got.zen) { S.coin(); P.haptic('success'); ctx.toast(t('+{n} zen', { n: zen(got.zen) })); ctx.renderHUD(); draw(); shown = key(); return; }
+      SC.holdTable(before);
+      ctx.close(); ctx.renderHUD();
+      deliver(ctx, got.kind, got.id, { gift: true, slot: got.kind === 'tea' ? s.slots.indexOf(got.id) : undefined, place: got.kind === 'cup' ? s.table.indexOf(got.id) : undefined });
       return;
     }
     const offer = e.target.closest('[data-offer]');

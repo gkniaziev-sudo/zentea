@@ -130,6 +130,8 @@ export const guestSVG = (id, size = 64) =>
 // ------------------------------------------------------------------ teaware and tea
 
 export function teaIconSVG(id, size = 60) {
+  if (id === 'gaiwan' || id === 'dragongaiwan')
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60" width="${size}" height="${size}" aria-hidden="true" style="display: block; overflow: visible">${gaiwanShapes(id === 'dragongaiwan')}</svg>`;
   const o = {};
   for (const k of ['cup', 'gaiwan', 'dragongaiwan', 'oolong', 'yixing', 'puer', 'chaban']) o[k] = on(k === id);
   return fill(D.TEAICON_T, { uid: uid(), w: size, on: o });
@@ -155,77 +157,9 @@ export const LIQUOR = { greenWhite: '#D8C46A', oolong: '#C8893A', black: '#A8452
 
 // ------------------------------------------------------------------ cups (TeaCup.swift CupArt)
 
-const CUP_OUTLINE = {
-  round: ['M13 24 h34 q-3 24 -17 24 t-17 -24z', 25.5, 15.5, 3.2],
-  tulip: ['M16 20 H44 C44 30 41 39 36 43 L37 48 H23 L24 43 C19 39 16 30 16 20Z', 21.2, 13.6, 2.8],
-  flared: ['M12 23 H48 C46 34 39 42 34.5 44 L36.5 48 H23.5 L25.5 44 C21 42 14 34 12 23Z', 24.5, 17.4, 3.2],
-  cylinder: ['M17 22 H43 V44 Q43 48 39 48 H21 Q17 48 17 44Z', 23.2, 12.6, 2.6],
-  bell: ['M14 22 H46 C46 33 43 41 38 44 L39 48 H21 L22 44 C17 41 14 33 14 22Z', 23.5, 15.6, 3.2],
-  conical: ['M12 22 H48 C44 32 38 41 34.5 44 L36 48 H24 L25.5 44 C22 41 16 32 12 22Z', 23.5, 17.4, 3.2],
-  lowBowl: ['M12 29 H48 C47 39 41 45 35 46 L36 48 H24 L25 46 C19 45 13 39 12 29Z', 30.5, 17.4, 3.4],
-  eared: ['M15 24 H45 C45 36 39 44 34 45 L35.5 48 H24.5 L26 45 C21 44 15 36 15 24Z', 25.4, 14.6, 3],
-};
-const st = (d, color, w, extra = '') => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" ${extra}/>`;
-const round = 'stroke-linecap="round"';
-
-function cupPattern(cup) {
-  switch (cup.pattern) {
-    case 'clay': return st('M18 34 q12 5 24 0', '#F2DFC2', 1.4, 'opacity="0.75"');
-    case 'plain': return st('M21 26 q1 9 5 14', '#fff', 2, `${round} opacity="0.9"`);
-    case 'blueClouds': return st('M15.5 30 Q30 34 44.5 30', '#2F5A9A', 1.6) + st('M21 36 q2 -3 4 -1 q1 2 -1 2 M29 38 q2 -3 4 -1 q1 2 -1 2 M36 35 q1.5 -2.5 3 -1', '#2F5A9A', 1.5, round) + st('M24.5 46.5 H35.5', '#2F5A9A', 1.6);
-    case 'lotusPetals': return st('M20 28 q-1 9 6 17 M26 29 q-1 9 2 18 M34 29 q1 9 -2 18 M40 28 q1 9 -6 17 M23 28 q3 3 3 1 M29 29 q1 2 2 0 M36 28 q1 3 2 0', '#6FA085', 1.3, round);
-    case 'seal': return `<rect x="25" y="31" width="10" height="10" rx="1.5" fill="#C8452E"/><text x="30" y="39.2" font-size="8" text-anchor="middle" fill="#FFF4EE" font-family="${BRUSH}">茶</text>`;
-    case 'peonies': {
-      let s = st('M21 40 q5 -5 9 -4 q5 1 10 -4', '#5E9C82', 1.2, round)
-        + '<ellipse cx="22" cy="37" rx="2.6" ry="1.3" transform="rotate(-30 22 37)" fill="#5E9C82"/><ellipse cx="37" cy="37" rx="2.6" ry="1.3" transform="rotate(30 37 37)" fill="#5E9C82"/>';
-      for (const [x, y, r] of [[25, 32, 3.6], [36, 31, 3.0]]) {
-        for (const [dx, dy] of [[-1.6, 0], [1.6, 0], [0, -1.5], [0, 1.5]]) s += `<circle cx="${x + dx}" cy="${y + dy}" r="${r * 0.6}" fill="#E88BA0"/>`;
-        s += `<circle cx="${x}" cy="${y}" r="${r * 0.42}" fill="#C8506E"/>`;
-      }
-      return s + st('M21.5 46.5 H38.5', '#D9A04A', 1.2);
-    }
-    case 'haresFur': return st('M16 27 l2.5 5 M20 27 l2.5 8 M24 27 l1.5 11 M28 27 l1 14 M32 27 l-0.6 14 M36 27 l-1.5 11 M40 27 l-2.5 8 M44 27 l-2.5 5', '#C98A4A', 1, `${round} opacity="0.85"`)
-      + st('M18 27 l2 6 M22 27 l1.8 9 M26 27 l1.2 12 M30 27 v13 M34 27 l-1.2 12 M38 27 l-1.8 9 M42 27 l-2 6', '#8E5A2E', 0.8, `${round} opacity="0.8"`);
-    case 'crackle': return st('M17 34 l5 3 l-2 5 M22 37 l6 -2 l3 5 l-3 4 M28 35 l1 -3 M31 40 l6 -1 l3 -5 M37 39 l1 4 M40 34 l3 1 M24 33 l-1 -2', '#7C9EA2', 0.8, 'stroke-linejoin="round" opacity="0.9"');
-    case 'cloisonne': return st('M17 27 Q30 31 43 27 M22 41 Q30 44 38 41', '#F2B652', 1.2) + st('M19 33 q3 -3 5 0 q-3 3 -5 0z M36 33 q3 -3 5 0 q-3 3 -5 0z M24 36 q6 3 12 0', '#F2B652', 0.9)
-      + '<circle cx="30" cy="33.5" r="3.2" fill="#C8452E" stroke="#F2B652" stroke-width="0.9"/><circle cx="30" cy="33.5" r="1.2" fill="#FBF2E0"/>' + st('M23 47 H37', '#F2B652', 1.8);
-    case 'goldCracks': return st('M16 29 l6 4 l-1 6 l7 3 l3 5 M22 33 l8 -3 l5 3 l7 -2 M35 33 l-1 6 l5 1', '#F2C94C', 1.4, `${round} stroke-linejoin="round"`);
-    case 'chicken': return st('M15 35 q2 -1 3 1 M42 35 q2 -1 3 1 M19 43 q3 -2 6 0 M36 43 q3 -2 5 0', '#5E9C82', 1.1, round)
-      + '<ellipse cx="30" cy="38.5" rx="5" ry="3.2" fill="#E3A63A"/><circle cx="35" cy="36" r="2" fill="#E3A63A"/><path d="M34 34.4 l0.8 -1.6 l0.8 1 l0.8 -1 l0.3 1.8z M36.8 36 l2 0.5 l-2 0.6z" fill="#C8452E"/>'
-      + st('M25.5 38 q-3 -3 -3 -5 M26 39 q-4 -1 -5 -3', '#5E9C82', 1.2, round) + st('M29 41.6 v2 M31.5 41.6 v2', '#2F5A9A', 0.8);
-    case 'jadeClouds': return st('M19 32 q4 -3 7 0 q2 2 -1 3 M32 36 q4 -3 7 -1 q2 2 -1 3 M24 41 q3 -2 6 -1', '#fff', 1.4, `${round} opacity="0.85"`) + st('M20 28 q5 3 10 1', '#A9A38C', 1, `${round} opacity="0.6"`);
-    default: return '';
-  }
-}
-
-/** The inside of a cup (viewBox 0 0 60 60), without the <svg>. `liquor` null: no tea. */
-/**
- * `ms`: how many upgrade milestones the cup has passed (web only), so a well-loved cup shows it:
- * 1 (Lv 5) a gold rim, 2 (Lv 10) a gold line round its foot and a tea stain inside (seen when it's empty),
- * 3 (Lv 25) a soft gold glow behind it, 4 (Lv 50) two small glints, 5 (Lv 100) a brighter glow and a third glint.
- */
-export function cupShapes(cup, { liquor = null, empty = false, steam = false, ms = 0 } = {}) {
-  const [body, rimY, rimX, rimRy] = CUP_OUTLINE[cup.shape];
-  const id = uid();
-  const gold = ms >= 1 || cup.pattern === 'cloisonne' || cup.pattern === 'goldCracks';
-  let s = `<defs><linearGradient id="cs${id}" x1="0" x2="1" y1="0" y2="0"><stop offset="0.45" stop-color="${cup.shade}" stop-opacity="0"/><stop offset="0.95" stop-color="${cup.shade}"/></linearGradient></defs>`;
-  if (steam && liquor && !empty) s += st(`M24 ${rimY - 6} q-3 -5 0 -10 M34 ${rimY - 6} q-3 -5 0 -10`, '#fff', 1.8, `${round} opacity="0.6"`);
-  if (cup.shape === 'eared') {
-    const ears = 'M15.5 29 q-4 0 -3.6 4 q0.4 3.2 5 2.6 M44.5 29 q4 0 3.6 4 q-0.4 3.2 -5 2.6';
-    s += st(ears, cup.line, 3.4, round) + st(ears, cup.shade, 1.8, round);
-  }
-  if (ms >= 3) s += `<defs><radialGradient id="cg${id}"><stop offset="0" stop-color="#F2C94C" stop-opacity="${ms >= 5 ? 0.85 : 0.55}"/><stop offset="1" stop-color="#F2C94C" stop-opacity="0"/></radialGradient></defs><ellipse cx="30" cy="${rimY + 8}" rx="27" ry="22" fill="url(#cg${id})"/>`;
-  s += `<path d="${body}" fill="${cup.glaze}"/><path d="${body}" fill="url(#cs${id})"/>${cupPattern(cup)}`;
-  if (ms >= 2) s += `<clipPath id="cf${id}"><path d="${body}"/></clipPath><rect x="0" y="45.6" width="60" height="1.5" fill="#F2C94C" clip-path="url(#cf${id})"/>`;
-  s += `<path d="${body}" fill="none" stroke="${cup.line}" stroke-width="2" stroke-linejoin="round"/>`;
-  s += `<ellipse cx="30" cy="${rimY}" rx="${rimX}" ry="${rimRy}" fill="${cup.inside}"/>`;
-  if (ms >= 2) s += `<ellipse cx="30" cy="${rimY + 0.6}" rx="${rimX - 1.2}" ry="${Math.max(0.6, rimRy - 0.9)}" fill="#B9823F" opacity="0.32"/>`;
-  if (liquor) s += `<ellipse class="liquor" cx="30" cy="${rimY + 0.4}" rx="${rimX - 1.6}" ry="${rimRy - 0.7}" fill="${liquor}" opacity="${empty ? 0 : 1}"/>`;
-  s += `<ellipse cx="30" cy="${rimY}" rx="${rimX}" ry="${rimRy}" fill="none" stroke="${gold ? '#F2B652' : cup.line}" stroke-width="${ms >= 1 ? 1.9 : 1.5}"/>`;
-  if (ms >= 4) for (const [x, y, r] of [[30 - rimX + 3, rimY - 1, 1.6], [30 + rimX - 6, rimY + 9, 1.2], ...(ms >= 5 ? [[30 + rimX + 1, rimY - 5, 1.3]] : [])])
-    s += `<path d="M${x} ${y - r * 2}L${x + r * 0.4} ${y - r * 0.4}L${x + r * 2} ${y}L${x + r * 0.4} ${y + r * 0.4}L${x} ${y + r * 2}L${x - r * 0.4} ${y + r * 0.4}L${x - r * 2} ${y}L${x - r * 0.4} ${y - r * 0.4}Z" fill="#FFF6D8"/>`;
-  return s;
-}
+// Drawn in detail in porcelain.js (web version only).
+export { cupShapes, CUP_OUTLINE } from './porcelain.js';
+import { cupShapes, gaiwanShapes } from './porcelain.js';
 
 export const cupSVG = (cup, opts = {}, size = 60) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60" width="${size}" height="${size}">${cupShapes(cup, opts)}</svg>`;
