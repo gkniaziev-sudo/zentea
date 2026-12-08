@@ -274,11 +274,14 @@ export function gaiwanParts(dragon) {
     + `<clipPath id="gc${id}"><path d="M10 27 h40 q-3 22 -20 22 t-20 -22z"/></clipPath>`
     + `<clipPath id="gd${id}"><path d="M7 27 q23 -17 46 0z"/></clipPath></defs>`;
 
-  const saucer = `<ellipse cx="30" cy="52.6" rx="24" ry="4.4" fill="${PORC_SHADE}"/>`
-    + `<ellipse cx="30" cy="51" rx="25" ry="4.8" fill="url(#gb${id})" stroke="${line}" stroke-width="1.3"/>`
-    + `<ellipse cx="30" cy="51.2" rx="17.5" ry="3" fill="${mix(PORC, PORC_SHADE, 0.45)}"/>`
-    + `<ellipse cx="30" cy="51.6" rx="23" ry="4.1" fill="none" stroke="${blue}" stroke-width="0.55"/>`
-    + st('M8 52.4 q22 5.6 44 0', '#ffffff', 0.6, 'opacity="0.8"');
+  // The saucer sits up under the bowl, so the bowl's foot stands in its well (it used to hover over it).
+  const saucer = `<ellipse cx="30" cy="50.2" rx="24" ry="4.4" fill="${PORC_SHADE}"/>`
+    + `<ellipse cx="30" cy="48.6" rx="25" ry="4.8" fill="url(#gb${id})" stroke="${line}" stroke-width="1.3"/>`
+    + `<ellipse cx="30" cy="48.8" rx="17.5" ry="3" fill="${mix(PORC, PORC_SHADE, 0.45)}"/>`
+    + `<ellipse cx="30" cy="49.2" rx="23" ry="4.1" fill="none" stroke="${blue}" stroke-width="0.55"/>`
+    + st('M8 50 q22 5.6 44 0', '#ffffff', 0.6, 'opacity="0.8"')
+    + `<ellipse cx="30" cy="49.6" rx="9" ry="1.6" fill="${PORC_SHADE}" opacity="0.8"/>`   // the bowl's shadow in the well
+    + `<path d="M24.4 47.4 L24.8 49.6 Q30 50.8 35.2 49.6 L35.6 47.4Z" fill="${PORC_SHADE}" stroke="${line}" stroke-width="0.8" stroke-linejoin="round"/>`;   // its foot
 
   let deco = st('M11 29.2 Q30 34.4 49 29.2', blue, 0.9) + st('M11.6 30.6 Q30 35.6 48.4 30.6', blue, 0.45) + st('M18.6 45.6 Q30 48.4 41.4 45.6', blue, 0.6);
   if (dragon) deco += dragonArt(blue) + ruyi(28, 45, 0.5, blue, WASH, 0.45) + ruyi(14.6, 44.2, 0.42, blue, WASH, 0.45) + ruyi(44.6, 43.8, 0.42, blue, WASH, 0.45);

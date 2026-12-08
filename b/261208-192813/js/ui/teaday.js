@@ -40,8 +40,8 @@ function vesselOpen(vessel) {
 
 // ---- Dry leaves ---------------------------------------------------------------------------------
 // A dense heap of the tea's own dry leaf, shaped as tea people know it (the user found the first one
-// "sparse peas"): oolong rolled into dark balls (jasmine pearls pale), Long Jing and Mao Feng flat
-// blades, white tea silvery buds, Bi Luo Chun tight curls, black tea dark twists with golden tips,
+// "sparse peas"): oolong rolled into dark balls (jasmine pearls pale), Da Hong Pao long twisted strips,
+// Oriental Beauty open crinkled leaves with white tips, Long Jing flat blades, Mao Feng curved downy buds, white tea silvery buds, Bi Luo Chun tight curls, black tea dark twists with golden tips,
 // pu'er broken chunks of cake. Seeded, so a picture never changes between taps.
 
 const DRY = {
@@ -54,6 +54,10 @@ const DRY = {
   peony: ['#8A8E64', '#B4B496', '#6E7450', '#D2D2BE', '#9C9870'],
   curl: ['#4E6A3A', '#5E7A44', '#3E5A30', '#B8C0A0', '#6E8A4E'],
   black: ['#2E1E16', '#3A261A', '#241712', '#46301F', '#C8913A'],
+  smoke: ['#241812', '#2E1F16', '#1C130E', '#382619', '#42301F'],
+  strip: ['#3A2618', '#4A3020', '#2E1E12', '#56381F', '#62442A'],
+  open: ['#7A4E2A', '#9A6434', '#5E3C22', '#B08048', '#D8CCB4'],
+  sparrow: ['#6E7A3A', '#7E8A44', '#5E6A32', '#8E984E', '#D6DCC0'],
   shou: ['#3E2618', '#4A2E1E', '#33200F', '#5A3826', '#2A1A10'],
   sheng: ['#6E6C3E', '#7E7A48', '#5C5C34', '#8E8A5A', '#C8C8B0'],
 };
@@ -63,9 +67,12 @@ function dryKind(tea) {
   if (tea.id === 'yinzhen') return 'silver';
   if (tea.id === 'baimudan') return 'peony';
   if (tea.id === 'biluochun') return 'curl';
-  if (tea.id === 'longjing' || tea.id === 'maofeng') return 'flat';
-  if (tea.id === 'dahongpao' || tea.id === 'dongding') return 'roast';
-  if (tea.id === 'beauty') return 'beauty';
+  if (tea.id === 'longjing') return 'flat';
+  if (tea.id === 'maofeng') return 'sparrow';      // a curved bud-and-leaf with down, not flat like Long Jing
+  if (tea.id === 'dahongpao') return 'strip';      // long dark twisted strips, as rock oolong is rolled
+  if (tea.id === 'dongding') return 'roast';
+  if (tea.id === 'beauty') return 'open';          // open, crinkled leaves in many colours, white tips
+  if (tea.id === 'lapsang') return 'smoke';        // smoked black tea: no golden tips
   if (tea.group === 'black') return 'black';
   if (tea.group === 'puer') return tea.id === 'shou' ? 'shou' : 'sheng';
   return 'ball';
@@ -99,9 +106,26 @@ function dryLeaf(kind, x, y, k, r, rnd, lit) {
       return `<g ${at}><path d="M${f(-s)} 0 a${f(s)} ${f(s * 0.8)} 0 1 1 ${f(s * 1.6)} ${f(s * 0.5)} q${f(-s * 0.9)} ${f(s * 0.5)} ${f(-s * 1.3)} ${f(-s * 0.2)}" fill="none" stroke="${c}" stroke-width="${f(s * 0.75)}" stroke-linecap="round"/>`
         + (rnd() < 0.4 ? `<circle cx="${f(s * 0.3)}" cy="${f(-s * 0.3)}" r="${f(s * 0.35)}" fill="#E4E8D4" opacity="0.7"/>` : '') + '</g>';
     }
-    case 'black': {
+    case 'strip': {   // rock oolong: a long, twisted, roasted strip with a lit ridge
+      const L = 13 * (0.75 + 0.5 * rnd()), W = 1.9;
+      return `<g ${at}><path d="M${f(-L / 2)} 0 C${f(-L / 5)} ${f(-W * 1.6)} ${f(L / 5)} ${f(W * 1.4)} ${f(L / 2)} ${f(-W * 0.2)} C${f(L / 5)} ${f(W * 2.4)} ${f(-L / 5)} ${f(W * 0.6)} ${f(-L / 2)} 0Z" fill="${c}"/>`
+        + `<path d="M${f(-L / 2 + 1)} ${f(-W * 0.2)} C${f(-L / 6)} ${f(-W * 1.1)} ${f(L / 6)} ${f(W * 0.5)} ${f(L / 2 - 1)} ${f(-W * 0.4)}" fill="none" stroke="#B08A5A" stroke-width="0.5" opacity="${f(0.3 + 0.3 * Math.max(0, lit))}"/></g>`;
+    }
+    case 'open': {    // Oriental Beauty: an open, crinkled leaf, brown to red, now and then a white-downed tip
+      const L = 9 * (0.75 + 0.5 * rnd()), W = 2.6;
+      const tip = rnd() < 0.4 ? `<path d="M${f(L * 0.2)} ${f(-W * 0.2)} Q${f(L * 0.45)} ${f(-W * 0.9)} ${f(L * 0.62)} ${f(-W * 0.1)}" fill="none" stroke="#EDE6D6" stroke-width="1.5" stroke-linecap="round"/>` : '';
+      return `<g ${at}><path d="M${f(-L / 2)} 0 Q${f(-L / 4)} ${f(-W * 1.2)} 0 ${f(-W * 0.6)} Q${f(L / 4)} ${f(-W * 1.3)} ${f(L / 2)} 0 Q${f(L / 4)} ${f(W * 0.9)} 0 ${f(W * 0.5)} Q${f(-L / 4)} ${f(W * 1.1)} ${f(-L / 2)} 0Z" fill="${c}"/>`
+        + `<path d="M${f(-L / 2 + 0.6)} 0 Q0 ${f(-W * 0.3)} ${f(L / 2 - 0.6)} 0" fill="none" stroke="${dk}" stroke-width="0.5" opacity="0.8"/>${tip}</g>`;
+    }
+    case 'sparrow': { // Mao Feng: a small curved bud with one leaf, slightly twisted, the bud downy
+      const L = 8 * (0.75 + 0.5 * rnd()), W = 1.6;
+      return `<g ${at}><path d="M${f(-L / 2)} ${f(W * 0.4)} Q${f(-L / 6)} ${f(-W * 1.6)} ${f(L / 2)} ${f(-W * 0.8)} Q${f(L / 8)} ${f(W * 0.6)} ${f(-L / 2)} ${f(W * 0.4)}Z" fill="${c}"/>`
+        + `<path d="M${f(L * 0.18)} ${f(-W * 0.7)} Q${f(L * 0.36)} ${f(-W * 1.15)} ${f(L / 2)} ${f(-W * 0.8)}" fill="none" stroke="#E8ECD8" stroke-width="1.2" stroke-linecap="round" opacity="0.85"/>`
+        + `<path d="M${f(-L / 2)} ${f(W * 0.4)} q${f(-1.2)} ${f(0.6)} ${f(-2)} ${f(0.2)}" fill="none" stroke="${dk}" stroke-width="0.6"/></g>`;
+    }
+    case 'black': case 'smoke': {
       const L = 9 * (0.75 + 0.5 * rnd()), W = 1.5;
-      const gold = rnd() < 0.3 ? `<path d="M${f(L * 0.15)} ${f(-W * 0.2)} C${f(L * 0.3)} ${f(-W)} ${f(L * 0.4)} ${f(-W * 0.3)} ${f(L / 2)} ${f(-W * 0.3)}" fill="none" stroke="#D9A04A" stroke-width="1.4" stroke-linecap="round"/>` : '';
+      const gold = kind === 'black' && rnd() < 0.3 ? `<path d="M${f(L * 0.15)} ${f(-W * 0.2)} C${f(L * 0.3)} ${f(-W)} ${f(L * 0.4)} ${f(-W * 0.3)} ${f(L / 2)} ${f(-W * 0.3)}" fill="none" stroke="#D9A04A" stroke-width="1.4" stroke-linecap="round"/>` : '';
       return `<g ${at}><path d="M${f(-L / 2)} 0 C${f(-L / 6)} ${f(-W * 1.7)} ${f(L / 6)} ${f(W * 1.3)} ${f(L / 2)} ${f(-W * 0.3)} C${f(L / 6)} ${f(W * 2.3)} ${f(-L / 6)} ${f(W * 0.5)} ${f(-L / 2)} 0Z" fill="${c}"/>${gold}</g>`;
     }
     default: {   // pu'er: a broken chunk of pressed cake, leaves showing on it
@@ -112,7 +136,7 @@ function dryLeaf(kind, x, y, k, r, rnd, lit) {
     }
   }
 }
-const flatKinds = new Set(['flat', 'silver', 'peony', 'black']);
+const flatKinds = new Set(['flat', 'silver', 'peony', 'black', 'smoke', 'strip', 'open', 'sparrow']);
 
 /** A heap of dry leaves: a dark mound, then leaves over it from back to front, lit from above. */
 function heap(tea, cx, cy, w, h, n, seed) {
@@ -199,7 +223,7 @@ function closed(vessel) {
 /** The tea in the first cup, large, with steam; the vessel beside it. */
 function cup(tea, vessel, cupItem) {
   const cs = 160, cx = 196, cy = TOP - cs * 0.82;
-  const liquor = A.LIQUOR[tea.group];
+  const liquor = A.liquorOf(tea);
   return shadow(118, 66) + closed(vessel) + shadow(cx + cs / 2, 54)
     + A.place(A.cupSVG(cupItem, { liquor }, 60), cx, cy, cs, cs) + steam([cx + cs / 2 - 14, cx + cs / 2 + 14], cy + cs * 0.36);
 }
@@ -229,7 +253,7 @@ export function toad(patina, wet = 0) {
 
 /** The toad wet with the last drops, shining; the empty cup beside it. */
 function toadStep(tea, cupItem, nextPatina) {
-  const liquor = A.LIQUOR[tea.group];
+  const liquor = A.liquorOf(tea);
   const tz = [170, TOP - 2];
   const drops = [[-10, -44], [14, -40], [-30, -28], [30, -24]].map(([x, y]) => `<path d="M${f(tz[0] + x * 1.8)} ${f(tz[1] + y * 1.8 - 4)} q3 4.5 0 6 q-3 -1.5 0 -6z" fill="${liquor}" opacity="0.9"/><circle cx="${f(tz[0] + x * 1.8 - 0.8)}" cy="${f(tz[1] + y * 1.8)}" r="0.9" fill="#fff" opacity="0.8"/>`).join('');
   const cs = 110, cx = 282;
