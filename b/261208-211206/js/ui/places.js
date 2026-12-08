@@ -41,6 +41,20 @@ export async function preview(id) {
 }
 
 /**
+ * The day-by-day cards (Today, js/ui/daily.js) are wider than tall, so each place gets a tight crop of
+ * what it's known for: Hong Kong's skyline, the tea house's window, Bangkok's towers (the Places
+ * sheet's crop showed Hong Kong as sky, the user's note).
+ */
+const CARD = { hongKong: '20 296 350 274', teaHouse: '20 150 350 274', bangkok: '10 140 370 289', terrace: '40 200 310 242' };
+const cards = new Map();
+export async function cardPreview(id) {
+  if (cards.has(id)) return cards.get(id);
+  const url = sceneImage(await sceneParts(id), CARD[id] || CARD.terrace);
+  cards.set(id, url);
+  return url;
+}
+
+/**
  * The tea house is drawn into slots by style (js/places.js drawRoom), so its preview builds the room
  * from the same pieces, in the starting look or the player's; without this its card was a black square
  * (a player's bug report).

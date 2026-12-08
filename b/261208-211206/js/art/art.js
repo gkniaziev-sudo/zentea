@@ -56,7 +56,8 @@ export function bunSVG(robe, outfit = {}, { closed = false, blink = false, size 
   const a = outfit.head, f = outfit.face, h = outfit.hand;
   const mixB = [robe.bc || '#8A4B33', robe.bc2 || robe.bc || '#8A4B33', robe.bc3 || robe.bc || '#8A4B33'];
   const bf = {}; for (let i = 0; i < 6; i++) bf[`b${i}`] = mixB[i % 3];
-  const tpl = D.BUN_T.replace('<g style="display: {{d.fan}}">', '<!--extra-->$&');
+  const tpl = D.BUN_T.replace('<g style="display: {{d.fan}}">', '<!--extra-->$&')
+    .replace('</defs>', '</defs><!--bk-->').replace('<g style="display: {{d.panda}}">', '<!--/bk-->$&');
   let svg = fill(tpl, {
     uid: uid(), w: size, h: Math.round(size * 150 / 160),
     robe: robe.c, robeDark: robe.d, trim: robe.t,
@@ -77,6 +78,13 @@ export function bunSVG(robe, outfit = {}, { closed = false, blink = false, size 
   });
   // The Dragon's back piece comes alive where Bun is large (the terrace, the wardrobe), as iOS does.
   if (p === 'dragon' && live) svg = dragonMotion(svg);
+  if (p === 'phoenix' && live) svg = phoenixMotion(svg);
+  if (p === 'inkl' && live) svg = inkMotion(svg);
+  if (p === 'neon' && live) svg = zenithMotion(svg);
+  // On the terrace the Dragon's clouds and the Phoenix's wings barely showed past his shoulders (the
+  // experts' review): where Bun is large they're drawn 1.18× about his shoulders.
+  const big = live && (p === 'dragon' || p === 'phoenix' || p === 'neon');
+  svg = svg.replace('<!--bk-->', big ? '<g transform="translate(80 84) scale(1.18) translate(-80 -84)">' : '').replace('<!--/bk-->', big ? '</g>' : '');
   // Face items added in iOS after the design go over his face, under the hand items.
   svg = svg.replace('<!--extra-->', [a, f, h].filter(isExtra).map(extraArt).join(''));
   // The code robe (web version only): green glyphs running down the hem, clipped to the robe.
@@ -111,6 +119,174 @@ function dragonMotion(svg) {
     + `<circle class="dg-glow" cx="152" cy="48" r="20" fill="url(#${id})"/>`;
   const flame = svg.match(/<path d="M150 44 q-4 -6[^>]*><\/path>/);
   if (flame) svg = svg.replace(flame[0], glow + `<g class="dg-lean"><g class="dg-fl1"><g class="dg-fl2"><g class="dg-fl3">${flame[0]}</g></g></g></g>`);
+  return svg;
+}
+
+/** The index just past the </g> that closes the <g …> starting at `at`. */
+function closeOf(svg, at) {
+  const re = /<g\b|<\/g>/g;
+  re.lastIndex = at;
+  let depth = 0, m;
+  while ((m = re.exec(svg))) {
+    depth += m[0] === '</g>' ? -1 : 1;
+    if (!depth) return m.index + 4;
+  }
+  return -1;
+}
+
+/**
+ * The Phoenix's motion, from iOS PhoenixMotion: every flame on the wings leaps and leans on its own
+ * rhythm from its base, the flames breathe in brightness, the two long plumes sway from their roots
+ * (±6° and ±5° over 6.3 s and 7.4 s), and the wings open a few degrees from the shoulder and close
+ * again over 12 s, the feathers fanning a little further (in iOS they open with the breath in a sit;
+ * the web version has no sit, so it's a slow calm breath of its own). The right wing is the left one
+ * mirrored, a little behind it in time. CSS on wrapper groups (css/app.css `.ph-*`).
+ */
+/**
+ * The Ink robe's motion, from iOS LegendaryBackPiece.swift (InkMotion). The five floating characters
+ * (in traditional, as iOS: 靜 道 心 空 氣) each live 16–24 s: they fade in, drift up 16 and turn from -6°
+ * to +2°, and from 55% of their life spread away like ink in water (the character swells while three
+ * faint ghosts drift off it), then come back at another spot outside the ensō. iOS draws the ensō with
+ * the breath in a sit; here, with no sit, it's brushed again once every 32 s: it fades, the stroke runs
+ * along its arc, the seal comes down and the drops fall from the flick, then it stands complete.
+ * CSS animations (css/app.css `.ik-*`), so nothing is redrawn.
+ */
+const INK_CHARS = [['靜', 16, 0.7, 18], ['道', 15, 0.6, 22], ['心', 12, 0.45, 20], ['空', 12, 0.4, 24], ['氣', 11, 0.35, 16]];
+// Spots outside the ensō, as iOS, but on the left only above the lucky cat (Bun's x -47…-5, y 36…98 on
+// the terrace): the design's -14,56 / -8,118 / -22,88 lay on his face once the characters grew (the user's call).
+const INK_SPOTS = [[-30, 8], [176, 62], [-6, -18], [170, 124], [30, -6], [-40, 26], [184, 94], [0, 14], [160, 14], [-18, -40], [186, 36]];
+function inkMotion(svg) {
+  const enso = svg.match(/<path d="M130\.1 18\.2 A78 78 0 1 1 93\.5 1\.2"[^>]*><\/path><path d="M118 8 A78[^>]*><\/path><path d="M60 2\.6[^>]*><\/path><g fill="#1E1C1A"><circle cx="137"[^]*?<\/g>/);
+  const chars = svg.match(/<g fill="#1E1C1A" font-family="[^"]*" text-anchor="middle"><text x="-14"[^]*?<\/g>/);
+  const seal = svg.match(/<rect x="97" y="-7" width="9" height="9"[^>]*><\/rect>/);
+  if (!enso || !chars || !seal) return svg;
+  const brushed = enso[0]
+    .replace('<path d="M130.1 18.2', '<path class="ik-arc" pathLength="100" d="M130.1 18.2')
+    .replace('<path d="M118 8', '<path class="ik-flick" d="M118 8')
+    .replace('<path d="M60 2.6', '<path class="ik-streak" d="M60 2.6')
+    .replace(/<circle cx="(137|142|134)"/g, (m, x) => `<circle class="ik-d ik-d${{ 137: 0, 142: 1, 134: 2 }[x]}" cx="${x}"`);
+  const font = chars[0].match(/font-family="([^"]*)"/)[1];
+  // On the terrace the design's characters were too small and pale to see dissolve (the user's call):
+  // 1.4× larger and a third darker where Bun is large.
+  const lives = INK_CHARS.map(([ch, size0, op0, life], k) => {
+    const size = Math.round(size0 * 1.4), op = Math.min(0.9, +(op0 * 1.35).toFixed(2));
+    // Three lives in a row at three spots (iOS picks the spot by the life's number), each life starting
+    // part-way through, as iOS does (k × 0.23).
+    const spots = [0, 1, 2].map((n) => INK_SPOTS[(k + n * (2 * k + 3)) % INK_SPOTS.length]);
+    const delay = `animation-delay:${(-k * 0.23 * life).toFixed(2)}s`;
+    const r = 0.2 * size;
+    const glyph = (cls, dx, dy) => `<g class="ik-g ${cls}" style="--dx:${dx.toFixed(1)}px;--dy:${dy.toFixed(1)}px;animation-duration:${life}s;${delay}"><text font-size="${size}" opacity="${op}">${ch}</text></g>`;
+    return `<g class="ik-spot" style="--x0:${spots[0][0]}px;--y0:${spots[0][1]}px;--x1:${spots[1][0]}px;--y1:${spots[1][1]}px;--x2:${spots[2][0]}px;--y2:${spots[2][1]}px;animation-duration:${3 * life}s;${delay}">`
+      + `<g class="ik-life" style="animation-duration:${life}s;${delay}">${glyph('ik-main', 0, 0)}${glyph('ik-gh', -r, 0.4 * r)}${glyph('ik-gh', r, -0.3 * r)}${glyph('ik-gh', 0.3 * r, r)}</g></g>`;
+  }).join('');
+  return svg.replace(chars[0], '').replace(seal[0], '')
+    .replace(enso[0], `<g class="ik-enso">${brushed}<g class="ik-seal">${seal[0]}</g></g><g fill="#1E1C1A" font-family="${font}" text-anchor="middle">${lives}</g>`);
+}
+
+/**
+ * The Zenith robe's motion, from iOS LegendaryBackPiece.swift (ZenithMotion). The back piece is drawn
+ * again from iOS's numbers rather than wrapped: a soft white band runs up each light blade from base to
+ * tip about every 4 s and rests (each blade on its own rhythm), the orbit halo's inner dashes run round
+ * and a bright point circles it every 14 s (brighter in front), the nine crystals bob, sway and slowly
+ * turn about their long axis (11–21 s a turn), showing the violet face then the ice face and catching
+ * the light, the sparks twinkle, and the aura and the rays (dashes streaming outward) breathe over 8 s.
+ * As iOS, the design's blur glows become soft radial glows and wide faint strokes, so nothing is
+ * blurred every frame. The wings open only with the breath of a sit in iOS, so they stay still here.
+ * CSS animations (css/app.css `.zn-*`) and one SMIL path for the bright point. Reduce Motion: nothing
+ * moves; the blades brighten and dim, the aura fades.
+ */
+const ZN_BLADES = [[26, 100, -70, 5, 40, 50, 44], [28, 98, -45, 6, 46, 57, 50], [32, 96, -20, 4.5, 36, 45, 40],
+  [134, 100, 70, 5, 40, 50, 44], [132, 98, 45, 6, 46, 57, 50], [128, 96, 20, 4.5, 36, 45, 40]];
+const ZN_SMALL = [[27, 99, -57, 32, 40], [30, 97, -32, 36, 44], [133, 99, 57, 32, 40], [130, 97, 32, 36, 44]];
+// The side crystals sit higher and further out than the design's (-16,40 and -26,108, mirrored): there
+// they lay on the lucky cat on the terrace, as the Ink's characters did, and the lower ones on the bonsai.
+const ZN_CRYSTALS = [[-14, 16, -20, 1.1], [174, 16, 20, 1.1], [8, -4, -10, 0.8], [152, -4, 10, 0.8], [-40, 60, -30, 0.9],
+  [200, 60, 30, 0.9], [66, -6, -8, 0.6], [80, -13, 0, 0.75], [94, -6, 8, 0.6]];
+const ZN_SPARKS = [[-22, 78, 2.6], [-6, 46, 2.2], [178, 78, 2.6], [163, 46, 2.2]];
+const ZN_RAYS = 'M28.0 40.0 L-10.1 18.0 M50.0 18.0 L28.0 -20.1 M80.0 10.0 L80.0 -34.0 M110.0 18.0 L132.0 -20.1 M132.0 40.0 L170.1 18.0 M140.0 70.0 L184.0 70.0 M20.0 70.0 L-24.0 70.0';
+const rnd01 = (n) => { const x = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+function zenithMotion(svg) {
+  const start = svg.indexOf('<circle cx="80" cy="80" r="100" fill="url(#zaura');
+  if (start < 0) return svg;
+  const crystalEnd = '<path d="M-5 0 H5" stroke="#FFFFFF" stroke-width="0.6" opacity="0.8"></path></g>';
+  let end = start;
+  for (let k = 0; k < ZN_CRYSTALS.length; k++) { end = svg.indexOf(crystalEnd, end); if (end < 0) return svg; end += crystalEnd.length; }
+  const u = svg.slice(start).match(/zaura([^)"]*)/)[1];
+  const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const f = (v) => +v.toFixed(2);
+  const defs = `<defs><linearGradient id="znband${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`
+    + `<radialGradient id="znv${u}"><stop offset="0" stop-color="#9B6BFF" stop-opacity="0.35"/><stop offset="1" stop-color="#9B6BFF" stop-opacity="0"/></radialGradient>`
+    + `<radialGradient id="znc${u}"><stop offset="0" stop-color="#4FE3F0" stop-opacity="0.45"/><stop offset="1" stop-color="#4FE3F0" stop-opacity="0"/></radialGradient>`
+    + `<radialGradient id="znw${u}"><stop offset="0" stop-color="#fff" stop-opacity="0.9"/><stop offset="1" stop-color="#4FE3F0" stop-opacity="0"/></radialGradient>`
+    + ZN_BLADES.map((b, i) => `<clipPath id="znk${u}_${i}"><path d="M0 0 L${-b[3]} ${-b[4]} L0 ${-b[5]} L${b[3]} ${-b[4]} Z"/></clipPath>`).join('')
+    + ZN_SMALL.map((b, i) => `<clipPath id="znk${u}_s${i}"><path d="M0 0 L-3.5 ${-b[3]} L0 ${-b[4]} L3.5 ${-b[3]} Z"/></clipPath>`).join('') + '</defs>';
+  // A blade with its band of light: the band is a soft white strip clipped to the blade, running up it.
+  const band = (clip, tip, seed) => {
+    const period = f(4.2 + 0.5 * rnd01(seed * 10 + 7));
+    return `<g clip-path="url(#${clip})"><rect class="zn-band" x="-8" y="${f(-0.18 * tip)}" width="16" height="${f(0.36 * tip)}" fill="url(#znband${u})" style="--tip:${tip};animation-duration:${period}s;animation-delay:${f(-0.37 * seed * period)}s"/></g>`;
+  };
+  const blades = ZN_BLADES.map((b, i) => {
+    const d = `M0 0 L${-b[3]} ${-b[4]} L0 ${-b[5]} L${b[3]} ${-b[4]} Z`;
+    return `<g transform="translate(${b[0]} ${b[1]}) rotate(${b[2]})"><path d="${d}" fill="url(#blade${u})"/>${band(`znk${u}_${i}`, b[5], i)}`
+      + `<path d="${d}" fill="none" stroke="#BFF8FF" stroke-width="0.9"/><path d="M0 -4 V${-b[6]}" stroke="#FFFFFF" stroke-width="0.7" opacity="0.8"/></g>`;
+  }).join('');
+  const small = ZN_SMALL.map((b, i) => {
+    const d = `M0 0 L-3.5 ${-b[3]} L0 ${-b[4]} L3.5 ${-b[3]} Z`;
+    return `<g transform="translate(${b[0]} ${b[1]}) rotate(${b[2]})"><path d="${d}" fill="none" stroke="#4FE3F0" stroke-width="3" opacity="0.18"/><path d="${d}" fill="url(#blade${u})"/>`
+      + `${band(`znk${u}_s${i}`, b[4], 6.5 + i)}<path d="${d}" fill="none" stroke="#E6FBFF" stroke-width="0.8"/></g>`;
+  }).join('');
+  const sparks = ZN_SPARKS.map(([x, y, s], i) => {
+    const cx = f(x + s / 2), cy = f(y + s / 2);
+    return `<g class="zn-spark" style="animation-duration:${f(2.6 + 0.4 * i)}s;animation-delay:${f(-0.3 * i * (2.6 + 0.4 * i))}s"><circle cx="${cx}" cy="${cy}" r="${f(4 * s)}" fill="url(#znc${u})"/>`
+      + `<rect x="${x}" y="${y}" width="${s}" height="${s}" fill="#4FE3F0" transform="rotate(45 ${cx} ${cy})"/></g>`;
+  }).join('');
+  const crystals = ZN_CRYSTALS.map(([x, y, r, s], i) => {
+    const turn = f(11 + 1.3 * i), delay = f(-0.17 * i * turn);
+    return `<g transform="translate(${x} ${y})"><g class="zn-bob" style="animation-duration:${f(5.5 + 0.7 * i)}s;animation-delay:${f(-0.13 * i * (5.5 + 0.7 * i))}s">`
+      + `<circle cy="1" r="${f(12 * s)}" fill="url(#znv${u})"/><g class="zn-sway" style="animation-duration:${9 + i}s;animation-delay:${f(-0.21 * i * (9 + i))}s">`
+      + `<g transform="rotate(${r}) scale(${s})"><g class="zn-turn" style="animation-duration:${turn}s;animation-delay:${delay}s">`
+      + `<path d="M0 -9 L5 0 L0 11 Z" fill="#9B6BFF"/><path d="M0 -9 L-5 0 L0 11 Z" fill="#BFF8FF"/>`
+      + `<path class="zn-catch" d="M0 -9 L-5 0 L0 11 Z" fill="#fff" style="animation-duration:${turn}s;animation-delay:${delay}s"/>`
+      + `<path d="M0 -9 L5 0 L0 11 L-5 0 Z" fill="none" stroke="#FFFFFF" stroke-width="0.8"/><path d="M-5 0 H5" stroke="#FFFFFF" stroke-width="0.6" opacity="0.8"/></g></g></g></g></g>`;
+  }).join('');
+  // The bright point circling the halo, brighter and larger as it passes in front (SMIL, so it follows the ellipse).
+  const orbit = 'M116 13 A36 9 0 1 1 44 13 A36 9 0 1 1 116 13';
+  const point = still ? '' : `<g><animateMotion dur="14s" repeatCount="indefinite" path="${orbit}"/>`
+    + `<circle r="5" fill="url(#znw${u})"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0.6;1;0.6;0.15;0.6"/></circle>`
+    + `<circle r="1.3" fill="#fff"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0.6;1;0.6;0.2;0.6"/><animate attributeName="r" dur="14s" repeatCount="indefinite" values="1.1;1.5;1.1;0.7;1.1"/></circle></g>`;
+  const piece = defs
+    + `<g class="zn-aura"><circle cx="80" cy="80" r="92" fill="url(#zaura${u})"/></g>`
+    + `<path class="zn-rays" d="${ZN_RAYS}" fill="none" stroke="#E6FBFF" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="10 6"/>`
+    + `<ellipse cx="80" cy="13" rx="36" ry="9" fill="none" stroke="#4FE3F0" stroke-width="4.5" opacity="0.18"/><ellipse cx="80" cy="13" rx="36" ry="9" fill="none" stroke="#4FE3F0" stroke-width="1.6"/>`
+    + `<ellipse class="zn-dash" cx="80" cy="13" rx="27" ry="6.5" fill="none" stroke="#9B6BFF" stroke-width="1" stroke-dasharray="3 3"/>${point}`
+    + `<g class="zn-blades">${blades}${small}</g>${sparks}${crystals}`;
+  return svg.slice(0, start) + piece + svg.slice(end);
+}
+
+function phoenixMotion(svg) {
+  svg = svg.replace(/<g><path transform="translate\(-10 64\)/g, '<g class="ph-flames"><path transform="translate(-10 64)');
+  let i = 0;
+  svg = svg.replace(/<path transform="translate\((-?[\d.]+) (-?[\d.]+)\)[^"]*" d="M0 0 C-6 -8 -4 -18 2 -26[^>]*><\/path>/g, (m, x, y) => {
+    const n = i++;
+    return `<g class="ph-fl" style="transform-origin:${x}px ${y}px;animation-duration:${(1.1 + ((n * 0.37) % 0.9)).toFixed(2)}s;animation-delay:-${((n * 0.61) % 2).toFixed(2)}s">${m}</g>`;
+  });
+  [0, 1, 2].forEach((k) => {
+    const open = ['<g transform="translate(27 97) rotate(-64) scale(1)">', '<g transform="translate(27 97) rotate(-42) scale(1.12)">', '<g transform="translate(27 97) rotate(-20) scale(0.92)">'][k];
+    svg = svg.split(open).map((part, j) => (j ? `<g class="ph-fan ph-fan${k}">${open}${part.replace('</g>', '</g></g>')}` : part)).join('');
+  });
+  let w = 0;
+  svg = svg.replace(/<path d="M31 100 C14 99[^>]*><\/path><path d="M31 100 C14 99[^>]*><\/path><circle cx="-13" cy="74"[^>]*><\/circle>/g, (m) => `<g class="ph-low${w++ ? ' ph-w2' : ''}">${m}</g>`);
+  w = 0;
+  svg = svg.replace(/<path d="M30 96 C22 80 30 64[^>]*><\/path><path d="M30 96 C22 80 30 64[^>]*><\/path><circle cx="20.5" cy="38.5"[^>]*><\/circle>/g, (m) => `<g class="ph-high${w++ ? ' ph-w2' : ''}">${m}</g>`);
+  // The wings: the left one has a wrapper group of its own; the right one is wrapped inside its mirror.
+  svg = svg.replace('<g><g class="ph-flames">', '<g class="ph-wing"><g class="ph-flames">');
+  const mirror = '<g transform="translate(160 0) scale(-1 1)"><g class="ph-flames">';
+  const at = svg.indexOf(mirror);
+  if (at >= 0) {
+    const end = closeOf(svg, at);
+    const inner = at + mirror.indexOf('<g class="ph-flames">');
+    svg = svg.slice(0, inner) + '<g class="ph-wing ph-w2">' + svg.slice(inner, end - 4) + '</g>' + svg.slice(end - 4);
+  }
   return svg;
 }
 
