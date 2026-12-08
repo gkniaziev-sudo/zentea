@@ -51,7 +51,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .altar-mini svg { width: 118px; height: 99px; overflow: visible; }
 .altar-mini.grow { animation: altargrow 2.4s ease-out; }
 @keyframes altargrow { 0% { filter: brightness(1); } 30% { filter: brightness(1.6) drop-shadow(0 0 10px #F2B652); } 100% { filter: brightness(1); } }
-.plant-hit { position: absolute; left: 274px; top: 516px; width: 104px; height: 124px; border: 0; background: none; padding: 0; }
+/* Only the pot and the middle of the plant: a tap that misses Bun on his right used to open the plant's card (the user's note). */
+.plant-hit { position: absolute; left: 294px; top: 540px; width: 66px; height: 112px; border: 0; background: none; padding: 0; }
 /* The tea table opens its card; it starts below the cushion's front so a tap meant for Bun never lands here (iOS). */
 .guest-hit { position: absolute; left: 6px; top: 668px; width: 92px; height: 96px; border: 0; background: none; padding: 0; }
 .guest-layer { z-index: 2; }
@@ -60,7 +61,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .guest-ask { transform-box: fill-box; transform-origin: 30% 100%; animation: guestAsk 2.8s ease-in-out infinite; }
 @keyframes guestAsk { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
 .guest-layer.arrive { animation: fadein 1.2s ease-out; }
-.is-night .guest-layer { filter: brightness(0.72) saturate(0.85); }
 .trying .guest-hit, .delivering .guest-hit { pointer-events: none; }
 .table-hit { position: absolute; left: 100px; top: 664px; width: 190px; height: 110px; border: 0; background: none; padding: 0; }
 .trying .table-hit, .delivering .table-hit { pointer-events: none; }
@@ -70,7 +70,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* Bun: 150×140 at (120, 514), 16 points lower than the design so he sits in the cushion. */
 .bun-spot { position: absolute; left: 120px; top: 514px; width: 150px; height: 140px; }
-.bun-shadow { position: absolute; left: 33px; top: 118px; width: 84px; height: 16px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0)); opacity: 0; }
+.bun-shadow { position: absolute; left: 23px; top: 116px; width: 104px; height: 20px; border-radius: 50%; background: radial-gradient(closest-side, rgba(25, 10, 5, 0.95), rgba(25, 10, 5, 0.6) 55%, rgba(25, 10, 5, 0)); opacity: 0; }
 .bun-rest, .bun-bob, .bun-lift { position: absolute; inset: 0; }
 .bun-lift { transform-origin: 50% 92%; cursor: pointer; touch-action: none; }
 .floating .bun-bob { animation: bob 5.2s ease-in-out infinite; }
@@ -245,6 +245,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 .toast { position: absolute; left: 50%; bottom: calc(var(--safe-bottom) + 96px); transform: translate(-50%, 10px); opacity: 0; transition: opacity 0.3s, transform 0.3s; z-index: 20; background: rgba(20, 14, 10, 0.9); padding: 9px 16px; border-radius: 14px; font-size: 14px; pointer-events: none; width: max-content; max-width: 88%; text-align: center; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.over-sheet { bottom: auto; top: calc(var(--safe-top) + 18px); }   /* a sheet is open: keep off its cards */
 .toast.top { bottom: auto; top: calc(var(--safe-top) + 18px); background: #F2C94C; color: var(--ink); font-weight: 600; font-size: 15px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
 
 @media (prefers-reduced-motion: reduce) {
@@ -281,7 +282,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .up { position: absolute; left: -3px; top: -3px; font-size: 10px; color: var(--gold); }
 .row-name { font-weight: 600; font-size: 15.5px; display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
 .row-no { font-size: 11px; color: #B9A88C; }
-.tier { font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 6px; background: rgba(123, 118, 166, 0.35); }
+.tier { font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 6px; background: rgba(123, 118, 166, 0.35); }
 .tier.legendary { background: rgba(242, 182, 82, 0.28); color: #F2D58A; }
 /* Rare and legendary teaware show in the name's colour, not in a word (a player found the tier words pointless). */
 .row-name.t-rare { color: #A9D2EE; }
@@ -316,6 +317,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .slot-plus { font-size: 24px; font-weight: 500; line-height: 1; color: var(--muted); }
 .slot-name { max-width: 100%; font-size: 11.5px; font-weight: 500; line-height: 1.15; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .slot.empty .slot-name { color: var(--muted); }
+.slot.locked .slot-name { color: #D2AC6A; white-space: normal; }
 
 .card { text-align: center; padding: 4px 6px 10px; }
 .back { display: block; border: 0; background: none; color: var(--muted); font-size: 15px; padding: 6px 0; }
@@ -450,12 +452,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pf-dots i.on { background: var(--gold); }
 .pf-card-wrap { position: absolute; inset: 0; animation: fadein 0.4s; cursor: default; }
 .pf-banner { position: absolute; left: 0; top: 96px; width: 390px; text-align: center; font-size: 14px; letter-spacing: 1.1px; text-transform: uppercase; color: var(--muted); }
-.pf-card { position: absolute; left: 40px; top: 130px; width: 310px; height: 520px; box-sizing: border-box; padding: 22px 22px 20px; display: flex; flex-direction: column; align-items: center; gap: 12px;
+/* At least 520 tall, and taller when a tea's story and hint need it, so the effect stays inside the frame. */
+.pf-card { position: absolute; left: 40px; top: 130px; width: 310px; min-height: 520px; box-sizing: border-box; padding: 20px 22px 18px; display: flex; flex-direction: column; align-items: center; gap: 9px;
   background: #F6EBD8; color: var(--ink); border: 3px solid #D9A04A; border-radius: 22px; box-shadow: 0 0 0 6px #F6EBD8, 0 0 0 8px #B8862B, 0 18px 40px rgba(0, 0, 0, 0.45); }
 .pf-card-seal { position: absolute; right: 18px; top: 18px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 8px; background: #C8452E; color: #FFF4EE; font-family: var(--brush, 'Ma Shan Zheng', serif); font-size: 26px; transform: rotate(8deg); }
 .pf-card-label { align-self: stretch; font-size: 12px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: #8A6A34; }
-.pf-card-art { width: 150px; height: 150px; flex: none; border-radius: 50%; background: #EADBC0; display: grid; place-items: center; }
-.pf-card-art > * { width: 105px; }
+.pf-card-art { width: 136px; height: 136px; flex: none; border-radius: 50%; background: #EADBC0; display: grid; place-items: center; }
+.pf-card-art > * { width: 96px; }
 .pf-card-name { font-size: 26px; font-weight: 600; text-align: center; line-height: 1.1; }
 .pf-card-sub { margin-top: -10px; font-size: 14px; color: #6E5A44; text-align: center; }
 .pf-card-tags { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
@@ -538,6 +541,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pl-days { font-size: 13px; font-weight: 600; color: var(--gold); font-variant-numeric: tabular-nums; }
 .pl-status { min-width: 62px; text-align: center; font-size: 14px; font-weight: 600; color: #B8A48C; }
 .pl-status.here { color: #8FD1B5; }
+/* The place Bun is in: the whole card in warm lamp gold, a gold frame and a filled pill (the user's call: warm yellow, not jade). */
+.pl-card.here { background: linear-gradient(135deg, #5A4220, #3E2E1A); box-shadow: inset 0 0 0 2px #F2B652, 0 0 18px rgba(242, 182, 82, 0.28); }
+.pl-card.here .pl-preview { box-shadow: 0 0 0 2px #F2B652; }
+.pl-card.here .pl-status.here { background: #F2B652; color: #2B2420; border-radius: 12px; padding: 10px 8px; }
 .pl-go { min-width: 62px; min-height: 44px; border: 0; border-radius: 12px; background: var(--jade); color: #fff; font: inherit; font-size: 15px; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .hk-win { animation-duration: 8s !important; } }
 
@@ -554,8 +561,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .dc-card.far { opacity: 0.6; filter: blur(3px); }
 .dc-art { height: 78px; display: flex; align-items: flex-end; justify-content: center; }
 .dc-card.k-cushion .dc-art, .dc-card.k-rug .dc-art, .dc-card.k-table .dc-art, .dc-card.k-tray .dc-art { height: 40px; align-items: center; }
-.dc-name { font-size: 13px; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dc-tier { font-size: 9px; font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; color: #CDBBA0; }
+.dc-name { font-size: 12.5px; font-weight: 600; line-height: 1.15; max-width: 100%; overflow: hidden; text-align: center; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.dc-tier { font-size: 10.5px; font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; color: #CDBBA0; }
 .dc-state { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 3px; font-size: 11px; line-height: 1.15; text-align: center; color: #CDBBA0; max-width: 100%; }
 .tryon-strip .dc-state { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
 .rare .dc-tier, .rare .dc-state { color: #8EC3E6; }
@@ -573,7 +580,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .tryon-strip .dc-art { height: 34px; }
 .tryon-strip .dc-card .dc-art { height: 34px; }
 .tryon-strip .dc-art svg { max-height: 34px; width: auto; }
-.tryon-strip .dc-name { font-size: 11px; }
+.tryon-strip .dc-name { font-size: 11px; line-height: 1.1; }
+.tryon-strip .dc-card .dc-art, .tryon-strip .dc-art svg { height: 30px; max-height: 30px; }
 .tryon-row { display: flex; gap: 8px; }
 .tryon-back { flex: none; width: 46px; height: 46px; border: 0; border-radius: 14px; background: #241A14; color: var(--cream); font-size: 26px; line-height: 1; }
 .tryon-buy, .tryon-use, .tryon-label { flex: 1; min-height: 46px; border-radius: 14px; font: inherit; display: grid; place-items: center; padding: 0 10px; text-align: center; }
@@ -585,7 +593,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pc-top { display: flex; align-items: center; gap: 16px; }
 .pc-art { flex: none; width: 112px; display: grid; place-items: center; background: radial-gradient(closest-side, rgba(242, 182, 82, 0.22), transparent); }
 .pc-text { display: grid; gap: 10px; }
-.pc-kind { font-size: 10px; font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; color: #CDBBA0; }
+.pc-kind { font-size: 10.5px; font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; color: #CDBBA0; }
 .pc-kind.rare { color: #8EC3E6; } .pc-kind.legendary { color: #F2C94C; }
 .pc-name { font-size: 18px; font-weight: 600; }
 .pc-part p { margin: 2px 0 0; font-size: 13px; color: var(--muted); line-height: 1.3; }
@@ -823,7 +831,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .sh-jump::-webkit-scrollbar { display: none; }
 .sh-jump button { flex: none; min-height: 32px; padding: 0 12px; border: 1px solid rgba(255, 248, 236, 0.14); border-radius: 16px; background: rgba(255, 248, 236, 0.06); color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .sh-jump button.on { background: rgba(242, 182, 82, 0.16); border-color: rgba(242, 182, 82, 0.6); color: var(--gold); }
-.sh-more { position: absolute; left: 0; right: 0; bottom: var(--safe-bottom); height: 64px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 10px; pointer-events: none; background: linear-gradient(rgba(46, 31, 22, 0), rgba(46, 31, 22, 0.92)); opacity: 0; transition: opacity 0.3s; z-index: 4; border-radius: 0; }
+.sh-more { position: absolute; left: 0; right: 0; bottom: var(--safe-bottom); height: 44px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 10px; pointer-events: none; background: linear-gradient(rgba(46, 31, 22, 0), rgba(46, 31, 22, 0.92)); opacity: 0; transition: opacity 0.3s; z-index: 4; border-radius: 0; }
 .sh-more.on { opacity: 1; }
 .sh-more span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 14px; background: rgba(43, 36, 32, 0.85); border: 1px solid rgba(242, 182, 82, 0.45); color: var(--gold); font-size: 12.5px; font-weight: 600; transition: opacity 0.3s; animation: moreBob 1.8s ease-in-out infinite; }
 .sh-more.seen span { opacity: 0; }
@@ -833,6 +841,37 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .dc-grid::-webkit-scrollbar { display: none; }
 .sh-body .dc-grid { margin: 0 -12px; padding: 2px 12px 6px; scroll-padding: 0 12px; }
 .dc-grid .dc-card { flex: 0 0 106px; scroll-snap-align: start; }
-.sh-more.sticky { position: sticky; bottom: 0; flex: none; margin-top: -64px; }
+.sh-more.sticky { position: sticky; bottom: 0; flex: none; margin-top: -44px; }
 .sheet-teaHouse .sh-jump { margin: 0 -14px; padding: 6px 14px 8px; }
 @media (prefers-reduced-motion: reduce) { .sh-more span { animation: none; } }
+
+/* Tea pets in the table card: the toad and the best friends' clay figures. */
+.tc-pets { display: flex; gap: 8px; margin: 8px 0 4px; }
+.tc-pet { position: relative; width: 58px; height: 58px; border-radius: 14px; border: 1.6px solid rgba(244, 223, 192, 0.18); background: rgba(0, 0, 0, 0.18); display: grid; place-items: center; padding: 0; }
+.tc-pet.on { border-color: #F2B652; box-shadow: 0 0 0 1px #F2B652 inset; }
+.tc-pet.locked svg { opacity: 0.35; filter: grayscale(1); }
+.tc-pet-lock { position: absolute; right: 4px; bottom: 3px; color: #F4DFC0; opacity: 0.8; }
+
+/* The guest's line, over the guest at the deck's left corner; the tail points down at them. */
+.bubble.guest-say { left: 10px; transform: translate(0, 6px); max-width: 200px; font-size: 14px; }
+.bubble.guest-say.show { transform: translate(0, 0); }
+.bubble.guest-say::after { left: 40px; }
+
+/* Several levels at once under the Upgrade button: to the next ×2, and all in. */
+.up-multi { display: flex; gap: 8px; margin-top: 8px; }
+.btn-up { flex: 1; min-height: 44px; border-radius: 14px; border: 1.6px solid #F2B652; background: none; color: #F2B652; font: inherit; font-size: 14px; font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 6px; padding: 6px 8px; }
+.btn-up small { flex-basis: 100%; font-size: 12px; font-weight: 500; opacity: 0.85; }
+.btn-up.locked { border-color: rgba(244, 223, 192, 0.25); color: rgba(244, 223, 192, 0.55); }
+.btn-up .lock { width: 10px; height: 12px; }
+
+/* Friendship rewards in the guest book: what each level gives, got or still to come. */
+.gu-rewards { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.gu-reward { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 1.2; padding: 4px 8px; border-radius: 10px; background: rgba(0, 0, 0, 0.2); color: rgba(244, 223, 192, 0.6); }
+.gu-reward.got { background: rgba(94, 156, 130, 0.22); color: #CFE8DA; }
+.gu-reward svg { flex: none; width: 11px; height: 11px; }
+.gu-reward em { font-style: normal; opacity: 0.75; margin-left: 2px; }
+.gu-together { font-size: 13px; opacity: 0.8; margin-right: 6px; }
+
+/* A row the shop jumped to (a locked tea slot's "Needs the chaban"): a soft gold flash. */
+.row.flash { animation: rowFlash 1.6s ease-out; border-radius: 12px; }
+@keyframes rowFlash { 0%, 30% { background: rgba(242, 182, 82, 0.28); } 100% { background: transparent; } }

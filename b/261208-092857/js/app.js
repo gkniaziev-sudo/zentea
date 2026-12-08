@@ -111,6 +111,17 @@ function nextLine() {
   ui.lastLine = item.text;
   bubbleTimer = setTimeout(() => { el.classList.remove('show'); bubbleTimer = setTimeout(nextLine, 350); }, item.ms);
 }
+/** The guest's own line, in a bubble over their head on the deck. */
+let guestTimer = null;
+function guestSay(text, ms = 3800) {
+  const el = $('guestSay'), room = guestRoom(), g = guestHere();
+  if (!el || !g) return;
+  el.textContent = text;
+  el.style.top = `${room.feet - Math.min(room.h, 80) - 58}px`;
+  el.classList.add('show');
+  clearTimeout(guestTimer);
+  guestTimer = setTimeout(() => el.classList.remove('show'), ms);
+}
 function hush() { queue.length = 0; clearTimeout(bubbleTimer); bubbleTimer = null; $('bubble').classList.remove('show'); }
 const line = (group) => pick(group, lang, ui.lastLine);
 
@@ -119,6 +130,7 @@ export function toast(text, ms = 2600, { top = false } = {}) {
   const el = $('toast');
   el.textContent = text;
   el.classList.toggle('top', top);   // over a sheet's buttons, say it up top instead
+  el.classList.toggle('over-sheet', !top && sheetOpen());
   el.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('show'), ms);
@@ -331,6 +343,7 @@ function goTo(id) {
   setTimeout(() => say(t(PL.PLACE[id].line), 5000), 1300);
 }
 
+let lastBunTap = 0;
 let seatOn = 'red';   // the cushion on the deck, for how high Bun sits
 /** Bun's resting height for his level; a level-up eases him up over 4 s. */
 function placeBun(animate) {
@@ -345,9 +358,10 @@ function placeBun(animate) {
 }
 function updateShadow(rest, lift = 0) {
   const h = rest + lift;
-  const k = Math.max(0.35, 1 - h / 140);
+  const k = Math.max(0.5, 1 - h / 200);
+  // On the cushion a soft contact shadow; floating, a clear one that shrinks and fades as he rises.
   $('bunShadow').style.transform = `scale(${k})`;
-  $('bunShadow').style.opacity = h < 2 ? 0 : 0.45 * k;
+  $('bunShadow').style.opacity = h < 2 ? 0.5 : 0.35 + 0.55 * k;
 }
 
 // ---------------------------------------------------------------- taps
@@ -664,7 +678,7 @@ async function boot() {
     setTimeout(() => say(!state.flags.tapped ? line(LINES.tapHint) : due ? line(LINES.teaReady) : line(LINES.hello), state.flags.tapped ? 4200 : 60000), 900);
   }
 
-  $('bunLift').addEventListener('pointerdown', onBunTap);
+  $('bunLift').addEventListener('pointerdown', (e) => { lastBunTap = Date.now(); onBunTap(e); });
   $('cupHits').addEventListener('pointerdown', onCupTap);
   $('brewBtn').addEventListener('click', startBrew);
   $('brewTap').addEventListener('click', brewNext);
@@ -674,7 +688,8 @@ async function boot() {
   $('shopBtn').addEventListener('click', () => openSheet('shop', ctx));
   $('styleBtn').addEventListener('click', () => openSheet('wardrobe', ctx));
   $('altarHit').addEventListener('click', () => openSheet('altar', ctx));
-  $('plantHit').addEventListener('click', () => { if (!DE.isTrying()) openSheet('plant', ctx); });
+  // While tapping Bun, a finger that slips onto the plant doesn't open its card.
+  $('plantHit').addEventListener('click', () => { if (!DE.isTrying() && Date.now() - lastBunTap > 900) openSheet('plant', ctx); });
   // Not for a second after a delivery: its "Place it on the table" button lies over the table (iOS tableTapsFrom).
   $('potBtn').addEventListener('click', () => { if (PT.potState(state, now()) === 'ready') pourPot(); else openSheet('pot', ctx); });
   $('guestHit').addEventListener('click', () => { if (!DE.isTrying() && !app.classList.contains('delivering') && guestHere()) { P.haptic('light'); openSheet('guest', ctx); } });
@@ -705,7 +720,7 @@ async function boot() {
 /** What the sheets need from the app. */
 export const ctx = {
   get state() { return state; },
-  render, renderScene, renderHUD, save, say, hush, toast, line, $, app, stage, reset, goTo, isNight, sip, pourPot,
+  render, renderScene, renderHUD, save, say, guestSay, hush, toast, line, $, app, stage, reset, goTo, isNight, sip, pourPot,
   close: () => closeSheet(ctx),
   openShop(tab) { closeSheet(ctx); openSheet('shop', ctx, { tab }); },
   openSheet(name, arg) { closeSheet(ctx); openSheet(name, ctx, arg); },

@@ -36,7 +36,7 @@ export function daySheet(el, ctx) {
         const mine = s.teas.map((id) => BY_ID.tea[id]);
         const fitsAny = mine.some((tea) => DY.fits(w, tea.id));
         const reply = answer && !answer.ok
-          ? `<div class="dy-reply">${t('Not that one. {tea} tastes {tags}.', { tea: tc(answer.tea.name), tags: answer.tea.tags.map((x) => tc(x).toLowerCase()).join(', ') })}</div>` : '';
+          ? `<div class="dy-reply">${t('Not that one. {tea}: {tags}.', { tea: tc(answer.tea.name), tags: answer.tea.tags.map((x) => tc(x).toLowerCase()).join(', ') })}</div>` : '';
         const shop = !fitsAny && DY.shopTeaFor(s, w.id);
         body = `${reply}<div class="dy-label">${t('Offer a tea from your collection')}</div>
           <div class="dy-teas">${mine.map((tea) => `<button class="dy-tea" data-offer="${tea.id}" aria-label="${tc(tea.name)}"><span class="dy-jar">${A.jarSVG(tea, { size: 36 })}</span><span>${tc(tea.name)}</span></button>`).join('')}</div>

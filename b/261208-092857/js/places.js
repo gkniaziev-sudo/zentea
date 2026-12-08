@@ -14,7 +14,7 @@ export const PLACES = [
   { id: 'terrace', name: 'Temple terrace', note: "Mountains and a valley. Bun's home.", days: 0, line: 'Home again.' },
   { id: 'hongKong', name: 'Hong Kong', note: 'The harbour from Victoria Peak.', days: 7, line: "So many lights! Let's sit.", module: 'hongkong' },
   { id: 'teaHouse', name: 'Tea house', note: 'Your tea on the shelves, rain at the window.', days: 14, line: 'All our tea is here. And rain.', module: 'teahouse' },
-  { id: 'bangkok', name: 'Bangkok', note: 'A penthouse over the city lights.', days: 21, line: "So high up! And so quiet.", module: 'bangkok' },
+  { id: 'bangkok', name: 'Bangkok', note: 'A roof garden over the city lights.', days: 21, line: "So high up! And so quiet.", module: 'bangkok' },
 ];
 export const PLACE = Object.fromEntries(PLACES.map((p) => [p.id, p]));
 export const isOpen = (s, id) => s.days.length >= (PLACE[id] || PLACES[0]).days;

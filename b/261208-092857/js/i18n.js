@@ -14,6 +14,8 @@ export const lang = pick();
 export const isRu = lang === 'ru';
 
 const RU = {
+  "Needs the chaban": "Нужен чабань",
+  "Needs the shelf": "Нужна полка",
   'Tap a slot, then Use on a tea.': 'Нажми на слот, потом «Выбрать» у чая.',
   'Chaban': 'Чабань',
   'Shelf': 'Полка',
@@ -41,13 +43,13 @@ const RU = {
   'Likes fresh, green tea.': 'Любит свежий, зелёный чай.',
   'Likes flowers and fruit.': 'Любит цветы и фрукты.',
   'Hello. I smelled tea from the bamboo grove.': 'Привет. Я учуяла чай из бамбуковой рощи.',
-  'Mmm. I could nap here.': 'М-м. Тут можно и вздремнуть.',
+  'Mmm, tasty tea! Thank you, Bun.': 'М-м, вкусный чай! Спасибо, Бун.',
   'Bamboo shoot': 'Росток бамбука',
   'Ribbit. It rained all night. Is the kettle on?': 'Ква. Всю ночь шёл дождь. Чайник уже кипит?',
-  'Ribbit! Like a pond in spring.': 'Ква! Как пруд весной.',
+  'Ribbit! Tasty tea, like a pond in spring. Thank you!': 'Ква! Вкусный чай, как пруд весной. Спасибо!',
   'Lotus seed': 'Семечко лотоса',
   'Tweet! I flew over three mountains for this.': 'Фьють! Я ради этого перелетела три горы.',
-  'Tweet tweet! I’ll sing about it.': 'Фьють-фьють! Спою об этом.',
+  'Tweet! What tasty tea! Thank you!': 'Фьють! Какой вкусный чай! Спасибо!',
   'Blue feather': 'Синее пёрышко',
   'A guest! {name} came for tea. Tap to treat.': 'Гость! {name} пришла на чай. Нажми, чтобы угостить.',
   'Treat the guest to tea': 'Угости гостя чаем',
@@ -62,21 +64,58 @@ const RU = {
   'Visits: {n}': 'Визитов: {n}',
   'Teas: {n}': 'Чаёв: {n}',
   'Not met yet': 'Ещё не приходила',
-  'Friend after {n} more teas': 'Чаепитий до дружбы: {n}',
   'Favourite: {tea}': 'Любимый: {tea}',
-  'A friend pays half as much again.': 'Друг платит в полтора раза больше.',
-  '{name} is our friend now!': '{name} теперь наш друг!',
   '{name} liked it. Good tea, good company.': '{name} довольна. Хороший чай, хорошая компания.',
+  // Friendship levels and their gifts
+  'Close friend': 'Близкий друг',
+  'Best friend': 'Лучший друг',
+  'Tea together': 'Чаепитие',
+  '“{level}” after {n} more teas': '«{level}» через чаепитий: {n}',
+  'The closer the friend, the more zen tea together brings. Friends bring gifts, and ten gifts make something for Bun.': 'Чем крепче дружба, тем больше дзена приносит чаепитие. Друзья дарят подарки, а из десяти подарков выходит вещь для Буна.',
+  '{name} is our “{level}” now!': '{name} теперь наш «{level}»!',
+  '{name} gave Bun: {thing}': '{name} дарит Буну: {thing}',
+  'Ten gifts made: {thing}. In the wardrobe.': 'Из десяти подарков: {thing}. Уже в гардеробе.',
+  'From {name}': 'От гостя: {name}',
+  'A gift from {name} at “{level}”. Teas to go: {n}.': 'Подарок от гостя ({name}) на уровне «{level}». Осталось чаепитий: {n}.',
+  '{gift}: {a} / {n}': '{gift}: {a} / {n}',
+  'Not for sale. Made from {n} gifts from {name}. Treat them to tea.': 'Не продаётся. Делается из {n} подарков гостя ({name}). Угощай чаем.',
+  'Tea pet': 'Чайная фигурка',
+  'Bamboo sprig': 'Веточка бамбука',
+  'Lotus leaf hat': 'Шляпа из листа лотоса',
+  'Dark shades': 'Тёмные очки',
+  'Panda’s cushion': 'Подушка панды',
+  'Pink as a peach, with bamboo stitched round the side.': 'Розовая, как персик, с бамбуком, вышитым по краю.',
+  'Lily pad': 'Лист кувшинки',
+  'The frog’s own seat, still a little damp from the pond.': 'Сиденье самой лягушки, ещё чуть влажное от пруда.',
+  'Bluebird’s cushion': 'Подушка синей птицы',
+  'Sky blue, with blue feathers sewn round it.': 'Небесно-голубая, с синими пёрышками по краю.',
+  'Panda’s bamboo': 'Бамбук панды',
+  'Real bamboo, the kind pandas eat. A new shoot comes up every spring.': 'Настоящий бамбук, тот, что едят панды. Каждую весну даёт новый побег.',
+  'Frog’s iris': 'Ирис лягушки',
+  'Irises grow at the edge of ponds, where frogs sit and sing.': 'Ирисы растут у края прудов, где лягушки сидят и поют.',
+  'Bluebird’s camellia': 'Камелия синей птицы',
+  'Camellias flower in winter. The tea bush is one of them.': 'Камелии цветут зимой. Чайный куст тоже камелия.',
+  'Money toad': 'Денежная жаба',
+  'A clay toad with a coin in its mouth, for wealth. Tea poured over it darkens it.': 'Глиняная жаба с монеткой во рту, к богатству. От чая она темнеет.',
+  'Clay panda': 'Глиняная панда',
+  'A best friend’s gift: the panda in purple clay, holding its bamboo.': 'Подарок лучшего друга: панда из пурпурной глины, с бамбуком в лапах.',
+  'Clay frog': 'Глиняная лягушка',
+  'A best friend’s gift: the frog in purple clay, smiling.': 'Подарок лучшего друга: улыбчивая лягушка из пурпурной глины.',
+  'Clay bluebird': 'Глиняная синяя птица',
+  'A best friend’s gift: the bluebird in purple clay, round as a pebble.': 'Подарок лучшего друга: синяя птица из пурпурной глины, круглая, как галька.',
   // Upgrade milestones
   'Next ×2 at Lv {m}': 'Следующий ×2 на ур. {m}',
   'Every level adds a little. At Lv 5, 10, 25, 50 and 100 it earns twice as much.': 'Каждый уровень даёт немного. На ур. 5, 10, 25, 50 и 100 доход удваивается.',
   '{name}, Lv {n}: earns twice as much!': '{name}, ур. {n}: доход ×2!',
+  'To Lv {n}': 'До ур. {n}',
+  'All in: Lv {n}': 'На все: ур. {n}',
+  '{name}: Lv {a} → {b}': '{name}: ур. {a} → {b}',
   '×2 at Lv {m}': '×2 на ур. {m}',
   "Today": "Сегодня",
   "Bun’s whim": "Каприз Буна",
   "Tasks of the day": "Задания дня",
   "Offer a tea from your collection": "Угости чаем из коллекции",
-  "Not that one. {tea} tastes {tags}.": "Не то. {tea} — это {tags}.",
+  "Not that one. {tea}: {tags}.": "Не то. {tea}: {tags}.",
   "None of yours fits. The cat has {tea}.": "Твои не подходят. У кота есть {tea}.",
   "To the shop": "В лавку",
   "Bun is happy: {tea}.": "Бун доволен: {tea}.",
@@ -252,7 +291,7 @@ const RU = {
   "Tea house": "Чайный дом",
   "Bangkok": "Бангкок",
   "The harbour from Victoria Peak.": "Гавань с пика Виктория.",
-  "A penthouse over the city lights.": "Пентхаус над огнями города.",
+  "A roof garden over the city lights.": "Сад на крыше над огнями города.",
   
   
   
@@ -424,15 +463,24 @@ const RU = {
   'Your altar. Tap to open': 'Открыть алтарь', 'Day {n} · open': 'День {n} · открыть',
 };
 
+/** Web-only corrections of the iOS Russian (Dec 2026 review): they win over the generated catalogue. */
+const RU_FIX = {
+  "Round, upright and plain, named after a Qing merchant.": "Круглый, строгий и простой, назван в честь цинского купца.",
+  "Coat after coat of lacquer, each one left to cure before the next.": "Слой за слоем лака, и каждому дают отвердеть перед следующим.",
+  "Ru ware from the Northern Song is among the rarest ceramics in the world; fewer than a hundred pieces survive. This pot is new, glazed after them in the colour of the sky after rain, and green and white teas stay tender in it.": "Посуда печей Жу времён Северной Сун — редчайшая в мире: уцелело меньше сотни предметов. Этот чайник новый, в их глазури цвета неба после дождя, а нежный зелёный и белый чай в нём не перегревается.",
+  "Rolled and roasted, from Frozen Summit.": "Скрученный и обжаренный, с «Замёрзшей вершины».",
+  "Dong Ding means Frozen Summit, a mountain in Nantou said to be so slippery that climbers went up on tiptoe. Its rolled leaves are roasted over charcoal.": "Дун Дин значит «Замёрзшая вершина» — гора в Наньтоу, такая скользкая, что, говорят, на неё поднимались на цыпочках. Скрученные листья обжаривают на углях.",
+};
+
 const LINES_RU = {};
 
 export function t(key, vars) {
-  let s = isRu ? (RU[key] ?? CATALOG_RU[key] ?? key) : key;
+  let s = isRu ? (RU_FIX[key] ?? RU[key] ?? CATALOG_RU[key] ?? key) : key;
   if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
   return s;
 }
 /** A catalogue string (name, fact, story): Russian from the iOS strings when there is one. */
-export const tc = (s) => (isRu && s ? CATALOG_RU[s] ?? RU[s] ?? s : s);
+export const tc = (s) => (isRu && s ? RU_FIX[s] ?? CATALOG_RU[s] ?? RU[s] ?? s : s);
 /** Russian plural: one / few / many. English: one / other. */
 export function plural(n, en, ru) {
   if (!isRu) return n === 1 ? en[0] : en[1];

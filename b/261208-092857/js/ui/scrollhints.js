@@ -56,4 +56,5 @@ export function moreHint(sheet, body, sticky = false) {
   body.addEventListener('scroll', update, { passive: true });
   update();
   setTimeout(update, 400);   // art that draws late can make the list longer
+  setTimeout(() => m.classList.add('seen'), 3500);   // the pill says it once; the soft fade stays
 }

@@ -15,7 +15,6 @@ export function restingLift(qi) {
   return REST[i] + (REST[i + 1] - REST[i]) * G.levelProgress(qi);
 }
 
-const NIGHT_DIM = '<filter id="tableNight" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.74 0 0 0 0  0 0.72 0 0 0  0 0 0.78 0 0  0 0 0 1 0"/></filter>';
 
 export function buildStage(stage) {
   stage.innerHTML = `
@@ -49,7 +48,8 @@ export function buildStage(stage) {
     <button class="guest-hit" id="guestHit" hidden></button>
     <button class="table-hit" id="tableHit" data-label="Tea table"></button>
     <div id="cupHits"></div>
-    <div class="bubble" id="bubble" role="status" aria-live="polite"></div>`;
+    <div class="bubble" id="bubble" role="status" aria-live="polite"></div>
+    <div class="bubble guest-say" id="guestSay" role="status" aria-live="polite"></div>`;
 }
 
 // ------------------------------------------------------------------ Bun
@@ -86,7 +86,8 @@ export function drawSeat(stage, cushion, rug, night) {
   const key = `${cushion}/${rug}/${night}`;
   if (key === seatKey) return;
   seatKey = key;
-  const cush = `<g transform="${A.cushionOnDeck(cushion)}">${A.cushionShapes(cushion)}</g>`;
+  // No shadow under the cushion on the deck (it lies on the floor, the user's note); Bun casts his own.
+  const cush = `<g transform="${A.cushionOnDeck(cushion)}">${A.cushionShapes(cushion, { shadow: false })}</g>`;
   const rugArt = A.rugShapes(rug);
   stage.querySelector('#seatLayer').innerHTML = `<defs>${A.RUG_NIGHT}${A.CUSHION_NIGHT}</defs>`
     + (rugArt ? (night ? `<g filter="url(#rugNight)">${rugArt}</g>` : rugArt) : '')
@@ -126,10 +127,12 @@ export function tableSVG(s, now, { night = false, empty = [], look = null } = {}
   const lift = chaban ? T.trayLift : 0;
   const main = s.slots.find(Boolean);
   const liquor = A.LIQUOR[main ? BY_ID.tea[main].group : 'greenWhite'];
-  let g = A.tableShapes(L.table, night);
+  // At night only the place behind dims: the table, the tea set and the guest in front of Bun stay
+  // lit (the user's call), as if by the lamps.
+  let g = A.tableShapes(L.table, false);
   if (shelf) g += A.shelfShapes(L.shelf);
   if (chaban) g += A.trayShapes(L.tray);
-  g += `<g id="toadArt">${A.toadShapes(G.toadPatina(s))}</g>`;
+  g += `<g id="toadArt">${A.petShapes(s.teaPet, G.toadPatina(s))}</g>`;
   const k = 22 / 34;
   s.table.forEach((id, i) => {
     if (!id) return;
@@ -161,7 +164,7 @@ export function tableSVG(s, now, { night = false, empty = [], look = null } = {}
     const kk = T.gaiwanScale;
     g += A.place(A.vesselSVG(v, p, 60), T.vesselX - 30 * kk, T.top + 1 - lift - 55.8 * kk, 60 * kk, 60 * kk);
   }
-  return night ? `<defs>${NIGHT_DIM}</defs><g filter="url(#tableNight)">${g}</g>` : g;
+  return g;
 }
 
 /** Steam rises only from what holds fresh tea: the vessel when a tea is in use, and full cups. */

@@ -6,7 +6,8 @@
 // without buying drops the try-on. Decor is only looks, bought at once with no parcel.
 import { sectionNav, moreHint } from './scrollhints.js';
 import * as G from '../core/game.js';
-import { DECOR, DECOR_KINDS, TH_KINDS, DECOR_NAMES, DECOR_NOTES, BY_ID, LEVELS, CUPS } from '../core/catalog.js';
+import { DECOR, DECOR_KINDS, TH_KINDS, DECOR_NAMES, DECOR_NOTES, BY_ID, LEVELS, CUPS, TEA_PETS } from '../core/catalog.js';
+import * as GU from '../core/guests.js';
 import * as PL from '../places.js';
 import * as A from '../art/art.js';
 import { t, tc, zen, isRu } from '../i18n.js';
@@ -39,6 +40,7 @@ const label = (s, it) => {
   if (s.deco[it.kind] === it.id) return t('In use');
   if (G.owns(s, it.kind, it.id)) return t('Use');
   if (it.earnedLevel != null) return t('At {level}', { level: t(LEVELS[it.earnedLevel].name) });
+  if (it.earnedGuest) return t('From {name}', { name: tc(GU.GUEST[it.earnedGuest[0]].name) });
   return t('{n} zen', { n: zen(G.priceOf(it)) });
 };
 // Flat things get a wider card picture (iOS DecorShopList).
@@ -84,6 +86,12 @@ export function tryOn(ctx, kind, id) {
   ctx.renderScene();
 }
 
+/** "A gift from Panda, as a close friend: 6 more teas." */
+export function friendGift(s, [id, level]) {
+  const left = Math.max(1, G.FRIEND_LEVELS[level - 1] - (s.guestBook?.[id]?.served || 0));
+  return t('A gift from {name} at “{level}”. Teas to go: {n}.', { name: tc(GU.GUEST[id].name), level: t(GU.FRIEND_NAMES[level]), n: left });
+}
+
 function drawBar(ctx, scrollToPick = false) {
   const s = ctx.state;
   const it = BY_ID[trying.kind][trying.id];
@@ -95,6 +103,8 @@ function drawBar(ctx, scrollToPick = false) {
       : `<button class="tryon-use" data-use>${t('Use')}</button>`;
   } else if (it.earnedLevel != null) {
     action = `<span class="tryon-label">${t('Unlocks when Bun reaches {level}', { level: t(LEVELS[it.earnedLevel].name) })}</span>`;
+  } else if (it.earnedGuest) {
+    action = `<span class="tryon-label">${friendGift(s, it.earnedGuest)}</span>`;
   } else if (G.priceOf(it) <= s.zen) {
     action = `<button class="tryon-buy" data-buy>${t('Buy {name} for {n} zen', { name: tc(it.name), n: zen(G.priceOf(it)) })}</button>`;
   } else action = `<span class="tryon-label">${t('Not enough zen yet')}</span>`;
@@ -247,10 +257,29 @@ export function tableSheet(el, ctx) {
     <div class="pc-kind">${t('On the table')}</div>
     <div class="tc-things" aria-hidden="true"><span class="tc-vessel">${A.vesselSVG(vessel, G.patina(level), vessel.art.teapot ? 58 : 46)}${level > 0 ? `<span class="lv">${level}</span>` : ''}</span>${teas.map((x) => A.jarSVG(x, { size: 34 })).join('')}${cups.map((c) => A.cupSVG(c, { liquor: null, ms: G.cupMilestones(s, c.id) }, 30)).join('')}</div>
     <p class="tc-line">${line}</p>
-    <div class="pc-buttons"><button class="pc-change gold" data-shop="teaware">${t('Teaware')}</button><button class="pc-change gold" data-shop="tea">${t('Teas')}</button></div>`;
+    <div class="pc-buttons"><button class="pc-change gold" data-shop="teaware">${t('Teaware')}</button><button class="pc-change gold" data-shop="tea">${t('Teas')}</button></div>
+    <div class="tc-rule"></div>
+    <div class="pc-kind">${t('Tea pet')}</div>
+    <div class="tc-pets"></div><p class="tc-line tc-pet-line"></p>`;
+  const pets = () => {
+    const cur = s.teaPet || 'toad', patina = G.toadPatina(s);
+    el.querySelector('.tc-pets').innerHTML = TEA_PETS.map((p) => {
+      const mine = G.ownsPet(s, p.id);
+      return `<button class="tc-pet${p.id === cur ? ' on' : ''}${mine ? '' : ' locked'}" data-pet="${p.id}" aria-label="${tc(p.name)}">${A.petSVG(p.id, mine ? patina : 0, 44)}${mine ? '' : `<span class="tc-pet-lock">${LOCK}</span>`}</button>`;
+    }).join('');
+    const p = TEA_PETS.find((x) => x.id === cur);
+    el.querySelector('.tc-pet-line').textContent = `${tc(p.name)}. ${tc(p.fact)}`;
+  };
+  pets();
   el.onclick = (e) => {
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.dataset.pet) {
+      const p = TEA_PETS.find((x) => x.id === b.dataset.pet);
+      if (G.ownsPet(s, p.id)) { s.teaPet = p.id; P.haptic('light'); ctx.save(); ctx.render(); pets(); }
+      else { P.haptic('light'); el.querySelector('.tc-pet-line').textContent = `${tc(p.name)}. ${friendGift(s, p.earnedGuest)}`; }
+      return;
+    }
     if (b.dataset.change) tryOn(ctx, b.dataset.change, s.deco[b.dataset.change]);
     else if (b.dataset.shop) ctx.openShop(b.dataset.shop);
   };

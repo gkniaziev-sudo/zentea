@@ -110,7 +110,7 @@ export function shopSheet(el, ctx, arg = {}) {
     let fact = tc(it.fact);
     if (kind === 'cup' && it.id === 'clay' && !owned) fact = t('The cat brings it with your first tea of the day.');
     const rest = kind === 'tea' && owned ? G.restLeftHours(s, it.id, Date.now()) : 0;
-    return `<div class="row${dim ? ' dim' : ''}${blur ? ' blur' : ''}">
+    return `<div class="row${dim ? ' dim' : ''}${blur ? ' blur' : ''}" data-row="${it.id}">
       <div class="row-main" ${opens}>
         <div class="row-art">${artFor(kind, it, 52, kind === 'cup' && owned ? G.milestonesReached(lvl) : 0)}${lvl ? `<span class="lv">${t('Lv {n}', { n: lvl })}</span>` : ''}${canUp ? '<span class="up" aria-label="upgrade">▲</span>' : ''}</div>
         <div class="row-text">
@@ -160,7 +160,8 @@ export function shopSheet(el, ctx, arg = {}) {
     return `<p class="slots-note">${t('Tap a slot, then Use on a tea.')}</p><div class="slots" role="radiogroup" aria-label="${t('Tea slots')}">${[0, 1, 2].map((i) => {
       const id = s.slots[i];
       // As iOS: three tiles, the jar large over its name; a locked one says what opens it.
-      if (i >= n) return `<div class="slot locked" aria-label="${i === 1 ? t('with the chaban') : t('with the shelf')}"><span class="slot-art">${LOCK}</span><span class="slot-name">${i === 1 ? t('Chaban') : t('Shelf')}</span></div>`;
+      // A locked one says what opens it and takes you there, on the Teaware tab.
+      if (i >= n) return `<button class="slot locked" data-need="${i === 1 ? 'chaban' : 'shelf'}"><span class="slot-art">${LOCK}</span><span class="slot-name">${i === 1 ? t('Needs the chaban') : t('Needs the shelf')} ›</span></button>`;
       const tea = id && BY_ID.tea[id];
       return `<button class="slot${i === pickedSlot ? ' picked' : ''}${tea ? '' : ' empty'}" data-slot="${i}" role="radio" aria-checked="${i === pickedSlot}" aria-label="${t('Slot {n}', { n: i + 1 })}${tea ? `, ${tc(tea.name)}` : ''}">
         <span class="slot-art">${tea ? A.jarSVG(tea, { size: 40 }) : '<span class="slot-plus">+</span>'}</span><span class="slot-name">${tea ? tc(tea.name) : t('Empty')}</span></button>`;
@@ -191,6 +192,12 @@ export function shopSheet(el, ctx, arg = {}) {
         </div>`;
       up = `${ms}<button class="btn-wide ${can ? 'gold' : 'locked'}" data-upgrade="${kind}:${id}">${can ? '' : LOCK}${t('Upgrade')} <b>+${n1(out(lvl + 1) - out(lvl))} ${t('zen/sec')}${tapPart}</b>${x2} ${t('for {n}', { n: zen(cost) })}</button>
         <div class="card-small">${t('Now {a} zen/sec, next {b}', { a: n1(out(lvl)), b: n1(out(lvl + 1)) })}</div>`;
+      // Several levels at once: up to the next ×2, and as far as the zen in hand goes.
+      const toMs = G.upgradeCostTo(s, kind, id, to), max = G.maxUpgrade(s, kind, id);
+      const multi = [];
+      if (to > lvl + 1) multi.push(`<button class="btn-up ${s.zen >= toMs ? 'gold' : 'locked'}" data-upto="${kind}:${id}:${to}">${s.zen >= toMs ? '' : LOCK}${t('To Lv {n}', { n: to })} <span class="x2">×2</span><small>${zen(toMs)}</small></button>`);
+      if (max.to > lvl + 1 && max.to !== to) multi.push(`<button class="btn-up gold" data-upto="${kind}:${id}:${max.to}">${t('All in: Lv {n}', { n: max.to })}<small>${zen(max.cost)}</small></button>`);
+      if (multi.length) up += `<div class="up-multi">${multi.join('')}</div>`;
     }
     const k = kind === 'vessel' ? 'teaware' : 'cup';
     return `<div class="card">
@@ -266,14 +273,20 @@ export function shopSheet(el, ctx, arg = {}) {
     if (b.dataset.close != null) { ctx.close(); return; }
     if (b.dataset.try) { const [k, id] = b.dataset.try.split(':'); tryOn(ctx, k, id); return; }
     if (b.dataset.tab) { tab = b.dataset.tab; view = null; draw(); return; }
+    if (b.dataset.need) {
+      tab = 'teaware'; view = null; draw();
+      const r = el.querySelector(`[data-row="${b.dataset.need}"]`), body = el.querySelector('#shBody');
+      if (r && body) { body.scrollTop = r.offsetTop - body.offsetTop - 60; r.classList.add('flash'); }
+      return;
+    }
     if (b.dataset.room != null) { ctx.openSheet('collection'); return; }
     if (b.dataset.back != null) { view = null; draw(); return; }
     if (b.dataset.slot) { pickedSlot = Number(b.dataset.slot); P.haptic('light'); draw(); return; }
     if (b.dataset.buy) { const [k, id] = b.dataset.buy.split(':'); buy(k, id); return; }
     if (b.dataset.use) { const [k, id] = b.dataset.use.split(':'); use(k, id); return; }
-    if (b.dataset.upgrade) {
-      const [k, id] = b.dataset.upgrade.split(':');
-      const r = G.upgrade(st(), k, id);
+    if (b.dataset.upgrade || b.dataset.upto) {
+      const [k, id, to] = (b.dataset.upgrade || b.dataset.upto).split(':');
+      const r = to ? G.upgradeTo(st(), k, id, Number(to)) : G.upgrade(st(), k, id);
       if (!r.ok) { P.haptic('warning'); ctx.toast(t('Not enough zen yet')); return; }
       ctx.save(); ctx.renderScene(); ctx.renderHUD(); draw();
       if (r.milestone) {
@@ -282,6 +295,10 @@ export function shopSheet(el, ctx, arg = {}) {
         el.querySelector('.card-art')?.classList.add('ms-flare');
         const it = k === 'vessel' ? BY_ID.teaware[id] : BY_ID.cup[id];
         ctx.toast(t('{name}, Lv {n}: earns twice as much!', { name: tc(it.name), n: r.lvl }), 3200, { top: true });
+      } else if (to) {
+        S.upgrade(); P.haptic('success');
+        const it = k === 'vessel' ? BY_ID.teaware[id] : BY_ID.cup[id];
+        ctx.toast(t('{name}: Lv {a} → {b}', { name: tc(it.name), a: r.from, b: r.lvl }), 2600, { top: true });
       } else { S.upgrade(); P.haptic('success'); }
       return;
     }
