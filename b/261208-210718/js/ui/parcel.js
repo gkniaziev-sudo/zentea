@@ -44,7 +44,7 @@ const GIFT_LABEL = { cup: 'Cup', plant: 'Plant', pot: 'Pot', cushion: 'Cushion',
 const SLOT_LABEL = { head: 'For the head', face: 'For the face', hand: 'For the paws' };
 
 /** The parcel on the cat's head (iOS ParcelArt, 110×86). `string`: 1 tied … 0 gone. */
-function parcelShapes(string, seal) {
+export function parcelShapes(string, seal) {
   const paper = '#C9A36A', edge = '#8E6B3A', cord = '#7E5A34';
   const s = 1 + 0.15 * (1 - string);
   return `<path d="M12 30 L55 14 L98 30 L98 74 L55 86 L12 74Z" fill="${paper}" stroke="${edge}" stroke-width="2" stroke-linejoin="round"/>

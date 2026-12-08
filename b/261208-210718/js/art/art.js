@@ -50,13 +50,14 @@ const on = (v) => (v ? 'inline' : 'none');
  * Bun in an outfit: { robe, head, face, hand } where robe is a catalogue robe.
  * `closed` draws his eyes closed; with `blink` both eye sets are there, classed for CSS.
  */
-export function bunSVG(robe, outfit = {}, { closed = false, blink = false, size = 160 } = {}) {
+export function bunSVG(robe, outfit = {}, { closed = false, blink = false, size = 160, live = blink } = {}) {
   const p = robe.p;
   const legend = robe.tier === 'legendary';
   const a = outfit.head, f = outfit.face, h = outfit.hand;
   const mixB = [robe.bc || '#8A4B33', robe.bc2 || robe.bc || '#8A4B33', robe.bc3 || robe.bc || '#8A4B33'];
   const bf = {}; for (let i = 0; i < 6; i++) bf[`b${i}`] = mixB[i % 3];
-  const tpl = D.BUN_T.replace('<g style="display: {{d.fan}}">', '<!--extra-->$&');
+  const tpl = D.BUN_T.replace('<g style="display: {{d.fan}}">', '<!--extra-->$&')
+    .replace('</defs>', '</defs><!--bk-->').replace('<g style="display: {{d.panda}}">', '<!--/bk-->$&');
   let svg = fill(tpl, {
     uid: uid(), w: size, h: Math.round(size * 150 / 160),
     robe: robe.c, robeDark: robe.d, trim: robe.t,
@@ -75,6 +76,14 @@ export function bunSVG(robe, outfit = {}, { closed = false, blink = false, size 
     openDisp: blink ? 'inline" class="eyes-open' : on(!closed),
     closedDisp: blink ? 'none" class="eyes-closed' : on(closed),
   });
+  // The Dragon's back piece comes alive where Bun is large (the terrace, the wardrobe), as iOS does.
+  if (p === 'dragon' && live) svg = dragonMotion(svg);
+  if (p === 'phoenix' && live) svg = phoenixMotion(svg);
+  if (p === 'inkl' && live) svg = inkMotion(svg);
+  // On the terrace the Dragon's clouds and the Phoenix's wings barely showed past his shoulders (the
+  // experts' review): where Bun is large they're drawn 1.18× about his shoulders.
+  const big = live && (p === 'dragon' || p === 'phoenix');
+  svg = svg.replace('<!--bk-->', big ? '<g transform="translate(80 84) scale(1.18) translate(-80 -84)">' : '').replace('<!--/bk-->', big ? '</g>' : '');
   // Face items added in iOS after the design go over his face, under the hand items.
   svg = svg.replace('<!--extra-->', [a, f, h].filter(isExtra).map(extraArt).join(''));
   // The code robe (web version only): green glyphs running down the hem, clipped to the robe.
@@ -88,6 +97,116 @@ export function bunSVG(robe, outfit = {}, { closed = false, blink = false, size 
     if (beard && paws > 0) svg = svg.replace(beard[0], '').replace('<ellipse cx="68" cy="127"', beard[0] + '<ellipse cx="68" cy="127"');
   }
   return svg.replace(/font-family="[^"]*Ma Shan Zheng[^"]*"/g, `font-family="${BRUSH}"`);
+}
+
+/**
+ * The Dragon's motion, from iOS LegendaryBackPiece.swift (DragonMotion): the three ruyi clouds drift
+ * on their own (3.2 across over 11 s, 1.6 up and down over 8.3 s, phases 0, 0.4, 0.7), the pearl's glow
+ * breathes over 6 s, and its flame leans ±5° over 2.3 s and flickers from its base on three waves that
+ * never line up. CSS animations on wrapper groups (css/app.css `.dg-*`), so nothing is redrawn.
+ */
+function dragonMotion(svg) {
+  const wrap = (open, i) => {
+    const m = svg.match(new RegExp(open.replace(/[()]/g, '\\$&') + '.*?</g>'));
+    if (m) svg = svg.replace(m[0], `<g class="dg-x dg-${i}"><g class="dg-y dg-${i}">${m[0]}</g></g>`);
+  };
+  wrap('<g transform="translate(-4 84)">', 'a');
+  wrap('<g transform="translate(-10 64) scale(0.7)">', 'b');
+  wrap('<g transform="translate(164 84) scale(-1 1)">', 'c');
+  const id = 'dg' + uid();
+  const glow = `<radialGradient id="${id}"><stop offset="0" stop-color="#FFE9B0" stop-opacity="0.8"/><stop offset="1" stop-color="#FFC85A" stop-opacity="0"/></radialGradient>`
+    + `<circle class="dg-glow" cx="152" cy="48" r="20" fill="url(#${id})"/>`;
+  const flame = svg.match(/<path d="M150 44 q-4 -6[^>]*><\/path>/);
+  if (flame) svg = svg.replace(flame[0], glow + `<g class="dg-lean"><g class="dg-fl1"><g class="dg-fl2"><g class="dg-fl3">${flame[0]}</g></g></g></g>`);
+  return svg;
+}
+
+/** The index just past the </g> that closes the <g …> starting at `at`. */
+function closeOf(svg, at) {
+  const re = /<g\b|<\/g>/g;
+  re.lastIndex = at;
+  let depth = 0, m;
+  while ((m = re.exec(svg))) {
+    depth += m[0] === '</g>' ? -1 : 1;
+    if (!depth) return m.index + 4;
+  }
+  return -1;
+}
+
+/**
+ * The Phoenix's motion, from iOS PhoenixMotion: every flame on the wings leaps and leans on its own
+ * rhythm from its base, the flames breathe in brightness, the two long plumes sway from their roots
+ * (±6° and ±5° over 6.3 s and 7.4 s), and the wings open a few degrees from the shoulder and close
+ * again over 12 s, the feathers fanning a little further (in iOS they open with the breath in a sit;
+ * the web version has no sit, so it's a slow calm breath of its own). The right wing is the left one
+ * mirrored, a little behind it in time. CSS on wrapper groups (css/app.css `.ph-*`).
+ */
+/**
+ * The Ink robe's motion, from iOS LegendaryBackPiece.swift (InkMotion). The five floating characters
+ * (in traditional, as iOS: 靜 道 心 空 氣) each live 16–24 s: they fade in, drift up 16 and turn from -6°
+ * to +2°, and from 55% of their life spread away like ink in water (the character swells while three
+ * faint ghosts drift off it), then come back at another spot outside the ensō. iOS draws the ensō with
+ * the breath in a sit; here, with no sit, it's brushed again once every 32 s: it fades, the stroke runs
+ * along its arc, the seal comes down and the drops fall from the flick, then it stands complete.
+ * CSS animations (css/app.css `.ik-*`), so nothing is redrawn.
+ */
+const INK_CHARS = [['靜', 16, 0.7, 18], ['道', 15, 0.6, 22], ['心', 12, 0.45, 20], ['空', 12, 0.4, 24], ['氣', 11, 0.35, 16]];
+// Spots outside the ensō, as iOS, but on the left only above the lucky cat (Bun's x -47…-5, y 36…98 on
+// the terrace): the design's -14,56 / -8,118 / -22,88 lay on his face once the characters grew (the user's call).
+const INK_SPOTS = [[-30, 8], [176, 62], [-6, -18], [170, 124], [30, -6], [-40, 26], [184, 94], [0, 14], [160, 14], [-18, -40], [186, 36]];
+function inkMotion(svg) {
+  const enso = svg.match(/<path d="M130\.1 18\.2 A78 78 0 1 1 93\.5 1\.2"[^>]*><\/path><path d="M118 8 A78[^>]*><\/path><path d="M60 2\.6[^>]*><\/path><g fill="#1E1C1A"><circle cx="137"[^]*?<\/g>/);
+  const chars = svg.match(/<g fill="#1E1C1A" font-family="[^"]*" text-anchor="middle"><text x="-14"[^]*?<\/g>/);
+  const seal = svg.match(/<rect x="97" y="-7" width="9" height="9"[^>]*><\/rect>/);
+  if (!enso || !chars || !seal) return svg;
+  const brushed = enso[0]
+    .replace('<path d="M130.1 18.2', '<path class="ik-arc" pathLength="100" d="M130.1 18.2')
+    .replace('<path d="M118 8', '<path class="ik-flick" d="M118 8')
+    .replace('<path d="M60 2.6', '<path class="ik-streak" d="M60 2.6')
+    .replace(/<circle cx="(137|142|134)"/g, (m, x) => `<circle class="ik-d ik-d${{ 137: 0, 142: 1, 134: 2 }[x]}" cx="${x}"`);
+  const font = chars[0].match(/font-family="([^"]*)"/)[1];
+  // On the terrace the design's characters were too small and pale to see dissolve (the user's call):
+  // 1.4× larger and a third darker where Bun is large.
+  const lives = INK_CHARS.map(([ch, size0, op0, life], k) => {
+    const size = Math.round(size0 * 1.4), op = Math.min(0.9, +(op0 * 1.35).toFixed(2));
+    // Three lives in a row at three spots (iOS picks the spot by the life's number), each life starting
+    // part-way through, as iOS does (k × 0.23).
+    const spots = [0, 1, 2].map((n) => INK_SPOTS[(k + n * (2 * k + 3)) % INK_SPOTS.length]);
+    const delay = `animation-delay:${(-k * 0.23 * life).toFixed(2)}s`;
+    const r = 0.2 * size;
+    const glyph = (cls, dx, dy) => `<g class="ik-g ${cls}" style="--dx:${dx.toFixed(1)}px;--dy:${dy.toFixed(1)}px;animation-duration:${life}s;${delay}"><text font-size="${size}" opacity="${op}">${ch}</text></g>`;
+    return `<g class="ik-spot" style="--x0:${spots[0][0]}px;--y0:${spots[0][1]}px;--x1:${spots[1][0]}px;--y1:${spots[1][1]}px;--x2:${spots[2][0]}px;--y2:${spots[2][1]}px;animation-duration:${3 * life}s;${delay}">`
+      + `<g class="ik-life" style="animation-duration:${life}s;${delay}">${glyph('ik-main', 0, 0)}${glyph('ik-gh', -r, 0.4 * r)}${glyph('ik-gh', r, -0.3 * r)}${glyph('ik-gh', 0.3 * r, r)}</g></g>`;
+  }).join('');
+  return svg.replace(chars[0], '').replace(seal[0], '')
+    .replace(enso[0], `<g class="ik-enso">${brushed}<g class="ik-seal">${seal[0]}</g></g><g fill="#1E1C1A" font-family="${font}" text-anchor="middle">${lives}</g>`);
+}
+
+function phoenixMotion(svg) {
+  svg = svg.replace(/<g><path transform="translate\(-10 64\)/g, '<g class="ph-flames"><path transform="translate(-10 64)');
+  let i = 0;
+  svg = svg.replace(/<path transform="translate\((-?[\d.]+) (-?[\d.]+)\)[^"]*" d="M0 0 C-6 -8 -4 -18 2 -26[^>]*><\/path>/g, (m, x, y) => {
+    const n = i++;
+    return `<g class="ph-fl" style="transform-origin:${x}px ${y}px;animation-duration:${(1.1 + ((n * 0.37) % 0.9)).toFixed(2)}s;animation-delay:-${((n * 0.61) % 2).toFixed(2)}s">${m}</g>`;
+  });
+  [0, 1, 2].forEach((k) => {
+    const open = ['<g transform="translate(27 97) rotate(-64) scale(1)">', '<g transform="translate(27 97) rotate(-42) scale(1.12)">', '<g transform="translate(27 97) rotate(-20) scale(0.92)">'][k];
+    svg = svg.split(open).map((part, j) => (j ? `<g class="ph-fan ph-fan${k}">${open}${part.replace('</g>', '</g></g>')}` : part)).join('');
+  });
+  let w = 0;
+  svg = svg.replace(/<path d="M31 100 C14 99[^>]*><\/path><path d="M31 100 C14 99[^>]*><\/path><circle cx="-13" cy="74"[^>]*><\/circle>/g, (m) => `<g class="ph-low${w++ ? ' ph-w2' : ''}">${m}</g>`);
+  w = 0;
+  svg = svg.replace(/<path d="M30 96 C22 80 30 64[^>]*><\/path><path d="M30 96 C22 80 30 64[^>]*><\/path><circle cx="20.5" cy="38.5"[^>]*><\/circle>/g, (m) => `<g class="ph-high${w++ ? ' ph-w2' : ''}">${m}</g>`);
+  // The wings: the left one has a wrapper group of its own; the right one is wrapped inside its mirror.
+  svg = svg.replace('<g><g class="ph-flames">', '<g class="ph-wing"><g class="ph-flames">');
+  const mirror = '<g transform="translate(160 0) scale(-1 1)"><g class="ph-flames">';
+  const at = svg.indexOf(mirror);
+  if (at >= 0) {
+    const end = closeOf(svg, at);
+    const inner = at + mirror.indexOf('<g class="ph-flames">');
+    svg = svg.slice(0, inner) + '<g class="ph-wing ph-w2">' + svg.slice(inner, end - 4) + '</g>' + svg.slice(end - 4);
+  }
+  return svg;
 }
 
 /**

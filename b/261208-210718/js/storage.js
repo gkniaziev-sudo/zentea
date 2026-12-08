@@ -53,20 +53,30 @@ function tgCloud() {
 }
 
 export function cloudStore(cloud) {
-  let meta = null;   // what the cloud holds now: { bank, n, at }
+  let meta = null;   // the cloud's meta as this phone last saw or wrote it: { bank, n, at }
   let known = false;
+  const readMeta = async () => { const m = await cloud.get([META]); return m && m[META] ? JSON.parse(m[META]) : null; };
+  const same = (a, b) => (a && a.at) === (b && b.at) && (a && a.bank) === (b && b.bank);
   return {
     async load() {
-      const m = await cloud.get([META]);
-      meta = m && m[META] ? JSON.parse(m[META]) : null;
+      meta = await readMeta();
       known = true;
       if (!meta || !meta.n) return null;
       const keys = Array.from({ length: meta.n }, (_, i) => `zt_${meta.bank}${i}`);
       const parts = await cloud.get(keys);
       return JSON.parse(keys.map((k) => parts[k] || '').join(''));
     },
-    async save(state) {
-      if (!known) { const m = await cloud.get([META]); meta = m && m[META] ? JSON.parse(m[META]) : null; known = true; }
+    /** Whether another phone has written since this one last read or wrote the cloud. */
+    async changed() { return known && !same(await readMeta(), meta); },
+    /**
+     * Writes the state. Refuses with { conflict: true } if another phone wrote since this one last
+     * looked (`force` writes anyway, for starting over), so a phone left open in the background
+     * can't overwrite what was played on another.
+     */
+    async save(state, force = false) {
+      const now = await readMeta();
+      if (!force && known && !same(now, meta)) { const e = new Error('conflict'); e.conflict = true; throw e; }
+      meta = now; known = true;
       const at = Date.now();
       const raw = JSON.stringify(state);
       const bank = meta && meta.bank === 'a' ? 'b' : 'a';
@@ -86,22 +96,59 @@ export function cloudStore(cloud) {
  * localStorage first, the cloud behind it. Each saved state carries `savedAt`; load takes the newer.
  * Starting over saves a small marker ({ reset: true }) rather than nothing, so an older copy in the
  * cloud can't bring the old progress back.
+ *
+ * Progress lost between phones (Dec 8, 2026, the user's report) had two causes, both closed here:
+ * - A phone that hadn't heard from the cloud yet (no answer in 3 s, or a fresh install) played on a
+ *   new game and pushed it up, over the real progress. Now nothing goes up until the cloud copy has
+ *   been read; if it arrives late and is newer than what this phone started from, the game switches
+ *   to it (`onRemote`).
+ * - A phone left open in the background woke up with its old state and saved it over what was played
+ *   on another phone. Now each write first checks that no other phone wrote since this one last
+ *   looked, and `check()` (on coming back to the foreground) picks up a newer copy.
  */
+/** How far a save has come, to choose between two that went apart: days of tea, then zen ever earned. */
+const progress = (x) => ((x && x.days && x.days.length) || 0) * 1e12 + ((x && x.earned) || 0);
+
 export function syncedStore(local, cloud) {
   let pending, running = null, lastCloud = 0, timer = null;
+  let ready = !cloud;          // the cloud copy has been read, so pushing can't overwrite unseen progress
+  let lastSaved = 0;           // savedAt of this phone's latest copy
+  let remote = null;           // the app's handler for a newer copy found in the cloud
+  let adopted = false;
+
+  async function adopt(theirs) {
+    if (adopted || !theirs || theirs.reset) return false;
+    adopted = true;
+    pending = undefined; clearTimeout(timer); timer = null;
+    await local.save(theirs);
+    if (remote) remote(theirs);
+    return true;
+  }
 
   function pushCloud() {
     clearTimeout(timer); timer = null;
-    if (!cloud) return Promise.resolve();
+    if (!cloud || adopted) return Promise.resolve();
     if (!running) {
       running = (async () => {
-        while (pending !== undefined) {
+        while (pending !== undefined && (ready || (pending && pending.reset))) {
           const s = pending;
           pending = undefined;
-          try { await cloud.save(s); lastCloud = Date.now(); } catch (_) { if (pending === undefined) pending = s; break; }
+          try { await cloud.save(s, !!s.reset); lastCloud = Date.now(); } catch (e) {
+            if (e && e.conflict) {
+              // Another phone wrote meanwhile: the two went apart, and the one further along wins.
+              let theirs = null;
+              try { theirs = await cloud.load(); } catch (_) {}
+              if (theirs && !theirs.reset && progress(theirs) > progress(s)) { await adopt(theirs); break; }
+              if (pending === undefined) pending = s;   // ours is further (or the cloud didn't answer): write it again
+              if (!theirs) break;
+              continue;
+            }
+            if (pending === undefined) pending = s;
+            break;
+          }
         }
         running = null;
-        if (pending !== undefined) schedule();
+        if (pending !== undefined && !adopted) schedule();
       })();
     }
     return running;
@@ -116,17 +163,25 @@ export function syncedStore(local, cloud) {
       const mine = await local.load();
       let pick = mine;
       if (cloud) {
+        const asking = cloud.load().then((theirs) => { ready = true; return theirs; });
         let theirs;
         try {
-          theirs = await Promise.race([cloud.load(), new Promise((ok) => setTimeout(() => ok(undefined), 3000))]);
+          theirs = await Promise.race([asking, new Promise((ok) => setTimeout(() => ok(undefined), 4000))]);
         } catch (_) { theirs = undefined; }
-        // No answer in time: play on with this phone's copy.
-        if (theirs && (!mine || (theirs.savedAt || 0) > (mine.savedAt || 0))) pick = theirs;
+        if (theirs !== undefined) {
+          if (theirs && (!mine || (theirs.savedAt || 0) > (mine.savedAt || 0))) pick = theirs;
+        } else {
+          // No answer in time: play on with this phone's copy, and look again when the cloud answers.
+          asking.then((late) => { if (late && (late.savedAt || 0) > (mine && mine.savedAt || 0)) adopt(late); else if (pending !== undefined) schedule(); }, () => { ready = true; });
+        }
       }
+      lastSaved = (pick && pick.savedAt) || 0;
       return pick && !pick.reset ? pick : null;
     },
     async save(state) {
+      if (adopted) return;
       const s = { ...(state == null ? { reset: true } : state), savedAt: Date.now() };
+      lastSaved = s.savedAt;
       await local.save(s);
       pending = s;
       if (state == null) { await pushCloud(); if (running) await running; return; }
@@ -134,6 +189,19 @@ export function syncedStore(local, cloud) {
     },
     /** Write the cloud copy now (the app is going to the background). */
     flush() { return pending !== undefined ? pushCloud() : Promise.resolve(); },
+    /** Back in the foreground: if another phone has saved since, switch to its copy. */
+    async check() {
+      if (!cloud || !ready || adopted) return false;
+      const mine = lastSaved;   // this phone's last save before it went to the background
+      try {
+        if (!(await cloud.changed())) return false;
+        const theirs = await cloud.load();
+        if (theirs && (theirs.savedAt || 0) > mine) return adopt(theirs);
+      } catch (_) {}
+      return false;
+    },
+    /** `fn(state)` is called when a newer copy from another phone replaces this one (the app reloads). */
+    onRemote(fn) { remote = fn; },
   };
 }
 

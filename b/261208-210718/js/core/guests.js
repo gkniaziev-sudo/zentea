@@ -24,23 +24,32 @@ export const GUESTS = [
     hello: ['Mmm… hi. I smelled tea in my sleep.', 'Hi… I walked slowly. Very slowly.'],
     wish: { sweet: 'Mmm… something sweet, like honey cake.', creamy: 'Mmm… something creamy. Like warm milk.',
       honey: 'Honey… is there a tea that tastes of honey?', soft: 'Something soft… like a blanket.' },
-    wrong: ['Mmm… no. Something sweeter?', 'Mmm… too lively. I wanted a nap.'],
+    wrong: { bold: ['Mmm… too strong. I wanted a nap.'], fresh: ['Mmm… too fresh. I’m still sleepy.'], other: ['Mmm… no. Something sweeter?'] },
     thanks: ['Mmm… sweet. May I nap here a little?', 'Mmm… like honey on bamboo. Thank you, Bun.'],
     more: ['Mmm… one more. The second is sweeter.', 'Mmm… another? I won’t say no.', 'Mmm… slowly. Like this.'], gift: 'Bamboo shoot' },
   { id: 'frog', about: 'Lives in the lotus pond by the temple stairs. Forecasts the rain for the whole valley, and is usually right.', name: 'Frog', likes: 'Likes fresh, green tea.', wishes: ['fresh', 'herbal', 'nutty'],
     hello: ['Ribbit. It rained all night. Is the kettle on?', 'Ribbit! Puddles everywhere today. Lovely!'],
     wish: { fresh: 'Ribbit! Something green and fresh, like me.', herbal: 'Ribbit. Something that smells of a wet meadow.',
       nutty: 'Ribbit! Something nutty. Frogs like nuts. Probably.' },
-    wrong: ['Ribbit. Not that. Something greener?', 'Ribbit! Tasty, but my pond says no.'],
+    wrong: { bold: ['Ribbit. Too dark for my pond. Something greener?'], other: ['Ribbit! Tasty, but my pond says no.', 'Ribbit. Not that. Something greener?'] },
     thanks: ['Ribbit! Like jumping into a spring pond!', 'Ribbit! Now I’ll croak all evening. Thank you!'],
     more: ['Ribbit! Another pour! Like a second rain.', 'Ribbit! The leaves are just waking up.', 'Ribbit! Fill it up to the brim!'], gift: 'Lotus seed' },
   { id: 'bird', about: 'Carries news and letters between the mountain villages. Knows where the plums bloom first.', name: 'Bluebird', likes: 'Likes flowers and fruit.', wishes: ['floral', 'fruity'],
     hello: ['Tweet-tweet! Flew over three mountains. Any tea?', 'Tweet! News from the valley: the plums are out!'],
     wish: { floral: 'Tweet! Something with flowers, like plums in bloom!', fruity: 'Tweet! Something fruity! I love berries!' },
-    wrong: ['Tweet? No-no, not that one!', 'Tweet! Not that! Another one?'],
+    wrong: { bold: ['Tweet? Too heavy! I can’t fly on that!'], other: ['Tweet? No-no, not that one!', 'Tweet! Not that! Another one?'] },
     thanks: ['Tweet! I’ll tell every mountain!', 'Tweet-tweet! Best tea in the valley!'],
     more: ['Tweet-tweet! One more, then I fly!', 'Tweet! More! The third is the best!', 'Tweet! A drop more, please!'], gift: 'Blue feather' },
 ];
+/** Tastes that read as strong, and as fresh: a wrong tea is answered by what it is (the tea expert's note). */
+const BOLD = ['Roasted', 'Smoky', 'Hint of smoke', 'Malty', 'Cocoa', 'Mineral', 'Earthy', 'Woody', 'Deep', 'Warming', 'Pine', 'Toasty', 'Bittersweet'];
+const FRESH = ['Fresh', 'Light', 'Delicate', 'Hay'];
+/** What a guest says to a tea that isn't their wish: by its taste, then by turn (`n`). */
+export function wrongLine(id, tea, n = 0) {
+  const w = GUEST[id].wrong;
+  const kind = tea.tags.some((x) => BOLD.includes(x)) && w.bold ? 'bold' : tea.tags.some((x) => FRESH.includes(x)) && w.fresh ? 'fresh' : 'other';
+  return lineOf(w[kind], n);
+}
 /** A guest's line from one of their lists, steady for the day (`n`: visits, or teas offered). */
 export const lineOf = (list, n = 0) => list[Math.abs(n) % list.length];
 export const GUEST = Object.fromEntries(GUESTS.map((g) => [g.id, g]));
@@ -56,6 +65,7 @@ export const REWARDS = {
 };
 export const FIRST_DAY = 3;    // the day of play the first guest comes on (teaDay)
 export const STAY = 3600e3;     // a guest stays an hour
+export const POUR_GAP = 5 * 60e3;   // at least five minutes between cups for a guest (the user's call: no cups non-stop)
 export const GAP = 3 * 3600e3;  // the next comes about three hours after one leaves
 export const VISITS = 3;        // up to three a day
 
@@ -143,7 +153,7 @@ export function serveGuest(s, teaId, now) {
   if (!g || !present(s, now) || g.served || !s.teas.includes(teaId)) return { ok: false };
   if (!fits(WHIM[g.wish], teaId)) return { ok: false, wrong: true };
   const z = guestZen(s, g.id, now);
-  g.served = teaId; g.pours = 1;
+  g.served = teaId; g.pours = 1; g.pouredAt = now;
   const e = entry(s, g.id);
   const before = friendLevel(s, g.id);
   e.served += 1; e.gifts += 1;
@@ -155,12 +165,35 @@ export function serveGuest(s, teaId, now) {
   return { ok: true, zen: z, level: after > before ? after : 0, friend: after === 1 && before === 0, made };
 }
 
-/** One more cup for a guest who has had tea: no zen, only the company. Returns the pours so far, or 0. */
+/** Minutes until the guest can have another cup (at least 1), or 0 when one can be poured now. */
+export function nextCupIn(s, now) {
+  const g = present(s, now);
+  if (!g || !g.served || !g.pouredAt) return 0;
+  const wait = g.pouredAt + POUR_GAP - now;
+  return wait > 0 ? Math.ceil(wait / 60e3) : 0;
+}
+
+/**
+ * Infusions, as in gongfu tea: the tea together is the first, then up to seven in all, one every five
+ * minutes, each with a little zen (two minutes of income); after that the leaf is spent (the experts' review:
+ * a cup that gave nothing read as pointless). Returns the infusions so far, or 0.
+ */
+export const MAX_POURS = 7;
+export const pourZen = (s, now) => Math.round(30 + 120 * zenPerSecond(s, now));
+export const leafSpent = (s, now) => { const g = present(s, now); return !!g && (g.pours || 1) >= MAX_POURS; };
 export function pourMore(s, now) {
   const g = present(s, now);
-  if (!g || !g.served) return 0;
-  g.pours = (g.pours || 1) + 1;
+  if (!g || !g.served || nextCupIn(s, now) || (g.pours || 1) >= MAX_POURS) return 0;
+  const z = pourZen(s, now);
+  g.pours = (g.pours || 1) + 1; g.pouredAt = now;
+  s.zen += z; s.earned += z;
   return g.pours;
+}
+/** How far the five minutes to the next infusion have gone, 0…1. */
+export function pourProgress(s, now) {
+  const g = present(s, now);
+  if (!g || !g.pouredAt) return 1;
+  return Math.max(0, Math.min(1, (now - g.pouredAt) / POUR_GAP));
 }
 
 /** The tea a guest has had most often, or null. */
