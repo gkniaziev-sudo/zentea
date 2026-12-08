@@ -27,6 +27,7 @@ export function buildStage(stage) {
       <div class="layer" id="placeFront"></div>
       <div class="layer" id="placeLanterns"></div>
     </div>
+    <div class="layer" id="lightUnder"></div>
     <svg class="layer cat-layer" id="catLayer" viewBox="0 0 390 844" aria-hidden="true"></svg>
     <div class="prop vine left"><div class="day">${VINE_DAY}</div><div class="night">${VINE_NIGHT}</div></div>
     <div class="prop vine right"><div class="day">${VINE_DAY}</div><div class="night">${VINE_NIGHT}</div></div>
@@ -51,6 +52,7 @@ export function buildStage(stage) {
     <button class="guest-hit" id="guestHit" hidden></button>
     <button class="table-hit" id="tableHit" data-label="Tea table"></button>
     <div id="cupHits"></div>
+    <div class="layer light-over-box" id="lightOver"></div>
     <div class="warm-light" aria-hidden="true"></div><div class="vignette" aria-hidden="true"></div>
     <div class="bubble" id="bubble" role="status" aria-live="polite"></div>
     <div class="bubble guest-say" id="guestSay" role="status" aria-live="polite"></div>`;

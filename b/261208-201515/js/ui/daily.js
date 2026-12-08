@@ -12,8 +12,9 @@ import * as P from '../platform.js';
 import { COIN } from './shop.js';
 import * as GU from '../core/guests.js';
 import * as RD from '../core/road.js';
-import { preview as placePreview } from './places.js';
-import { deliver } from './parcel.js';
+import * as GL from '../core/goals.js';
+import { cardPreview as placePreview } from './places.js';
+import { deliver, parcelShapes } from './parcel.js';
 import * as SC from '../scene.js';
 
 const LOCK = '<svg viewBox="0 0 12 14" width="11" height="13" aria-hidden="true"><rect x="1.5" y="6" width="9" height="7" rx="1.6" fill="currentColor"/><path d="M3.5 6 V4.2 a2.5 2.5 0 0 1 5 0 V6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
@@ -70,7 +71,7 @@ export function daySheet(el, ctx) {
     const guest = g ? `<button class="dy-card dy-guest" data-guests>
         <span class="dy-guest-art">${A.guestSVG(g.id, 40)}</span>
         <span class="dy-guest-text"><span class="dy-kicker">${t('Guest on the terrace')}</span><b>${tc(GU.GUEST[g.id].name)}</b>
-          <span>${g.served ? t('Had tea. Stays another {n} min.', { n: GU.minutesLeft(s, now) }) : t(GU.GUEST[g.id].wish[g.wish])}</span></span><span class="dy-guest-go">›</span></button>`
+          <span>${g.served ? (GU.minutesLeft(s, now) ? t('Had tea. Stays another {n} min.', { n: GU.minutesLeft(s, now) }) : t('Had tea.')) : t(GU.GUEST[g.id].wish[g.wish])}</span></span><span class="dy-guest-go">›</span></button>`
       : Object.keys(GU.book(s)).length ? `<button class="dy-card dy-guest" data-guests><span class="dy-guest-text"><b>${t('Guest book')}</b></span><span class="dy-guest-go">›</span></button>` : '';
     // Day by day (js/core/road.js), a carousel of same-sized cards, one per day of tea with its number:
     // most days a bonus to collect (a bag of zen, or a parcel from the cat every third day), and the
@@ -93,15 +94,30 @@ export function daySheet(el, ctx) {
       else { const z = got && got.zen ? got.zen : RD.bonusZen(s, now, n); pic = bagPicture(plan.big, z); name = plan.big ? t('A big bag of zen') : t('A bag of zen'); }
       const tag = ready || (r && r.place) ? 'button' : 'div';
       const data = ready ? ` data-day="${n}"` : r && r.place ? ' data-places' : '';
-      return `<${tag} class="dy-road-card ${state}${soon ? ' soon' : ''}"${data}>
-        <span class="dy-road-pic pic-${r ? r.id : plan.gift ? 'gift' : 'zen'}">${pic}${badge}${ready ? `<span class="dy-road-take">${t('Collect')}</span>` : ''}</span>
+      // Each kind of day has its colour: zen amber, the cat's gift lantern red, guests jade, what Bun
+      // earns dusk violet; places are wider, framed in gold with a ribbon (the user's call).
+      const kind = r ? (r.place ? 'place' : r.id) : plan.gift ? 'gift' : plan.big ? 'zen big' : 'zen';
+      return `<${tag} class="dy-road-card ${state}${soon ? ' soon' : ''} kind-${kind.split(' ')[0]}"${data}>
+        <span class="dy-road-pic pic-${r ? r.id : plan.gift ? 'gift' : 'zen'} ${kind}">${pic}${badge}${ready ? `<span class="dy-road-take">${t('Collect')}</span>` : ''}${r && r.place ? `<span class="dy-road-ribbon">${t('New place')}</span>` : ''}</span>
         <span class="dy-road-day">${t('Day {n}', { n })}</span>
         <span class="dy-road-name">${name}</span></${tag}>`;
     }).join('');
+    // Big tasks (js/core/goals.js): long ladders over all time, the current step of each.
+    const goals = GL.shownGoals(s).map((tr) => {
+      const z = GL.goalZen(s, now, tr.step), n = Math.min(tr.have, tr.target);
+      const btn = tr.finished ? `<span class="dy-claimed">${CHECK}</span>`
+        : tr.ready ? `<button class="dy-claim" data-goal="${tr.goal.id}">${t('Collect')} +${zen(z)}</button>`
+          : `<span class="dy-reward">${COIN}+${zen(z)}</span>`;
+      return `<div class="dy-task${tr.finished ? ' claimed' : ''}">
+        <div class="dy-task-main"><div class="dy-task-line">${t(tr.goal.line, { n: zen(tr.target) })}</div>
+          <div class="dy-bar"><i style="width:${Math.round((100 * n) / tr.target)}%"></i></div>
+          <div class="dy-count">${zen(n)} / ${zen(tr.target)} · ${tr.finished ? t('All steps done') : t('Step {a} of {b}', { a: tr.step + 1, b: tr.of })}</div></div>${btn}</div>`;
+    }).join('');
+    const big = `<section class="dy-card dy-goals"><div class="dy-kicker">${t('Big tasks')}</div><div class="dy-goals-lead">${t('Each step done opens a bigger one.')}</div>${goals}</section>`;
     const ahead = road ? `<section class="dy-card dy-road"><div class="dy-kicker">${t('Day by day')}</div><div class="dy-road-row">${road}</div></section>` : '';
     const keep = el.querySelector('.dy-road-row')?.scrollLeft;
     el.innerHTML = `<div class="a-head"><div class="a-title">${t('Today')}</div><button class="sh-close" data-close aria-label="${t('Close')}">×</button></div>
-      <div class="dy-scroll">${ahead}${whim}${guest}<section class="dy-card"><div class="dy-kicker">${t('Tasks of the day')}</div>${rows}${bonus}</section></div>`;
+      <div class="dy-scroll">${ahead}${whim}${guest}<section class="dy-card"><div class="dy-kicker">${t('Tasks of the day')}</div>${rows}${bonus}</section>${big}</div>`;
     fillRoad(el);
     // Kept where the player left it; the first time, the last open stop is at the left edge.
     const row = el.querySelector('.dy-road-row');
@@ -112,7 +128,7 @@ export function daySheet(el, ctx) {
   }
 
   // Redrawn only when something on it changes: replacing the buttons under a finger loses the tap.
-  const key = () => { const s = ctx.state, d = s.daily; return d ? JSON.stringify([d.tasks.map((x) => [DY.progress(s, x), x.claimed]), d.bonus, d.whim, s.guest, s.road, s.days.length, Math.round(DY.taskZen(s, Date.now()))]) : ''; };
+  const key = () => { const s = ctx.state, d = s.daily; return d ? JSON.stringify([d.tasks.map((x) => [DY.progress(s, x), x.claimed]), d.bonus, d.whim, s.guest, s.road, s.days.length, Math.round(DY.taskZen(s, Date.now())), GL.shownGoals(s).map((x) => [x.have, x.step])]) : ''; };
   let shown = key();
   draw();
   const timer = setInterval(() => { const k = key(); if (k !== shown) { shown = k; draw(); } }, 1000);
@@ -154,6 +170,12 @@ export function daySheet(el, ctx) {
       if (got) { S.coin(); P.haptic('light'); ctx.save(); ctx.renderHUD(); draw(); shown = key(); }
       return;
     }
+    const goal = e.target.closest('[data-goal]');
+    if (goal) {
+      const got = GL.claimGoal(s, goal.dataset.goal, now);
+      if (got) { S.chime(0.6); P.haptic('success'); ctx.toast(t('+{n} zen', { n: zen(got) })); ctx.save(); ctx.renderHUD(); draw(); shown = key(); }
+      return;
+    }
     if (e.target.closest('[data-bonus]')) {
       const got = DY.claimBonus(s, now);
       if (got) { S.chime(); P.haptic('success'); ctx.toast(t('+{n} zen', { n: zen(got) })); ctx.save(); ctx.renderHUD(); draw(); shown = key(); }
@@ -165,31 +187,30 @@ export function daySheet(el, ctx) {
 /** The road card's picture, as markup; places get an <img> filled in by fillRoad (their views load). */
 function roadPicture(r, open) {
   if (r.place) return `<img data-road-img="${r.id}" alt="">`;
-  if (r.id === 'guest') return `<span class="dy-road-who${open ? ' seen' : ''}">${['panda', 'frog', 'bird'].map((id) => A.guestSVG(id, 40)).join('')}</span>${open ? '' : '<span class="dy-road-q">?</span>'}`;
+  if (r.id === 'guest') return `<span class="dy-road-who${open ? ' seen' : ''}">${['panda', 'frog', 'bird'].map((id) => A.guestSVG(id, 34)).join('')}</span>${open ? '' : '<span class="dy-road-q">?</span>'}`;
   if (r.id === 'master') return A.bunSVG(BY_ID.robe.saffron, { face: 'master' }, { size: 84 });   // plain, so the beard shows
   if (r.id === 'zenith') return A.bunSVG(BY_ID.robe.zenith, {}, { size: 84 });
   return '';
 }
 
-const PARCEL = `<svg viewBox="0 0 80 70" width="74" height="65" aria-hidden="true">
-  <ellipse cx="40" cy="64" rx="30" ry="4" fill="#000" opacity="0.25"/>
-  <path d="M10 26 L40 16 L70 26 L70 58 L40 66 L10 58 Z" fill="#D9B784"/><path d="M40 36 L70 26 L70 58 L40 66 Z" fill="#C49E66"/>
-  <path d="M10 26 L40 16 L70 26 L40 36 Z" fill="#E8CC9C"/>
-  <path d="M25 21 L55 31 L55 62 M55 31 L40 36" fill="none" stroke="#8A5A3B" stroke-width="2.4"/>
-  <path d="M33 13 q7 -9 7 3 q0 -12 7 -3 q-4 5 -7 3 q-3 2 -7 -3" fill="none" stroke="#8A5A3B" stroke-width="2.2" stroke-linejoin="round"/>
-  <circle cx="26" cy="46" r="8" fill="#C8452E"/><text x="26" y="50.5" font-size="11" text-anchor="middle" fill="#FFF4EE" font-family="${A.BRUSH}">茶</text></svg>`;
+// The cat's parcel as it comes in the delivery (parcel.js), sealed 礼 for a gift.
+const PARCEL = `<svg viewBox="4 0 102 92" width="60" height="54" aria-hidden="true"><ellipse cx="55" cy="86" rx="40" ry="4.5" fill="#000" opacity="0.28"/>${parcelShapes(1, '礼')}</svg>`;
 
-/** A bag of zen with coins at its foot and the amount on it. */
+/** A bag of zen: a cloth pouch tied at the neck with a gold coin on it, coins at its foot, the amount under it. */
 function bagPicture(big, z) {
-  const k = big ? 1.12 : 1;
-  return `<svg viewBox="0 0 80 70" width="${Math.round(70 * k)}" height="${Math.round(61 * k)}" aria-hidden="true">
-    <ellipse cx="40" cy="65" rx="30" ry="4" fill="#000" opacity="0.25"/>
-    <path d="M28 20 q-20 14 -18 32 q2 13 30 13 q28 0 30 -13 q2 -18 -18 -32 Z" fill="#B0703E"/>
-    <path d="M28 20 q-20 14 -18 32 q2 13 30 13 q-14 -6 -14 -24 q0 -12 8 -21 Z" fill="#C88550" opacity="0.8"/>
-    <path d="M27 21 q13 5 26 0 l-4 -6 q-9 3 -18 0 Z" fill="#8A5A3B"/><path d="M30 12 q10 -6 20 0 l-3 4 q-7 -3 -14 0 Z" fill="#C88550"/>
-    <circle cx="40" cy="42" r="9" fill="#F2B652" stroke="#C98E2C" stroke-width="1.6"/><path d="M36.5 42 h7 M40 38.5 v7" stroke="#C98E2C" stroke-width="1.6"/>
-    <g fill="#F2B652" stroke="#C98E2C" stroke-width="1.2"><ellipse cx="14" cy="62" rx="7" ry="3"/><ellipse cx="14" cy="59" rx="7" ry="3"/><ellipse cx="67" cy="62" rx="7" ry="3"/></g></svg>
-    <span class="dy-road-zen">+${zen(z)}</span>`;
+  const k = big ? 1.1 : 1;
+  return `<span class="dy-road-bag"><svg viewBox="0 0 80 66" width="${Math.round(60 * k)}" height="${Math.round(50 * k)}" aria-hidden="true">
+    <ellipse cx="40" cy="62" rx="27" ry="3.6" fill="#000" opacity="0.28"/>
+    <path d="M31 20 C16 27 10 40 13 50 C16 59 27 62 40 62 C53 62 64 59 67 50 C70 40 64 27 49 20 Z" fill="#B06A38"/>
+    <path d="M31 20 C16 27 10 40 13 50 C16 59 27 62 40 62 C30 58 24 49 25 38 C26 30 29 24 35 20 Z" fill="#C9834C"/>
+    <path d="M49 20 C60 26 66 36 65 46" fill="none" stroke="#8C4F28" stroke-width="2" stroke-linecap="round" opacity="0.6"/>
+    <path d="M29 9 C33 13 36 15 40 15 C44 15 47 13 51 9 C53 13 51 18 48 20 L32 20 C29 18 27 13 29 9 Z" fill="#C9834C"/>
+    <path d="M32 20 C36 22 44 22 48 20" fill="none" stroke="#7A4322" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M44 21 q6 4 4 9 M44 21 q1 6 -3 9" fill="none" stroke="#E2B04A" stroke-width="1.6" stroke-linecap="round"/>
+    <circle cx="40" cy="42" r="9.5" fill="#F2B652" stroke="#C98E2C" stroke-width="1.6"/><circle cx="40" cy="42" r="6" fill="none" stroke="#C98E2C" stroke-width="1"/>
+    <rect x="37.6" y="39.6" width="4.8" height="4.8" fill="#C98E2C" transform="rotate(45 40 42)"/>
+    <g fill="#F2B652" stroke="#C98E2C" stroke-width="1.1"><ellipse cx="15" cy="61" rx="6.5" ry="2.6"/><ellipse cx="17" cy="58" rx="6.5" ry="2.6"/><ellipse cx="65" cy="61" rx="6.5" ry="2.6"/></g></svg>
+    <span class="dy-road-zen">+${zen(z)}</span></span>`;
 }
 
 /** What the cat brought, once it's collected. */

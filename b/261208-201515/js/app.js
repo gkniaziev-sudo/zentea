@@ -21,6 +21,7 @@ import { daySheet } from './ui/daily.js';
 import * as DY from './core/daily.js';
 import * as GU from './core/guests.js';
 import * as RD from './core/road.js';
+import * as GL from './core/goals.js';
 import { guestSheet } from './ui/guests.js';
 import * as PT from './core/pot.js';
 import { potSheet, potTime } from './ui/pot.js';
@@ -179,8 +180,11 @@ function dayTasks() {
   if (btn.hidden) return;
   guestCheck();
   const d = DY.today(state, now(), { places: PL.PLACES.filter((p) => PL.isOpen(state, p.id)).length, guestFits: GU.canAnswer(state) });
-  const ready = DY.waiting(state) + RD.readyDays(state).length;   // tasks and day bonuses to collect
+  const ready = DY.waiting(state) + RD.readyDays(state).length + GL.readyGoals(state);   // tasks, day bonuses and big tasks to collect
   btn.dataset.badge = ready ? String(ready) : '';
+  // The star is gold while there's something to do or collect today, white once it's all done (the user's call).
+  const todo = ready || d.tasks.some((x) => !x.claimed) || !d.bonus || (d.whim && !d.whim.served);
+  btn.classList.toggle('idle', !todo);
   btn.classList.toggle('fresh', !ready && !d.seen);
   d.told = d.told || [];
   d.tasks.forEach((task, i) => {
@@ -747,6 +751,8 @@ async function boot() {
   if (params.has('guestLeaves') && state.guest) state.guest.leaves = now() + 1000 * (Number(params.get('guestLeaves')) || 0);
   // ?guest=panda brings that guest today (with ?days and ?teas, since guests come from the second day of tea).
   if (params.has('guest') && GU.GUEST[params.get('guest')]) { state.guest = null; state.guestDay = null; const g = GU.guestToday(state, now()); if (g) { GU.entry(state, g.id).visits -= 1; g.id = params.get('guest'); g.wish = GU.GUEST[g.id].wishes[0]; GU.entry(state, g.id).visits += 1; } }
+  // ?robe=dragon puts that robe on (to look at the legendary ones).
+  if (params.has('robe') && BY_ID.robe[params.get('robe')]) { const r = params.get('robe'); if (!state.robes.includes(r)) state.robes.push(r); state.outfit.robe = r; }
   IV.markInvite(state, P.startParam());   // came through a friend's link (after ?debug=fresh, so it can be tried)
   const gone = saved ? now() - state.lastSeen : 0;   // how long the game was closed, for Bun's hello
   const away = saved ? G.tick(state, now()) : { away: false };
