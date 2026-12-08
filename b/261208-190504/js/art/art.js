@@ -179,16 +179,17 @@ export function vesselSVG(vessel, patina = 0, size) {
 // ------------------------------------------------------------------ the table and what stands on it
 
 export const TABLE = {
-  top: 700, cupCenters: [141, 164, 274], vesselX: 232, trayLift: 6.5, tray: { x: 126, y: 693, w: 138, h: 7.5 },
-  toad: { x: 119, y: 694 }, gaiwanScale: 0.8, teapotScale: 0.85,
-  shelf: { left: 287, right: 329, top: 655, board: 699, low: 718, floor: 732 },
+  // Things stand 2 behind the table's front edge (y 700), on its top; on the tray, 7.5 higher (js/art/furniture.js).
+  top: 698, cupCenters: [133, 157, 286], vesselX: 239, trayLift: 7.5,
+  toad: { x: 106, y: 692 }, gaiwanScale: 0.8, teapotScale: 0.85, teapotBase: 686,
+  shelf: { left: 303, right: 345, top: 655, board: 699, low: 718, floor: 732 },
 };
 
 export function jarSpot(slot, chaban) {
   const lift = chaban ? TABLE.trayLift : 0;
-  if (slot === 1) return { x: 201, base: TABLE.top - lift - 4, scale: 0.55 };
+  if (slot === 1) return { x: 201, base: TABLE.top - lift - 3.5, scale: 0.55 };
   if (slot === 2) return { x: (TABLE.shelf.left + TABLE.shelf.right) / 2, base: TABLE.shelf.board, scale: 0.62 };
-  return { x: 188, base: TABLE.top - lift, scale: 0.62 };
+  return { x: 184, base: TABLE.top - lift, scale: 0.62 };
 }
 export const cupPoint = (place, chaban) => ({ x: TABLE.cupCenters[place], y: TABLE.top - (place < 2 && chaban ? TABLE.trayLift : 0) - 8 });
 

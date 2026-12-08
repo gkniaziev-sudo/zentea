@@ -61,8 +61,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .guest-ask { transform-box: fill-box; transform-origin: 30% 100%; animation: guestAsk 2.8s ease-in-out infinite; }
 @keyframes guestAsk { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
 .guest-layer.arrive { animation: fadein 1.2s ease-out; }
+.guest-layer.leave { opacity: 0; transition: opacity 1.1s ease-in; }
 .trying .guest-hit, .delivering .guest-hit { pointer-events: none; }
-.table-hit { position: absolute; left: 100px; top: 664px; width: 190px; height: 110px; border: 0; background: none; padding: 0; }
+.table-hit { position: absolute; left: 86px; top: 664px; width: 216px; height: 110px; border: 0; background: none; padding: 0; }
 .trying .table-hit, .delivering .table-hit { pointer-events: none; }
 .altar-hit { position: absolute; left: 8px; top: 548px; width: 118px; height: 100px; border: 0; background: none; padding: 0; }
 .altar-label { position: absolute; left: 50%; top: 92px; transform: translateX(-50%); white-space: nowrap; font-size: 9.5px; font-weight: 600; padding: 2px 7px; border-radius: 8px; background: rgba(36, 26, 20, 0.7); color: var(--cream); }
@@ -70,7 +71,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* Bun: 150×140 at (120, 514), 16 points lower than the design so he sits in the cushion. */
 .bun-spot { position: absolute; left: 120px; top: 514px; width: 150px; height: 140px; }
-.bun-shadow { position: absolute; left: 23px; top: 116px; width: 104px; height: 20px; border-radius: 50%; background: radial-gradient(closest-side, rgba(25, 10, 5, 0.95), rgba(25, 10, 5, 0.6) 55%, rgba(25, 10, 5, 0)); opacity: 0; }
+.bun-shadow { position: absolute; left: 23px; top: 116px; width: 104px; height: 20px; border-radius: 50%; background: radial-gradient(closest-side, rgba(40, 18, 8, 0.6), rgba(40, 18, 8, 0.3) 50%, rgba(40, 18, 8, 0)); opacity: 0; }
 .bun-rest, .bun-bob, .bun-lift { position: absolute; inset: 0; }
 .bun-lift { transform-origin: 50% 92%; cursor: pointer; touch-action: none; }
 .floating .bun-bob { animation: bob 5.2s ease-in-out infinite; }
@@ -220,7 +221,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .reward-sub { font-size: 13px; color: #8A7A66; margin-top: 2px; }
 .reward-gains { text-align: right; font-weight: 600; }
 .gain.qi { color: #B8862B; font-size: 17px; }
-.gain.zen { color: var(--jade); font-size: 15px; }
+.gain.zen { color: var(--gold); font-size: 15px; }
 .reward-line { margin: 10px 0 14px; padding-top: 10px; border-top: 1px solid rgba(43, 36, 32, 0.1); font-size: 14px; line-height: 1.35; }
 .primary { width: 100%; height: 52px; border: 0; border-radius: 16px; background: var(--jade); color: #fff; font-size: 17px; font-weight: 600; }
 .primary.gold { background: var(--gold); color: var(--ink); }
@@ -292,7 +293,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .row-name.t-legendary { color: #F2D58A; }
 .row-sub { font-size: 12px; color: #B9A88C; margin-top: 1px; }
 .row-fact { font-size: 13px; line-height: 1.3; margin-top: 3px; color: var(--muted); }
-.row-effect { font-size: 12.5px; margin-top: 4px; color: #9FD3B8; font-weight: 500; }
+.row-effect { font-size: 12.5px; margin-top: 4px; color: #F3C878; font-weight: 500; }
 .row.dim { opacity: 0.62; }
 .row.blur .row-main { filter: blur(2.5px); }
 .row.blur { opacity: 0.75; }
@@ -302,7 +303,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .btn.buy.pick { background: var(--gold); color: var(--ink); }
 .btn.buy.locked { border-color: rgba(242, 182, 82, 0.4); color: rgba(242, 213, 138, 0.7); }
 .btn.use { border-color: var(--jade); color: #9FD3B8; }
-.btn.on { background: var(--jade); color: #fff; }
+.btn.on { background: rgba(242, 182, 82, 0.2); box-shadow: inset 0 0 0 1.5px var(--gold); color: #F3C878; }
 .btn.static { color: #B9A88C; border-color: var(--line); }
 .lock { width: 10px; height: 12px; flex: none; }
 
@@ -326,7 +327,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .card-name { font-size: 22px; font-weight: 600; margin-top: 4px; }
 .card-sub { font-size: 13px; color: #B9A88C; margin-top: 2px; }
 .card-story { font-size: 14.5px; line-height: 1.4; color: var(--muted); margin: 12px 6px; }
-.card-effect { font-size: 14px; color: #9FD3B8; font-weight: 500; margin-top: 8px; }
+.card-effect { font-size: 14px; color: #F3C878; font-weight: 500; margin-top: 8px; }
 .card-small { font-size: 12.5px; color: #B9A88C; margin: 6px 0 10px; }
 .card-buy { margin-top: 10px; }
 .btn-wide { display: flex; width: 100%; min-height: 50px; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; border-radius: 16px; border: 0; font-size: 15px; font-weight: 600; padding: 6px 12px; margin-top: 10px; }
@@ -361,7 +362,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .none-mark { width: 40px; height: 40px; border-radius: 50%; border: 2px dashed rgba(243, 230, 207, 0.35); }
 .w-name { font-weight: 600; text-align: center; line-height: 1.15; }
 .w-state { font-size: 11.5px; color: #B9A88C; display: inline-flex; align-items: center; gap: 3px; }
-.w-state.on { color: #9FD3B8; }
+.w-state.on { color: #F3C878; }
 .w-state.price { color: #F2D58A; }
 .w-action { padding: 8px 14px 10px; border-top: 1px solid var(--line); }
 .w-hint { font-size: 12.5px; color: #B9A88C; text-align: center; }
@@ -466,7 +467,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pf-card-story { font-size: 14px; line-height: 1.4; color: #4A3A2E; text-align: center; }
 /* Which vessels suit the tea: a smaller line under the story, as iOS. */
 .pf-card-hint { font-size: 12px; line-height: 1.35; color: #7A6450; text-align: center; margin-top: 6px; }
-.pf-card-effect { margin-top: auto; align-self: stretch; padding-top: 12px; border-top: 1px dashed #C9B48E; font-size: 14px; font-weight: 600; color: #3F7563; text-align: center; }
+.pf-card-effect { margin-top: auto; align-self: stretch; padding-top: 12px; border-top: 1px dashed #C9B48E; font-size: 14px; font-weight: 600; color: #94601A; text-align: center; }
 /* A cup's card: the cup large on its saucer in a warm glow, steaming, and the shelf of all twelve. */
 .pf-card-art.cup { width: 156px; height: 156px; background: radial-gradient(circle at 50% 55%, #FFF3D6 0%, #F2DDB2 45%, #E4CDA4 100%); box-shadow: inset 0 0 0 2px rgba(217, 160, 74, 0.35); }
 .pf-card-art.cup > svg { width: 132px; height: auto; }
@@ -482,8 +483,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pf-place { position: absolute; left: 40px; top: 690px; width: 310px; height: 56px; border: 0; border-radius: 18px; background: var(--gold); color: var(--ink); font: inherit; font-size: 18px; font-weight: 600; }
 .seal-big.small { width: 40px; height: 40px; font-size: 26px; margin: 0; flex: none; }
 .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-.tags span { font-size: 12px; padding: 3px 8px; border-radius: 9px; background: rgba(94, 156, 130, 0.15); color: #3F7563; }
-.parcel-card .card-effect { color: #3F7563; }
+.tags span { font-size: 12px; padding: 3px 8px; border-radius: 9px; background: rgba(242, 182, 82, 0.2); color: #8A5816; }
+.parcel-card .card-effect { color: #94601A; }
 
 .table-glow { position: absolute; border-radius: 50%; pointer-events: none; z-index: 4; background: radial-gradient(closest-side, rgba(255, 230, 160, 0.85), rgba(242, 182, 82, 0)); animation: tglow 2.2s ease-out forwards; }
 @keyframes tglow { 0% { opacity: 0; transform: scale(0.6); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(1.3); } }
@@ -491,7 +492,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* Volume sliders, as the iOS settings: a speaker at either end jumps to off or full. */
 .set-row.vol { flex-wrap: wrap; }
 .vol-row { display: flex; align-items: center; gap: 6px; flex: 1 1 200px; justify-content: flex-end; }
-.vol-row input[type=range] { flex: 1; min-width: 120px; accent-color: var(--jade, #5E9C82); height: 30px; }
+.vol-row input[type=range] { flex: 1; min-width: 120px; accent-color: var(--gold); height: 30px; }
 .vol-end { border: 0; background: none; color: var(--muted); width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; }
 .vol-end:active { background: rgba(255, 248, 236, 0.08); }
 .set-row.vol > span { min-width: 74px; }
@@ -523,12 +524,22 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .set-note { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.35; }
 .lang-seg { display: flex; gap: 3px; padding: 3px; background: #241A14; border-radius: 14px; }
 .lang-seg button { flex: 1; min-height: 40px; border: 0; border-radius: 11px; background: none; color: var(--cream); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; }
-.lang-seg button[aria-pressed="true"] { background: var(--jade); }
+.lang-seg button[aria-pressed="true"] { background: var(--gold); color: var(--ink); }
 .set-about { text-align: center; font-size: 12px; color: #8A7A66; line-height: 1.5; padding-bottom: 6px; }
 .set-cards .danger { margin-top: 0; }
 
 /* Places: the scene behind Bun (js/places.js), and the old one fading away over it. */
 .place-box { position: absolute; inset: 0; width: 390px; height: 844px; pointer-events: none; }
+/* Richer colour and one warm light (Dec 8, 2026, the user's pick after ChatGPT's redraw of the home screen):
+   the place a little more saturated, the things on the deck a touch, Bun's dough left as it is; a warm
+   soft-light glow round Bun and the table, the edges a little darker. Softer at night. */
+.place-box { filter: saturate(1.22) contrast(1.05); }
+#catLayer, #guardLayer, #altarMini, #seatLayer, #plantSpot, #lip, #tableLayer, #guestLayer { filter: saturate(1.1) contrast(1.03); }
+.warm-light, .vignette { position: absolute; inset: 0; width: 390px; height: 844px; pointer-events: none; z-index: 1; }
+.warm-light { mix-blend-mode: soft-light; background: radial-gradient(ellipse 70% 45% at 50% 62%, rgba(255, 190, 90, 0.75), rgba(255, 170, 70, 0.25) 55%, rgba(60, 20, 10, 0.55) 100%); }
+.vignette { background: radial-gradient(ellipse 85% 75% at 50% 50%, rgba(0, 0, 0, 0) 60%, rgba(30, 10, 5, 0.35) 100%); }
+.is-night .warm-light { opacity: 0.5; transition: opacity 1.6s ease; }
+.is-day .warm-light { transition: opacity 1.6s ease; }
 .place-ghost { transition: opacity 1.2s ease-in-out; }
 .place-ghost.gone { opacity: 0; }
 .place-slot { pointer-events: none; }
@@ -552,7 +563,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pl-note { font-size: 13px; color: var(--muted); line-height: 1.3; }
 .pl-days { font-size: 13px; font-weight: 600; color: var(--gold); font-variant-numeric: tabular-nums; }
 .pl-status { min-width: 62px; text-align: center; font-size: 14px; font-weight: 600; color: #B8A48C; }
-.pl-status.here { color: #8FD1B5; }
+.pl-status.here { color: #F3C878; }
 /* The place Bun is in: the whole card in warm lamp gold, a gold frame and a filled pill (the user's call: warm yellow, not jade). */
 .pl-card.here { background: linear-gradient(135deg, #5A4220, #3E2E1A); box-shadow: inset 0 0 0 2px #F2B652, 0 0 18px rgba(242, 182, 82, 0.28); }
 .pl-card.here .pl-preview { box-shadow: 0 0 0 2px #F2B652; }
@@ -573,13 +584,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .dc-card.far { opacity: 0.6; filter: blur(3px); }
 .dc-art { height: 78px; display: flex; align-items: flex-end; justify-content: center; }
 .dc-card.k-cushion .dc-art, .dc-card.k-rug .dc-art, .dc-card.k-table .dc-art, .dc-card.k-tray .dc-art { height: 40px; align-items: center; }
-.dc-name { font-size: 12.5px; font-weight: 600; line-height: 1.15; max-width: 100%; overflow: hidden; text-align: center; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.dc-name { font-size: 12.5px; font-weight: 600; line-height: 1.15; max-width: 100%; overflow: hidden; text-align: center; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }   /* a long word breaks at a syllable with a hyphen, not anywhere ("Палисандрова / я") */
 .dc-tier { font-size: 10.5px; font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; color: #CDBBA0; }
 .dc-state { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 3px; font-size: 11px; line-height: 1.15; text-align: center; color: #CDBBA0; max-width: 100%; }
 .tryon-strip .dc-state { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
 .rare .dc-tier, .rare .dc-state { color: #8EC3E6; }
 .legendary .dc-tier, .legendary .dc-state { color: #F2C94C; }
-.dc-state.in-use { color: #8FD1B5 !important; }
+.dc-state.in-use { color: #F3C878 !important; }
 .dc-state .lock { width: 8px; height: 9px; }
 
 .trying .hud, .trying .hud-row, .trying .dock { opacity: 0; pointer-events: none; }
@@ -594,6 +605,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .tryon-strip .dc-art svg { max-height: 34px; width: auto; }
 .tryon-strip .dc-name { font-size: 11px; line-height: 1.1; }
 .tryon-strip .dc-card .dc-art, .tryon-strip .dc-art svg { height: 30px; max-height: 30px; }
+/* Tables and trays are long and low: sized by width, or `width: auto` made a tray 365 wide and it spilled over its neighbours. */
+.tryon-strip .dc-card.k-table, .tryon-strip .dc-card.k-tray { width: 100px; }
+.tryon-strip .dc-card.k-table .dc-art, .tryon-strip .dc-card.k-tray .dc-art { height: 24px; max-height: 24px; }
+.tryon-strip .dc-card.k-table .dc-art svg, .tryon-strip .dc-card.k-tray .dc-art svg { width: 86px; height: auto; max-height: 24px; }
 .tryon-row { display: flex; gap: 8px; }
 .tryon-back { flex: none; width: 46px; height: 46px; border: 0; border-radius: 14px; background: #241A14; color: var(--cream); font-size: 26px; line-height: 1; }
 .tryon-buy, .tryon-use, .tryon-label { flex: 1; min-height: 46px; border-radius: 14px; font: inherit; display: grid; place-items: center; padding: 0 10px; text-align: center; }
@@ -649,7 +664,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .cl-niche.owned .cl-art::before { content: ''; position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 226, 168, 0.55), rgba(255, 226, 168, 0)); }
 .cl-niche:not(.owned) .cl-art svg { filter: brightness(0.32) sepia(0.5) saturate(0.7); opacity: 0.55; }
 .cl-name { width: 100%; padding: 0 4px 6px; font-size: 11px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cl-dot { position: absolute; left: 7px; top: 7px; width: 8px; height: 8px; border-radius: 50%; background: #8FD1B5; }
+.cl-dot { position: absolute; left: 7px; top: 7px; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 6px rgba(242, 182, 82, 0.8); }
 .cl-lv { position: absolute; right: 4px; top: 4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #F2B652; color: var(--ink); font-size: 11px; font-weight: 600; line-height: 18px; font-variant-numeric: tabular-nums; }
 .cl-dust { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .cl-dust span { position: absolute; bottom: 0; width: var(--s); height: var(--s); border-radius: 50%; background: #FFE2A8; animation: cl-rise var(--d) linear var(--o) infinite, cl-glow var(--g) ease-in-out var(--o) infinite alternate; }
@@ -677,12 +692,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .cu-name { font-size: 26px; font-weight: 600; }
 .cu-sub { font-size: 14px; color: var(--muted); }
 .cu-story { margin: 2px 0 0; font-size: 14px; line-height: 1.45; }
-.cu-effect { font-size: 13px; font-weight: 500; color: #8FD1B5; }
+.cu-effect { font-size: 13px; font-weight: 500; color: #F3C878; }
 .cu-chips { display: flex; justify-content: center; gap: 8px; }
 .cu-chips:empty { display: none; }
 .chip { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
 .chip.gold { color: #F2B652; box-shadow: inset 0 0 0 1px rgba(242, 182, 82, 0.6); }
-.chip.jade { color: #8FD1B5; box-shadow: inset 0 0 0 1px rgba(143, 209, 181, 0.6); }
+.chip.jade { color: #F3C878; box-shadow: inset 0 0 0 1px rgba(242, 182, 82, 0.6); }
 .cu-steps { margin-top: auto; display: flex; align-items: center; justify-content: space-between; padding: 10px 24px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .cu-steps button { width: 52px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 14px; background: rgba(36, 26, 20, 0.85); color: var(--cream); }
 @media (prefers-reduced-motion: reduce) {
@@ -746,7 +761,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pf-chip::first-letter { text-transform: uppercase; }
 
 /* ---------- Today: Bun's whim and the day's tasks (js/ui/daily.js) ---------- */
-.day-btn { position: relative; }
+.day-btn { position: relative; color: var(--gold); }
 .day-btn[data-badge]:not([data-badge=""])::after { content: attr(data-badge); position: absolute; right: -7px; top: -7px; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px; background: #E8553E; color: #fff; font-size: 10px; font-weight: 700; line-height: 15px; text-align: center; }
 .day-btn.fresh::after { content: ""; position: absolute; right: -2px; top: -2px; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 2px rgba(36, 26, 20, 0.8); }
 .sheet.sheet-day, .sheet.sheet-guest { max-height: 88%; padding: 0 14px; }
@@ -772,20 +787,20 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .dy-reply-tags { display: block; margin-top: 3px; font-size: 12px; color: #6B5A4C; }
 .dy-cat { font-size: 13.5px; color: #CDBBA0; line-height: 1.4; }
 .dy-shop { border: 0; background: none; padding: 4px 0; color: var(--gold); font-size: 13.5px; font-weight: 600; }
-.dy-done { display: flex; gap: 8px; align-items: center; color: #9FD3B8; font-weight: 600; }
+.dy-done { display: flex; gap: 8px; align-items: center; color: #F3C878; font-weight: 600; }
 .dy-task { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding-top: 10px; border-top: 1px solid rgba(255, 248, 236, 0.07); }
 .dy-task.claimed { opacity: 0.6; }
 .dy-task-line { font-size: 15px; font-weight: 500; }
 .dy-bar { height: 6px; margin-top: 7px; border-radius: 3px; background: rgba(255, 248, 236, 0.1); overflow: hidden; }
-.dy-bar i { display: block; height: 100%; border-radius: 3px; background: var(--jade, #5E9C82); }
+.dy-bar i { display: block; height: 100%; border-radius: 3px; background: var(--gold); }
 .dy-count { margin-top: 3px; font-size: 11.5px; color: #B9A88C; }
 .dy-reward { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: #F2D58A; white-space: nowrap; }
 .dy-claim { min-height: 36px; padding: 0 12px; border-radius: 999px; border: 0; background: var(--jade, #5E9C82); color: #fff; font-size: 13.5px; font-weight: 600; white-space: nowrap; }
 .dy-claim.gold { background: var(--gold); color: #2B2420; }
-.dy-claimed { color: #9FD3B8; }
+.dy-claimed { color: #F3C878; }
 .dy-bonus { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid rgba(255, 248, 236, 0.07); font-size: 14px; font-weight: 600; color: #F2D58A; }
 .dy-bonus span { display: inline-flex; align-items: center; gap: 5px; }
-.dy-bonus.done { justify-content: flex-start; color: #9FD3B8; }
+.dy-bonus.done { justify-content: flex-start; color: #F3C878; }
 
 /* Upgrade milestones: the climb to the next ×2 in the item card, the ×2 chip on the button, the art's flare. */
 .ms { margin: 10px 0 2px; padding: 10px 12px; border-radius: 14px; background: rgba(242, 182, 82, 0.1); text-align: left; }
@@ -806,6 +821,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .gu-name { font-size: 20px; font-weight: 700; margin-top: 2px; }
 .gu-hello { font-size: 14px; line-height: 1.35; color: #D9C8AE; margin: 2px 0 6px; }
 .gu-gift { font-size: 13.5px; color: #D9C8AE; }
+.gu-pours { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; font-size: 13px; color: #B9A88E; }
+.gu-pours .gu-more { margin-top: 6px; min-height: 46px; }
+.gu-more svg { flex: none; }
 .gu-none { font-size: 14px; color: #B9A88C; }
 .gu-row { display: grid; grid-template-columns: 52px 1fr; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid rgba(255, 248, 236, 0.07); }
 .gu-row:first-of-type { border-top: 0; }
@@ -836,11 +854,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .dy-road-card.locked .dy-road-who { filter: brightness(0) opacity(0.55); }
 .dy-road-card.soon .dy-road-pic::after { content: ""; position: absolute; inset: 0; border-radius: 14px; box-shadow: inset 0 0 0 2px var(--gold); pointer-events: none; }
 .dy-road-badge { position: absolute; right: 6px; top: 6px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(36, 26, 20, 0.78); color: #F3E6CF; }
-.dy-road-card.open .dy-road-badge { background: var(--jade, #5E9C82); color: #fff; }
+.dy-road-card.open .dy-road-badge { background: var(--gold); color: var(--ink); }
 .dy-road-badge svg { width: 12px; height: 12px; }
 .dy-road-day { font-size: 12px; font-weight: 600; color: #B9A88C; margin-top: 2px; }
 .dy-road-card.soon .dy-road-day { color: var(--gold); }
-.dy-road-card.open .dy-road-day { color: #9FD3B8; }
+.dy-road-card.open .dy-road-day { color: #F3C878; }
 .dy-road-zen { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 13px; font-weight: 700; color: #FFE6A0; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7); }
 .pic-zen svg { margin-top: -14px; }
 .dy-road-card.ready .dy-road-pic::after { content: ""; position: absolute; inset: 0; border-radius: 14px; box-shadow: inset 0 0 0 2px var(--gold), 0 0 0 0 transparent; pointer-events: none; }
@@ -913,7 +931,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* Friendship rewards in the guest book: what each level gives, got or still to come. */
 .gu-rewards { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
 .gu-reward { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 1.2; padding: 4px 8px; border-radius: 10px; background: rgba(0, 0, 0, 0.2); color: rgba(244, 223, 192, 0.6); }
-.gu-reward.got { background: rgba(94, 156, 130, 0.22); color: #CFE8DA; }
+.gu-reward.got { background: rgba(242, 182, 82, 0.2); color: #F6DCA8; }
 .gu-reward svg { flex: none; width: 11px; height: 11px; }
 .gu-reward em { font-style: normal; opacity: 0.75; margin-left: 2px; }
 .gu-together { font-size: 13px; opacity: 0.8; margin-right: 6px; }
@@ -942,5 +960,18 @@ button.gu-row { width: 100%; background: none; border: 0; border-top: 1px solid 
 .gu-stat span { font-size: 11px; color: #B9A88C; }
 .gu-gifts-head { align-self: stretch; margin-top: 8px; text-align: left; }
 .gu-card .gu-rewards { justify-content: center; margin-top: 0; }
-.pt-boost { font-size: 13px; font-weight: 600; color: #8FD0B0; text-align: center; }
+.pt-boost { font-size: 13px; font-weight: 600; color: #F3C878; text-align: center; }
 .pt-boost.dim { font-weight: 500; color: #B9A88C; }
+/* Friendship gifts as picture tiles in the guest's card. */
+.gu-tiles { align-self: stretch; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.gu-tile { position: relative; display: grid; justify-items: center; gap: 2px; padding: 8px 6px 9px; border-radius: 14px; background: rgba(0, 0, 0, 0.22); border: 1px solid rgba(244, 223, 192, 0.08); }
+.gu-tile.got { background: radial-gradient(circle at 50% 38%, rgba(242, 182, 82, 0.28), rgba(242, 182, 82, 0.08) 70%); border-color: rgba(242, 182, 82, 0.6); box-shadow: 0 0 14px rgba(242, 182, 82, 0.18); }
+.gu-tile-art { width: 100%; height: 76px; display: grid; place-items: center; border-radius: 10px; background: radial-gradient(circle, rgba(242, 182, 82, 0.18), rgba(242, 182, 82, 0) 70%); }
+.gu-tile-art svg { max-width: 90%; max-height: 72px; }
+.gu-tile:not(.got) .gu-tile-art { filter: grayscale(0.55) brightness(0.72); opacity: 0.8; }
+.gu-tile-badge { position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: var(--ink); }
+.gu-tile-badge.lock { background: rgba(0, 0, 0, 0.45); color: #D9C8AE; }
+.gu-tile-badge svg { width: 11px; height: 11px; }
+.gu-tile-name { font-size: 13px; font-weight: 600; line-height: 1.2; text-align: center; }
+.gu-tile-how { font-size: 11px; color: #B9A88C; text-align: center; }
+.gu-tile.got .gu-tile-how { color: #F3C878; }

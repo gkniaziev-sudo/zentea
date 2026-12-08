@@ -6,10 +6,10 @@
 import * as GU from '../core/guests.js';
 import * as DY from '../core/daily.js';
 import { BY_ID } from '../core/catalog.js';
-import { dayKey, FRIEND_LEVELS, friendLevel, giftsOf, ownsPet } from '../core/game.js';
+import { FRIEND_LEVELS, friendLevel, giftsOf, ownsPet } from '../core/game.js';
 import { TEA_PETS } from '../core/catalog.js';
 import * as A from '../art/art.js';
-import { t, tc, zen } from '../i18n.js';
+import { t, tc, zen, lang } from '../i18n.js';
 import * as S from '../sound.js';
 import * as P from '../platform.js';
 import { COIN } from './shop.js';
@@ -22,18 +22,29 @@ export function guestSheet(el, ctx) {
   let answer = null;   // the last wrong tea offered
   let wrongs = 0;      // how many, so the guest's answer changes
   let open = null;     // the guest whose card is open
+  let more = null;     // the guest's word after another cup
 
   function today(s) {
-    const g = s.guest;
-    if (!g || g.day !== dayKey(Date.now())) return `<section class="dy-card"><div class="gu-none">${t('No guest yet today. Someone comes every day.')}</div></section>`;
+    const now = Date.now(), g = GU.present(s, now);
+    if (!g) {
+      const at = GU.nextGuestAt(s, now);
+      const time = at && new Date(at).toLocaleTimeString(lang === 'ru' ? 'ru-RU' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
+      const msg = at ? t('The next guest comes after {time}.', { time })
+        : GU.visitsToday(s, now) >= GU.VISITS ? t('Three guests today. More come tomorrow.') : t('No guests yet.');
+      return `<section class="dy-card"><div class="gu-none">${msg}</div></section>`;
+    }
     const who = GU.GUEST[g.id], w = DY.WHIM[g.wish];
     const level = friendLevel(s, g.id);
     let body;
     if (g.served) {
-      body = `<div class="dy-done">${CHECK}<span>${t(GU.lineOf(who.thanks, GU.entry(s, g.id).served))}</span></div>
-        <div class="gu-gift">${t('Left you a gift: {gift}.', { gift: t(who.gift) })} ${t('Stays till the day ends.')}</div>`;
+      // After the tea together more cups can be poured while the guest stays: no zen, only the company.
+      const left = GU.minutesLeft(s, now);
+      body = `<div class="dy-done">${CHECK}<span>${more || t(GU.lineOf(who.thanks, GU.entry(s, g.id).served))}</span></div>
+        <div class="gu-gift">${t('Left you a gift: {gift}.', { gift: t(who.gift) })}${left ? ` ${t('Stays another {n} min.', { n: left })}` : ''}</div>
+        <div class="gu-pours"><span>${t('Cups poured: {n}', { n: g.pours || 1 })}</span>
+          <button class="btn-wide jade gu-more" data-more>${A.jarSVG(BY_ID.tea[g.served], { size: 22 })}<span>${t('Pour another cup')}</span></button></div>`;
     } else {
-      const mine = s.teas.map((id) => BY_ID.tea[id]);
+      const mine = s.teas.map((id) => BY_ID.tea[id]).filter(Boolean);
       // A wrong tea: the guest answers in their own voice, with what the tea tastes of under it.
       const reply = answer ? `<div class="dy-reply"><span class="dy-reply-say">${t(GU.lineOf(who.wrong, wrongs))}</span><span class="dy-reply-tags">${tc(answer.name)}: ${answer.tags.map((x) => tc(x).toLowerCase()).join(', ')}.</span></div>` : '';
       const shop = !GU.canAnswer(s) && GU.shopTeaFor(s);
@@ -43,23 +54,28 @@ export function guestSheet(el, ctx) {
     }
     return `<section class="dy-card gu-today">
       <div class="gu-head"><div class="gu-art">${A.guestSVG(g.id, 84)}</div>
-        <div><div class="dy-kicker">${t('Guest of the day')}${level ? ` · ${HEART} ${t(GU.FRIEND_NAMES[level])}` : ''}</div><div class="gu-name">${tc(who.name)}</div>
+        <div><div class="dy-kicker">${t('Guest on the terrace')}${level ? ` · ${HEART} ${t(GU.FRIEND_NAMES[level])}` : ''}</div><div class="gu-name">${tc(who.name)}</div>
           <div class="gu-hello">${t(GU.lineOf(who.hello, GU.entry(s, g.id).visits))}</div>
           ${g.served ? '' : `<div class="dy-say">${t(who.wish[g.wish])}</div><div class="dy-prize"><span class="gu-together">${t('Tea together')}</span>${COIN}<span>+${zen(GU.guestZen(s, g.id, Date.now()))}</span></div>`}</div></div>
       ${body}</section>`;
   }
 
-  /** What a guest's friendship gives: chips for the cushion, plant, clay figure and the thing made from gifts. */
+  /** What a guest's friendship gives, as picture tiles: the cushion, the plant, the clay figure and the
+   *  thing made from ten gifts. Not yet earned: dimmed, with a lock and how far along it is. */
   function rewards(s, id) {
     const R = GU.REWARDS[id], lvl = friendLevel(s, id), served = GU.book(s)[id]?.served || 0;
-    const chip = (got, name, need) => `<span class="gu-reward${got ? ' got' : ''}">${got ? CHECK : LOCK_S}<span>${name}</span>${got ? '' : `<em>${need}</em>`}</span>`;
-    const teas = (lv) => `${served} / ${FRIEND_LEVELS[lv - 1]}`;
-    const wear = BY_ID.accessory[R.wear], gifts = giftsOf(s, id);
-    return `<div class="gu-rewards">
-      ${chip(lvl >= 1, tc(BY_ID.cushion[R.cushion].name), teas(1))}
-      ${chip(lvl >= 2, tc(BY_ID.plant[R.plant].name), teas(2))}
-      ${chip(ownsPet(s, R.pet), tc(TEA_PETS.find((p) => p.id === R.pet).name), teas(3))}
-      ${chip(s.accessories.includes(R.wear), tc(wear.name), `${gifts} / ${wear.earnedGifts[1]}`)}</div>`;
+    const teas = (lv) => `${Math.min(served, FRIEND_LEVELS[lv - 1])} / ${FRIEND_LEVELS[lv - 1]}`;
+    const cushion = BY_ID.cushion[R.cushion], plant = BY_ID.plant[R.plant], wear = BY_ID.accessory[R.wear];
+    const pet = TEA_PETS.find((p) => p.id === R.pet), gifts = giftsOf(s, id);
+    const tile = (got, art, name, how, need) => `<div class="gu-tile${got ? ' got' : ''}">
+        <div class="gu-tile-art">${art}</div>${got ? `<span class="gu-tile-badge">${CHECK}</span>` : `<span class="gu-tile-badge lock">${LOCK_S}</span>`}
+        <div class="gu-tile-name">${name}</div><div class="gu-tile-how">${got ? how : need}</div></div>`;
+    const lvName = (lv) => t(GU.FRIEND_NAMES[lv]);
+    return `<div class="gu-tiles">
+      ${tile(lvl >= 1, A.decorIconSVG({ ...cushion, kind: 'cushion' }, 120), tc(cushion.name), lvName(1), `${lvName(1)} · ${teas(1)}`)}
+      ${tile(lvl >= 2, A.decorIconSVG({ ...plant, kind: 'plant' }, 64), tc(plant.name), lvName(2), `${lvName(2)} · ${teas(2)}`)}
+      ${tile(ownsPet(s, R.pet), A.petSVG(R.pet, 0.3, 60), tc(pet.name), lvName(3), `${lvName(3)} · ${teas(3)}`)}
+      ${tile(s.accessories.includes(R.wear), A.itemSVG(R.wear, 60), tc(wear.name), t('From gifts'), `${t(GU.GUEST[id].gift)} · ${Math.min(gifts, wear.earnedGifts[1])} / ${wear.earnedGifts[1]}`)}</div>`;
   }
 
   // The book lists only who and how many teas together; a tap opens the guest's own card.
@@ -113,6 +129,15 @@ export function guestSheet(el, ctx) {
     const who = e.target.closest('[data-who]');
     if (who) { open = who.dataset.who; P.haptic('light'); draw(); el.querySelector('.dy-scroll').scrollTop = 0; return; }
     if (e.target.closest('[data-back]')) { open = null; draw(); return; }
+    if (e.target.closest('[data-more]')) {
+      const n = GU.pourMore(s, now);
+      if (!n) { draw(); return; }
+      const who = GU.GUEST[s.guest.id];
+      more = t(GU.lineOf(who.more, n - 2));   // the second cup speaks first
+      S.pour(0.9); P.haptic('light');
+      ctx.save(); ctx.render(); draw();
+      return;
+    }
     const offer = e.target.closest('[data-offer]');
     if (!offer) return;
     const r = GU.serveGuest(s, offer.dataset.offer, now);
@@ -122,8 +147,8 @@ export function guestSheet(el, ctx) {
       ctx.toast(t('+{n} zen', { n: zen(r.zen) }));
       ctx.save(); ctx.render(); draw();
       const who = GU.GUEST[s.guest.id], name = tc(who.name);
+      // The sheet stays open, so more cups can follow; the thanks also shows on the deck behind it.
       setTimeout(() => {
-        ctx.close();
         ctx.guestSay(t(GU.lineOf(who.thanks, GU.entry(s, s.guest.id).served)), 3800);
         const R = GU.REWARDS[s.guest.id];
         const gave = r.level === 1 ? tc(BY_ID.cushion[R.cushion].name) : r.level === 2 ? tc(BY_ID.plant[R.plant].name) : r.level === 3 ? tc(TEA_PETS.find((p) => p.id === R.pet).name) : '';

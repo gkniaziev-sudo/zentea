@@ -124,7 +124,7 @@ function landing(s, kind, it, result) {
   }
   if (it.kind === 'tray') return { x: 195, y: 697, w: 138 };
   if (it.kind === 'shelf') return { x: 308, y: 690, w: 70 };
-  if (it.art.teapot) return { x: A.TABLE.vesselX, y: 688 - lift, w: 80 * A.TABLE.teapotScale };
+  if (it.art.teapot) return { x: A.TABLE.vesselX, y: A.TABLE.teapotBase - lift, w: 80 * A.TABLE.teapotScale };
   return { x: A.TABLE.vesselX, y: A.TABLE.top - lift - 22, w: 60 * A.TABLE.gaiwanScale };
 }
 

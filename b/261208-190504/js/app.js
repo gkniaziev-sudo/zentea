@@ -190,12 +190,24 @@ function dayTasks() {
 }
 
 /**
- * Today's guest (js/core/guests.js): made when the day is first seen; when one first shows up, the
- * deck redraws, they fade in and Bun says so. Once served they stay with their cup till the day ends.
+ * Guests (js/core/guests.js): one comes while the game is open, up to three a day; when one first shows
+ * up, the deck redraws, they fade in and Bun says so. They stay an hour, then fade out with a word.
  */
+let guestShown = null;   // the visit on the deck, so a leaving one is noticed
 function guestCheck() {
+  if (guestShown && !GU.present(state, now())) {
+    const gone = guestShown; guestShown = null;
+    if (!sheetOpen('guest')) {
+      const layer = $('guestLayer');
+      layer.classList.remove('arrive'); layer.classList.add('leave');
+      setTimeout(() => { layer.classList.remove('leave'); renderScene(); }, 1200);
+      if (!ui.brewing && !sheetOpen()) say(t('{name} went home. See you!', { name: tc(GU.GUEST[gone.id].name) }), 3600);
+    } else renderScene();
+  }
   const g = GU.guestToday(state, now());
+  if (g && g.seen) guestShown = g;
   if (!g || g.seen || ui.brewing || app.classList.contains('delivering') || sheetOpen()) return;
+  guestShown = g;
   g.seen = true;
   renderScene();
   const layer = $('guestLayer');
@@ -236,10 +248,10 @@ function pourPot() {
   save(); renderHUD();
 }
 
-/** The guest on the deck, if one is here today and has been seen arriving. */
+/** The guest on the deck, if one is here and has been seen arriving. */
 function guestHere() {
-  const g = state.guest;
-  return g && g.day === G.dayKey(now()) && g.seen ? g : null;
+  const g = GU.present(state, now());
+  return g && g.seen ? g : null;
 }
 
 /** Bun sips (from the whim, or a cup). */
@@ -279,7 +291,7 @@ function guide() {
     saveSoon();
   } else if (state.daily && state.daily.whim && !state.daily.whim.served && !state.daily.whimSaid && G.brewedToday(state, now()) && !bubbleTimer) {
     state.daily.whimSaid = true;
-    say(`${t(DY.WHIM[state.daily.whim.id].line)} ${t('(tap the scroll)')}`, 5200);
+    say(`${t(DY.WHIM[state.daily.whim.id].line)} ${t('(tap the star)')}`, 5200);
     saveSoon();
   }
 }
@@ -370,9 +382,9 @@ function placeBun(animate) {
 function updateShadow(rest, lift = 0) {
   const h = rest + lift;
   const k = Math.max(0.5, 1 - h / 200);
-  // On the cushion a soft contact shadow; floating, a clear one that shrinks and fades as he rises.
+  // A soft shadow on the cushion that shrinks and fades as he rises; never a dark hole (the user's note).
   $('bunShadow').style.transform = `scale(${k})`;
-  $('bunShadow').style.opacity = h < 2 ? 0.5 : 0.35 + 0.55 * k;
+  $('bunShadow').style.opacity = h < 2 ? 0.45 : 0.2 + 0.4 * k;
 }
 
 // ---------------------------------------------------------------- taps
@@ -719,10 +731,12 @@ async function boot() {
   if (params.has('zen')) state.zen = Number(params.get('zen')) || 0;
   // Testing: ?teas=milk,lapsang adds teas to the collection, ?daily=new makes today's tasks and whim again.
   if (params.has('teas')) for (const id of params.get('teas').split(',')) if (BY_ID.tea[id] && !state.teas.includes(id)) state.teas.push(id);
-  if (params.get('daily') === 'new') { state.daily = null; state.guest = null; }
-  // ?guest=panda brings that guest today (with ?days and ?teas, since guests come from the second day of tea).
-  if (params.has('guest') && GU.GUEST[params.get('guest')]) { state.guest = null; const g = GU.guestToday(state, now()); if (g) { GU.entry(state, g.id).visits -= 1; g.id = params.get('guest'); g.wish = GU.GUEST[g.id].wishes[0]; GU.entry(state, g.id).visits += 1; } }
+  if (params.get('daily') === 'new') { state.daily = null; state.guest = null; state.guestDay = null; }
   if (params.has('days')) { const n = Number(params.get('days')) || 0; state.days = Array.from({ length: n }, (_, i) => G.dayKey(now() - (n - i) * 86400e3)); state.qi = Math.max(state.qi, 20 + 10 * n); }
+  // ?guestLeaves=10: the guest on the deck leaves in that many seconds (to try a leaving).
+  if (params.has('guestLeaves') && state.guest) state.guest.leaves = now() + 1000 * (Number(params.get('guestLeaves')) || 0);
+  // ?guest=panda brings that guest today (with ?days and ?teas, since guests come from the second day of tea).
+  if (params.has('guest') && GU.GUEST[params.get('guest')]) { state.guest = null; state.guestDay = null; const g = GU.guestToday(state, now()); if (g) { GU.entry(state, g.id).visits -= 1; g.id = params.get('guest'); g.wish = GU.GUEST[g.id].wishes[0]; GU.entry(state, g.id).visits += 1; } }
   const gone = saved ? now() - state.lastSeen : 0;   // how long the game was closed, for Bun's hello
   const away = saved ? G.tick(state, now()) : { away: false };
   if (state.flags.altarOpened) app.classList.add('altar-opened');
@@ -793,7 +807,7 @@ export const ctx = {
   openSheet(name, arg) { closeSheet(ctx); openSheet(name, ctx, arg); },
   /** A soft glow where a new cup landed, with a tiny haptic. */
   glowCup(place) { glowAt(SC.cupGlowPoint(state, place), 26); S.clink(); P.haptic('light'); },
-  glowTable() { glowAt({ x: 232, y: 680 }, 60); },
+  glowTable() { glowAt({ x: A.TABLE.vesselX, y: 680 }, 60); },
   glowAt,
 };
 
