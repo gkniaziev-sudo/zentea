@@ -35,7 +35,20 @@ export const RULES = {
   /// Every zen price is the iOS price times this (the web game has no meditation to pace it).
   priceScale: 2,
   /// Each tap also gives this many seconds of the table's income, so tapping keeps mattering.
-  tapSeconds: 5,
+  tapSeconds: 3,
+  /// The softer economy (Dec 9, 2026, the user's call after the committee: "as they proposed, but softer, or
+  /// I'd never have got hooked"). Day 1–3 stay as generous; the later climb slows. Simulated (tools/sim2.js):
+  /// a 2-hours-a-day player had everything on day 9 and now on about day 17; 5 minutes a day, day 30 → 36.
+  /// Taps a day at full worth; after them each tap gives `tapLateShare` of it.
+  tapsFullPerDay: 500,
+  tapLateShare: 0.5,
+  /// Rewards paid as "N minutes of the table's income" (tasks, whims, guests, infusions, the road, big tasks)
+  /// pay this share of those minutes. The tea of the day, the pot and income while away pay in full.
+  rewardShare: 0.5,
+  /// Teas owned add their +2% to the same pool as comfort and the rest, instead of multiplying it.
+  teasAdditive: true,
+  /// Legendary pieces (teaware, cups, robes, decor) can be bought after this many days of tea.
+  legendaryDay: 7,
   rushTaps: 5,
   tiredSeconds: 10,
 };
@@ -82,8 +95,6 @@ export function newState(now) {
     // Decor: what stands on the deck, kind by kind, and what's been bought ('plant:maple', 'rug:ink')
     deco: { ...DECOR_START },
     decor: [],
-    bloom: {},          // plant id -> days watered, toward bloom
-    watered: null,      // the day key the plants were last watered
     // Where Bun sits: 'terrace', 'hongKong' (7 days), 'teaHouse' (14), 'bangkok' (21)
     place: 'terrace',
     // Story flags
@@ -284,48 +295,27 @@ export const SETS = [
   { id: 'vessels', name: 'All teapots and gaiwans', have: (s) => s.teaware.filter((id) => BY_ID.teaware[id]?.kind === 'vessel').length, of: VESSELS.length },
 ];
 export const setsDone = (s) => SETS.filter((x) => x.have(s) >= x.of).length;
-// Watering and bloom (Dec 9, 2026, with the greenhouse; the experts' plan the user left to them): once a day
-// one tap waters every plant owned that isn't in bloom yet. Plants bloom after 3 waterings (common), 5 (rare)
-// or 7 (legendary and friends' gifts), counted in days watered, so a missed day only waits: nothing wilts,
-// and a plant in bloom stays in bloom. A plant in bloom gives half its bonus from the greenhouse's stands,
-// the way a teapot in the cabinet earns half; the one in Bun's room gives it in full, in bloom or not.
-export const BLOOM_AT = { common: 3, rare: 5, legendary: 7 };
-export const BLOOM_SHARE = 0.5;
-export const bloomAt = (p) => (p.earnedGuest ? 7 : BLOOM_AT[p.tier]);
+// Watering and bloom were taken out (Dec 9, 2026, the user's call: "even the plants are complicated"): the plant
+// in Bun's room gives its bonus, and that's all. Old saves' `bloom` and `watered` are simply ignored.
 /** Every plant owned, in catalogue order (never the "No plant"). */
 export const plantsOwned = (s) => PLANTS.filter((p) => p.id !== 'none' && ownsDecor(s, 'plant', p.id));
-export const waterings = (s, id) => (s.bloom && s.bloom[id]) || 0;
-export const blooming = (s, id) => waterings(s, id) >= bloomAt(BY_ID.plant[id]);
-/** Plants owned still growing toward bloom. */
-export const thirsty = (s) => plantsOwned(s).filter((p) => !blooming(s, p.id));
-export const canWater = (s, now) => s.watered !== dayKey(now) && thirsty(s).length > 0;
-/** Waters every plant that isn't in bloom. Returns the ids that came into bloom, or null if there was nothing to do. */
-export function water(s, now) {
-  if (!canWater(s, now)) return null;
-  s.bloom = s.bloom || {};
-  const bloomed = [];
-  for (const p of thirsty(s)) {
-    s.bloom[p.id] = waterings(s, p.id) + 1;
-    if (blooming(s, p.id)) bloomed.push(p.id);
-  }
-  s.watered = dayKey(now);
-  s.count = s.count || {};
-  s.count.waters = (s.count.waters || 0) + 1;
-  return bloomed;
-}
 
-/** The plants' bonus of one kind, as a fraction (catalog.js PLANTS `bonus`): the one in the room in full, every other in bloom at half. */
+/** The plants' bonus of one kind, as a fraction (catalog.js PLANTS `bonus`): only the one in Bun's room gives it. */
 export function plantBonus(s, what) {
   let b = 0;
   for (const p of PLANTS) {
     if (!p.bonus || p.bonus[0] !== what || !ownsDecor(s, 'plant', p.id)) continue;
     if (p.id === s.deco?.plant) b += p.bonus[1] / 100;
-    else if (blooming(s, p.id)) b += BLOOM_SHARE * p.bonus[1] / 100;
   }
   return b;
 }
 /** Everything that multiplies all zen: teas owned, comfort, whole collections and the lotus. */
-export const zenMultiplier = (s) => collectionMultiplier(s) * (1 + comfort(s).bonus + SET_BONUS * setsDone(s) + plantBonus(s, 'all'));
+export const zenMultiplier = (s) => {
+  const pool = comfort(s).bonus + SET_BONUS * setsDone(s) + plantBonus(s, 'all');
+  return RULES.teasAdditive ? collectionMultiplier(s) + pool : collectionMultiplier(s) * (1 + pool);
+};
+/** `seconds` of the table's income, at the share rewards pay. */
+export const rewardIncome = (s, now, seconds) => seconds * RULES.rewardShare * zenPerSecond(s, now);
 
 // Teapots and gaiwans off the table, in the cabinet, earn half their zen/sec (Dec 9, 2026, the user's call:
 // owned teapots should earn while away too; half, so the one on the table still matters in numbers).
@@ -390,9 +380,13 @@ function add(s, zen) {
 
 /** One tap on Bun. `rush`: one of the last taps before his peak (double). `tired`: he's resting (1 zen). */
 export function tap(s, now, { rush = false, tired = false } = {}) {
-  const gain = tired ? 1 : tapPower(s, now) * (rush ? 2 : 1);
+  const day = dayKey(now);
+  if (s.tapDay?.day !== day) s.tapDay = { day, n: 0 };
+  const late = s.tapDay.n >= RULES.tapsFullPerDay;
+  const gain = tired ? 1 : Math.max(1, Math.round(tapPower(s, now) * (rush ? 2 : 1) * (late ? RULES.tapLateShare : 1)));
   add(s, gain);
   s.taps += 1;
+  if (!tired) s.tapDay.n += 1;
   return gain;
 }
 
@@ -448,6 +442,11 @@ export function item(kind, id) {
 export const priceOf = (it) => Math.round(it.price * RULES.priceScale);
 
 /** Why it can't be bought, or null. */
+/** The days of tea a legendary piece needs before it's sold, or 0 once it's open (RULES.legendaryDay). */
+export const opensOnDay = (s, it) => (it?.tier === 'legendary' && !isEarned(it) && RULES.legendaryDay && s.days.length < RULES.legendaryDay ? RULES.legendaryDay : 0);
+/** Taps today so far, and whether they're past the day's full-worth ones. */
+export const tapsToday = (s, now) => (s.tapDay?.day === dayKey(now) ? s.tapDay.n : 0);
+
 export function cantBuy(s, kind, id) {
   const it = item(kind, id);
   if (!it) return 'unknown';
@@ -455,6 +454,7 @@ export function cantBuy(s, kind, id) {
   if (isEarned(it)) return 'earned';
   if (kind === 'cup' && id === 'clay') return 'gift';
   if (it.withFirstPlant) return 'withPlant';
+  if (opensOnDay(s, it)) return 'days';
   // Tray and shelf looks are for the chaban and the shelf bought in Teaware.
   if (kind === 'tray' && !s.teaware.includes('chaban')) return 'chaban';
   if (kind === 'shelf' && !s.teaware.includes('shelf')) return 'shelf';

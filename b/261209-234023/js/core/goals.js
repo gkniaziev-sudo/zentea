@@ -4,7 +4,7 @@
 // collecting it brings the next, bigger one. Each step pays more than the last, from the table's income
 // so it keeps mattering. Counted from the state, like the day's tasks, so nothing can be missed; a
 // player who has already gone past a few steps collects them one after another.
-import { zenPerSecond, comfortOf, comfortLevel, owns, friendLevel, setsDone } from './game.js';
+import { zenPerSecond, rewardIncome, comfortOf, comfortLevel, owns, friendLevel, setsDone } from './game.js';
 import { ALL_DECOR_KINDS, DECOR } from './catalog.js';
 
 const levels = (s) => Object.values(s.levels || {}).reduce((a, b) => a + b, 0);
@@ -49,7 +49,7 @@ export function track(s, id) {
 }
 
 /** The zen for step `step` (0-based): a bag that grows with every step. */
-export const goalZen = (s, now, step) => Math.round((400 + 900 * zenPerSecond(s, now)) * (1 + step));
+export const goalZen = (s, now, step) => Math.round((400 + rewardIncome(s, now, 900)) * (1 + step));
 
 /** How many steps wait to be collected, for the badge. */
 export const readyGoals = (s) => GOALS.filter((g) => track(s, g.id).ready).length;

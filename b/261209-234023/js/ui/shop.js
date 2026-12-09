@@ -93,6 +93,8 @@ export function shopSheet(el, ctx, arg = {}) {
       const onTable = kind === 'teaware' ? s.vessel === it.id : kind === 'cup' ? s.table.includes(it.id) : s.slots.includes(it.id);
       return onTable ? `<span class="btn on">${t('On the table')}</span>` : `<button class="btn use" data-use="${kind}:${it.id}">${t('Use')}</button>`;
     }
+    const lock = G.opensOnDay(s, it);
+    if (lock) return `<span class="btn static">${LOCK}${t('{a} / {b} days', { a: s.days.length, b: lock })}</span>`;
     const can = s.zen >= price;
     const cls = can ? (pick === it.id ? 'buy pick' : 'buy') : 'buy locked';
     return `<button class="btn ${cls}" data-buy="${kind}:${it.id}" ${can ? '' : 'aria-disabled="true"'}>${can ? '' : LOCK}${zen(price)}</button>`;
@@ -101,7 +103,7 @@ export function shopSheet(el, ctx, arg = {}) {
   function row(s, kind, it, blurredSet, pick) {
     const owned = G.owns(s, kind, it.id);
     const blur = blurredSet.has(it.id);
-    const dim = !owned && !blur && G.priceOf(it) > s.zen && !(kind === 'cup' && it.id === 'clay');
+    const dim = !owned && !blur && (G.priceOf(it) > s.zen || !!G.opensOnDay(s, it)) && !(kind === 'cup' && it.id === 'clay');
     const lvlKind = kind === 'cup' ? 'cup' : it.kind === 'vessel' ? 'vessel' : null;
     const lvl = lvlKind ? G.upgradeLevel(s, lvlKind, it.id) : 0;
     const canUp = owned && lvlKind && !G.atMaxLevel(G.upgradeLevel(s, lvlKind, it.id)) && s.zen >= G.upgradeCost(s, lvlKind, it.id);
