@@ -30,6 +30,7 @@ import { placesSheet } from './ui/places.js';
 import * as DE from './ui/decor.js';
 import { greenhouseSheet } from './ui/greenhouse.js';
 import { kilnSheet } from './ui/kiln.js';
+import * as KL from './core/kiln.js';
 import * as TD from './ui/teaday.js';
 import { brewHeading } from './ui/brew.js';
 import * as PL from './places.js';
@@ -166,6 +167,10 @@ function renderHUD() {
   $('placeName').textContent = t(PL.PLACE[state.place].name);
   // The tea house's own decor is sold only there, from a small house button (iOS).
   $('houseBtn').hidden = state.place !== 'teaHouse';
+  // The kiln's button at the right edge: an ember while a pot fires, gold once it has cooled.
+  const firing = state.kiln?.firing;
+  $('kilnBtn').classList.toggle('firing', !!firing && !KL.ready(state, now()));
+  $('kilnBtn').classList.toggle('ready', !!firing && KL.ready(state, now()));
   potHUD();
   $('brewBtn').classList.toggle('pulse', !brewed && (state.taps > 0 || state.days.length > 0));
   // Until the first tea is bought, the Shop glows once Bun has said there's enough zen for one.
@@ -756,6 +761,8 @@ async function boot() {
   // Saves from before the road (Dec 2026) already know the day's tasks: no "new" line for them.
   if (state.daily && !('tasksTold' in state.flags)) state.flags.tasksTold = true;
   // Saves from before the day bonuses: the days already past count as collected, today's is there.
+  // The first kiln's pots (a whole shop shape, painted strokes) become pots of parts.
+  if (state.kiln) KL.kilnOf(state);
   if (!state.road) { state.road = {}; for (let n = 1; n < state.days.length; n++) state.road[n] = { old: true }; }
   if (params.get('debug') === 'fresh') state = G.newState(now());
   if (params.has('zen')) state.zen = Number(params.get('zen')) || 0;
@@ -776,6 +783,17 @@ async function boot() {
   render();
   requestAnimationFrame(() => stage.classList.add('ready'));
   checkForUpdate();
+  // ?kiln=decor opens the potter's kiln on that step (to look at it while building).
+  if (params.has('kiln')) {
+    state.flags.introSeen = true;
+    const k = KL.kilnOf(state);
+    if (!k.draft) k.draft = KL.newDraft();
+    // &kpot=1 a sample pot: parts on, two colours, a few strokes and stamps
+    if (params.get('kpot') === '1') Object.assign(k.draft, { parts: { spout: 'swan', handle: 'ear', lid: 'flower', knob: 'flower' }, colours: { body: 'sky', spout: 'butter', handle: 'butter', lid: 'coral', knob: 'milk' },
+      marks: [{ t: 'paint', c: 'milk', w: 1.6, p: [-18, -8, -10, -12, -2, -9, 6, -13, 14, -9] }], stamps: [{ k: 'plum', x: -6, y: -20, s: 0.9, c: 'rose' }, { k: 'cloud', x: 10, y: -21, s: 0.7, c: 'milk' }] });
+    if (params.get('kiln')) k.draft.step = params.get('kiln');
+    setTimeout(() => openSheet('kiln', ctx), 50);
+  }
 
   if (!state.flags.introSeen) showWelcome();
   else {
@@ -811,6 +829,7 @@ async function boot() {
   $('tableHit').addEventListener('click', () => { if (!DE.isTrying() && !app.classList.contains('delivering') && Date.now() >= +(app.dataset.tableFrom || 0)) openSheet('table', ctx); });
   $('levelCard').addEventListener('click', () => openSheet('profile', ctx));
   $('settingsBtn').addEventListener('click', () => openSheet('settings', ctx));
+  $('kilnBtn').addEventListener('click', () => openSheet('kiln', ctx));
   $('houseBtn').addEventListener('click', () => openSheet('teaHouse', ctx));
   $('placeBtn').addEventListener('click', () => openSheet('places', ctx));
   $('dayBtn').addEventListener('click', () => { $('dayBtn').classList.remove('pulse'); openSheet('day', ctx); });

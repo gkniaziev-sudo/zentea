@@ -159,6 +159,26 @@ function nodesOn(d, w) {
   return g;
 }
 
+/** The kiln's own surprises (Yixing has no glaze): pear-skin specks (梨皮), a fire mark on one shoulder (火痕),
+ *  kiln sweat (窑汗), a glossy patch. Drawn on the body, in its local units. */
+function surpriseArt(kind, seed, R, H, lift, deep) {
+  const r = rng(seed || 7);
+  if (kind === 'pear') {
+    let d = '';
+    for (let i = 0; i < 90; i++) { const x = -R + r() * 2 * R, y = -lift - r() * H, rr = 0.25 + r() * 0.35; d += `M${num(x)} ${num(y)}h${num(rr)}`; }
+    return S(d, '#1A0F0A', 0.6, 0.35);
+  }
+  const id = `kpz${++uid}`;
+  if (kind === 'fire') {
+    const x = (r() < 0.5 ? -1 : 1) * R * 0.45;
+    return `<radialGradient id="${id}"><stop offset="0" stop-color="#3A1408" stop-opacity="0.55"/><stop offset="0.55" stop-color="#8A2E10" stop-opacity="0.3"/><stop offset="1" stop-color="#8A2E10" stop-opacity="0"/></radialGradient>`
+      + E(x, -lift - H * 0.7, R * 0.55, H * 0.32, `url(#${id})`, 1, r() * 40 - 20);
+  }
+  const x = R * (0.1 + r() * 0.3), y = -lift - H * (0.3 + r() * 0.25);
+  return `<radialGradient id="${id}"><stop offset="0" stop-color="#fff" stop-opacity="0.55"/><stop offset="0.5" stop-color="#FFE9C8" stop-opacity="0.18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>`
+    + E(x, y, R * 0.32, H * 0.16, `url(#${id})`, 1, -15) + E(x - 1, y - 0.6, 1.6, 0.6, '#fff', 0.55, -15) + S(`M${num(x - 3)} ${num(y + 2)} q1 2.4 0.4 4.4`, deep, 0.6, 0.35);
+}
+
 function toadKnob(y, grad, lo, hi) {
   return E(-3.4, y - 0.6, 1.4, 0.8, lo) + E(3.4, y - 0.6, 1.4, 0.8, lo)
     + E(0, y - 2.2, 4.2, 2.4, grad) + C(-2, y - 4.2, 1.2, grad) + C(2, y - 4.2, 1.2, grad)
@@ -175,7 +195,7 @@ function bunKnob(y, grad, lo, hi) {
  * A pot of parts in the 80×64 box (no <svg>). `pot`: { body, spout, handle, lid, knob, feet, clay }; `raw`
  * shows it on the bench, pale and matte; `paint` is drawn on the body under the sheen. Returns the shapes.
  */
-export function partsPotShapes(pot, { raw = false, paint = '', lid: withLid = true } = {}) {
+export function partsPotShapes(pot, { raw = false, paint = '', lid: withLid = true, surprise = null, seed = 1 } = {}) {
   const b = BODIES[pot.body] || BODIES.xishi;
   let sp = SPOUTS[pot.spout] || SPOUTS.straight;
   const hd = HANDLES[pot.handle] || HANDLES.ear;
@@ -225,16 +245,16 @@ export function partsPotShapes(pot, { raw = false, paint = '', lid: withLid = tr
   const baseR = b.profile[0][0];
 
   let g = E(0, 0.2, baseR + 9, 1.9, '#000', 0.16) + E(0, 0.1, baseR + 1, 1.2, '#000', 0.18);   // contact shadow
-  if (!hd.over) g += handle;
+  if (!hd.over) g += `<g class="kp-handle">${handle}</g>`;
   // the spout behind the body, its open tip
-  g += P(spout.d, `url(#${gS})`) + S(spout.d, deep, 0.5, 0.5);
+  g += `<g class="kp-spout">` + P(spout.d, `url(#${gS})`) + S(spout.d, deep, 0.5, 0.5);
   if (sp.nodes) for (const k of [0.35, 0.68]) {
     const p = spout.pts[Math.round(k * (spout.pts.length - 1))], q = spout.pts[Math.round(k * (spout.pts.length - 1)) + 1];
     const a = Math.atan2(q[1] - p[1], q[0] - p[0]), w = 2.6;
     g += S(`M${num(p[0] + Math.sin(a) * w)} ${num(p[1] - Math.cos(a) * w)} L${num(p[0] - Math.sin(a) * w)} ${num(p[1] + Math.cos(a) * w)}`, lo, 1.1);
   }
   const [tx, ty] = spout.tip, tw = sp.w[1] / 2 + 0.5;
-  g += E(tx, ty, tw, sp.flat ? 1.4 : 1, lo, 1, spout.angle + 90) + E(tx, ty + 0.15, tw * 0.66, sp.flat ? 0.8 : 0.6, '#1A120E', 0.85, spout.angle + 90);
+  g += E(tx, ty, tw, sp.flat ? 1.4 : 1, lo, 1, spout.angle + 90) + E(tx, ty + 0.15, tw * 0.66, sp.flat ? 0.8 : 0.6, '#1A120E', 0.85, spout.angle + 90) + '</g>';
   // feet
   if (ft === FEET.ring) { const fr = baseR * 0.78; g += P(`M${num(-fr)} ${num(-lift - 0.6)} V-0.5 A${num(fr)} 1.4 0 0 0 ${num(fr)} -0.5 V${num(-lift - 0.6)}Z`, lo); }
   if (ft === FEET.beads) for (const [x, r, o] of [[0, 1.8, 0.8], [-baseR * 0.66, 2.2, 1], [baseR * 0.66, 2.2, 1]]) g += E(x, -1.3, r, 1.5, o < 1 ? deep : G, o) + E(x - 0.5, -1.8, r * 0.4, 0.5, hi, 0.4);
@@ -258,37 +278,42 @@ export function partsPotShapes(pot, { raw = false, paint = '', lid: withLid = tr
       inside += P(d, hi, 0.22) + S(d, lo, 0.6, 0.8);
     }
   }
-  inside += paint;
   const R0 = Math.max(...b.profile.map((p) => p[0]));
+  if (!raw && surprise) inside += surpriseArt(surprise, seed, R0, H, lift, deep);
   if (!raw) inside += E(-R0 * 0.38, -lift - H * 0.66, R0 * 0.48, H * 0.2, `url(#${gH})`) + E(-R0 * 0.46, -lift - H * 0.7, 3.2, 1.6, '#fff', dark ? 0.22 : 0.32);
   else inside += `<rect x="-40" y="${num(-lift - H - 4)}" width="80" height="${num(H + 8)}" fill="#E8DCC8" opacity="0.12"/>`;   // the matte bloom of drying clay
   inside += P(`M0 ${num(-lift + 1)} C${num(R0 * 0.8)} ${num(-lift + 1)} ${num(R0 * 1.2)} ${num(-lift - H * 0.3)} ${num(R0 * 1.1)} ${num(-lift - H * 0.62)} C${num(R0 * 0.9)} ${num(-lift - H * 0.25)} ${num(R0 * 0.6)} ${num(-lift - 1)} 0 ${num(-lift - 1)}Z`, deep, 0.18);
   g += `<g clip-path="url(#${clip})">${inside}</g>` + S(bodyD, deep, 0.6, 0.55);
+  const under = g; g = '';
 
   // the gallery round the opening (a cut lid has none: it continues the body), then the lid and the knob
   if (ld !== LIDS.cut) g += E(0, ny + 0.4, neck.rx + 1.6, neck.ry + 0.9, lo) + E(0, ny, neck.rx + 1, neck.ry + 0.5, hi, 0.9);
   if (!withLid) return wrap(g + E(0, ny, neck.rx, neck.ry, '#1A120E', 0.9));
   const ory = neck.ry;
-  g += E(0, fl + 0.4, lrx + 0.2, ory + 0.3, deep, ld === LIDS.cut ? 0.35 : 0.7);
+  g += '<g class="kp-lid">' + E(0, fl + 0.4, lrx + 0.2, ory + 0.3, deep, ld === LIDS.cut ? 0.35 : 0.7);
   const dome = `M${num(-lrx)} ${num(fl)} C${num(-lrx * 0.9)} ${num(top)} ${num(lrx * 0.9)} ${num(top)} ${num(lrx)} ${num(fl)} A${num(lrx)} ${num(ory)} 0 0 1 ${num(-lrx)} ${num(fl)}Z`;
   g += P(dome, G) + S(`M${num(-lrx)} ${num(fl)} A${num(lrx)} ${num(ory)} 0 0 0 ${num(lrx)} ${num(fl)}`, deep, 0.6, ld === LIDS.cut ? 0.35 : 0.6);
   if (!raw) g += S(`M${num(-lrx * 0.7)} ${num(fl - domeH * 0.45)} Q${num(-lrx * 0.3)} ${num(top + 0.4)} 1 ${num(top + 0.3)}`, '#fff', 0.7, 0.28);
   g += C(lrx * 0.5, fl - domeH * 0.42 - 0.2, 0.45, '#1A120E', 0.7);   // the air hole: no pot pours without it
   const ky = fl - domeH * 0.75 + 0.3;   // the dome's real crown: a cubic reaches three quarters of its controls
   const big = (art) => `<g transform="translate(0 ${num(ky)}) scale(1.45) translate(0 ${num(-ky)})">${art}</g>`;
-  g += kn === 'toad' ? big(toadKnob(ky, G, lo, hi)) : kn === 'bun' ? big(bunKnob(ky, G, lo, hi))
-    : `<g transform="translate(-38 0)">${knobArt(kn, ky, G, clayHex, lo, hi, null)}</g>`;
-  if (hd.over) g += handle;
+  g += '<g class="kp-knob">' + (kn === 'toad' ? big(toadKnob(ky, G, lo, hi)) : kn === 'bun' ? big(bunKnob(ky, G, lo, hi))
+    : `<g transform="translate(-38 0)">${knobArt(kn, ky, G, clayHex, lo, hi, null)}</g>`) + '</g></g>';
+  if (hd.over) g += `<g class="kp-handle">${handle}</g>`;
   return wrap(g);
 
   /** Fits what was drawn into the 80×64 box, base on y 59.5. */
-  function wrap(shapes) {
+  function wrap(over) {
     const minX = Math.min(-R0, hd.over ? -R0 : -R0 - 14, spout.pts.reduce((m, p) => Math.min(m, p[0]), 0));
     const maxX = Math.max(R0, tx + 2);
     const minY = Math.min(knobTop, hd.over ? knobTop - 9 : knobTop) - 0.6;
     const k = Math.min(74 / (maxX - minX), 56 / (0.8 - minY), 1.15);
     const ox = 40 - k * (minX + maxX) / 2;
-    return `<defs>${defs}</defs><g transform="translate(${num(ox)} 59.5) scale(${num(k)})">${shapes}</g>`;
+    const T = `translate(${num(ox)} 59.5) scale(${num(k)})`;
+    // The painting is in the box's own units (where a finger touched), kept on the body by its outline.
+    const pc = `kpp${n}`;
+    return `<defs>${defs}<clipPath id="${pc}"><path d="${bodyD}" transform="${T}"/></clipPath></defs><g class="kp-pot"><g class="kp-under" transform="${T}">${under}</g>`
+      + `<g class="kp-paint" clip-path="url(#${pc})">${paint}<g class="kp-live"></g></g><g transform="${T}">${over}</g></g>`;
   }
 }
 

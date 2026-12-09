@@ -14,6 +14,7 @@ import * as P from '../platform.js';
 import { effectText } from './shop.js';
 import { kilnPotSVG } from '../art/kiln.js';
 import { CLAYS as KCLAYS } from '../core/kiln.js';
+import { potName } from './kiln.js';
 
 
 /** Everything, from what's saved. Read once on opening: nothing here changes while looking. */
@@ -49,9 +50,9 @@ function shelves(s) {
     owned: (kind === 'table' || chaban) && G.owns(s, kind, it.id),
   }));
   const own = (s.kiln?.pots || []).map((p) => ({
-    id: `kiln.${p.id}`, art: (w) => kilnPotSVG(p, w * 1.2), wide: 1, name: t('Teapot no. {n}', { n: p.no }),
+    id: `kiln.${p.id}`, art: (w) => kilnPotSVG(p, w * 1.2), wide: 1, name: potName(p),
     kicker: t('Made in your kiln'), subtitle: t(KCLAYS[p.clay]?.name || ''),
-    story: p.surprise ? t('A kiln change! The kiln gave it a glaze of its own.') : t('Shaped, painted and fired by you.'),
+    story: `${t('Teapot no. {n}', { n: p.no })}. ${p.surprise ? t('The kiln played a joke on it, and it came out prettier.') : t('Built, decorated and fired on your own bench.')}`,
     onTable: s.kiln.look === p.id, owned: true,
   }));
   return [

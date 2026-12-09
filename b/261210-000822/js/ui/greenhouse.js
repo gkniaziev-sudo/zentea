@@ -98,7 +98,10 @@ export function greenhouseSheet(el, ctx, arg = {}) {
     floor.innerHTML = p ? `<button class="gh-out" data-out>‹ ${t('All plants')}</button>${panel(s, p)}` : overview(s, list);
     floor.scrollTop = 0;
     stage.classList.toggle('zoomed', !!p);
-    // The plant the camera is on moves; the ones standing in front of it step back, so it shows whole.
+  };
+  /** The plant the camera is on moves; the ones standing in front of it step back, so it shows whole. */
+  const drawFocus = () => {
+    const p = focus != null && list[focus].p;
     const y = p && list[focus].spot.y;
     layer.querySelectorAll('.gh-p').forEach((g) => {
       const q = list.find((m) => m.p.id === g.dataset.id);
@@ -118,9 +121,32 @@ export function greenhouseSheet(el, ctx, arg = {}) {
     const ty = Math.min(0, Math.max(H - Z * H, H * 0.54 - Z * py));
     world.style.transform = `translate(${tx}px, ${ty}px) scale(${Z})`;
   };
+  /**
+   * The flight. The camera scales the whole view, so anything that repaints inside it while it moves (the
+   * lanterns, the stars, the plant swaying, plants fading) makes the browser redraw the big SVG at the new
+   * scale every frame, and the flight stutters. So for the flight the view becomes one still layer (.moving:
+   * will-change, every animation paused) that the GPU only scales; the plants in front fade once the camera
+   * has landed, and the layer is let go so it is drawn sharp at its new size.
+   */
+  let landed = null, landTimer = 0;
+  const land = () => {
+    clearTimeout(landTimer); world.removeEventListener('transitionend', onEnd);
+    stage.classList.remove('moving');
+    drawFocus();
+  };
+  const onEnd = (e) => { if (e.target === world && e.propertyName === 'transform') land(); };
   const look = (i) => {
     focus = i == null || !list.length ? null : (i + list.length) % list.length;
-    aim(); drawFloor();
+    drawFloor();
+    clearTimeout(landTimer); cancelAnimationFrame(landed);
+    world.removeEventListener('transitionend', onEnd);
+    stage.classList.add('moving');
+    // Two frames: the still layer is made before the transform starts, so the flight begins without a hitch.
+    landed = requestAnimationFrame(() => { landed = requestAnimationFrame(() => {
+      world.addEventListener('transitionend', onEnd);
+      aim();
+      landTimer = setTimeout(land, 950);
+    }); });
   };
 
   el.onclick = (e) => {
@@ -143,7 +169,7 @@ export function greenhouseSheet(el, ctx, arg = {}) {
       P.haptic('light'); S.clink();
       ctx.save(); ctx.render();
       comfortUp(ctx, before);
-      drawPlants(); drawFloor();
+      drawPlants(); drawFloor(); drawFocus();
       return;
     }
     if (b.dataset.pot != null) tryOn(ctx, 'pot', s.deco.pot);
@@ -159,8 +185,10 @@ export function greenhouseSheet(el, ctx, arg = {}) {
   // Opened for a plant (from its card): straight in on it, with no flight.
   const start = arg.id ? list.findIndex((q) => q.p.id === arg.id) : -1;
   if (start >= 0) {
+    focus = start;
     world.style.transition = 'none';
-    requestAnimationFrame(() => { look(start); requestAnimationFrame(() => { world.style.transition = ''; }); });
+    drawFloor();
+    requestAnimationFrame(() => { aim(); drawFocus(); requestAnimationFrame(() => { world.style.transition = ''; }); });
   } else drawFloor();
-  return () => { el.onclick = null; el.onkeydown = null; removeEventListener('resize', onResize); };
+  return () => { el.onclick = null; el.onkeydown = null; removeEventListener('resize', onResize); clearTimeout(landTimer); cancelAnimationFrame(landed); };
 }

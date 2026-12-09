@@ -16,6 +16,7 @@ import { artFor } from './shop.js';
 import { config } from '../config.js';
 import { INVITE_PARAM } from '../core/invite.js';
 import { kilnPotSVG } from '../art/kiln.js';
+import { potName } from './kiln.js';
 
 export const STAT_MAX = 6;
 const DEFAULT_STATS = ['days', 'streak', 'longest', 'taps', 'earned', 'teas'];
@@ -48,7 +49,7 @@ function shelfChoices(s) {
   const cups = s.cups.map((id) => ['cup', BY_ID.cup[id]]);
   const teas = s.teas.map((id) => ['tea', BY_ID.tea[id]]);
   // Teapots of one's own (the kiln) come first: nothing is dearer than one's own.
-  const own = (s.kiln?.pots || []).map((p) => ['kiln', { ...p, name: t('Teapot no. {n}', { n: p.no }), price: Infinity }]);
+  const own = (s.kiln?.pots || []).map((p) => ['kiln', { ...p, name: potName(p), price: Infinity }]);
   return [...own, ...[...vessels, ...cups, ...teas].sort((a, b) => (b[1].price || 0) - (a[1].price || 0))];
 }
 const keyOf = ([kind, it]) => `${kind}:${it.id}`;
@@ -104,7 +105,7 @@ export function profileSheet(el, ctx) {
     const choices = shelfChoices(s);
     const piece = (key) => {
       const [kind, id] = key.split(':');
-      if (kind === 'kiln') { const p = s.kiln.pots.find((q) => q.id === id); return `<div class="pf-piece"><div class="pf-piece-art">${kilnPotSVG(p, 54)}</div><span>${t('Teapot no. {n}', { n: p.no })}</span></div>`; }
+      if (kind === 'kiln') { const p = s.kiln.pots.find((q) => q.id === id); return `<div class="pf-piece"><div class="pf-piece-art">${kilnPotSVG(p, 54)}</div><span>${esc(potName(p))}</span></div>`; }
       const it = kind === 'vessel' ? BY_ID.teaware[id] : BY_ID[kind][id];
       return `<div class="pf-piece"><div class="pf-piece-art">${artFor(kind === 'vessel' ? 'teaware' : kind, it, 54, kind === 'cup' ? G.cupMilestones(s, id) : 0)}</div><span>${tc(it.name)}</span></div>`;
     };

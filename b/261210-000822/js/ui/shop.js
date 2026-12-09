@@ -14,8 +14,6 @@ import { deliver } from './parcel.js';
 import * as SC from '../scene.js';
 import { decorList, tryOn } from './decor.js';
 import { sectionNav, moreHint } from './scrollhints.js';
-import * as KL from '../core/kiln.js';
-import { kilnPotSVG } from '../art/kiln.js';
 
 const LOCK = '<svg class="lock" viewBox="0 0 12 14" aria-hidden="true"><rect x="1.5" y="6" width="9" height="7" rx="1.6" fill="currentColor"/><path d="M3.5 6 V4.2 a2.5 2.5 0 0 1 5 0 V6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
 const COIN = '<span class="coin-dot" aria-hidden="true"></span>';
@@ -146,21 +144,10 @@ export function shopSheet(el, ctx, arg = {}) {
     const pick = catPick(s, all);
     const section = (title, items, set) => `<div class="group">${title}</div>` + items.map(([k, it]) => row(s, k, it, set, pick)).join('');
     return section(t('Cups'), cups, blurCups)
-      + kilnCard(s)
       + section(t('Teapots and gaiwans'), vessels.filter(([, v]) => v.tier === 'common'), blurWare)
       + section(t('Rare teapots'), vessels.filter(([, v]) => v.tier === 'rare'), blurWare)
       + section(t('Legendary teapots'), vessels.filter(([, v]) => v.tier === 'legendary'), blurWare)
       + section(t('For the table'), rest, blurWare);
-  }
-
-  /** The potter's kiln: a teapot of one's own (js/ui/kiln.js), from the Teaware tab. */
-  function kilnCard(s) {
-    const k = s.kiln, now = Date.now();
-    const sub = k?.firing ? (KL.ready(s, now) ? t('The kiln has cooled! Take your teapot out.') : t('A teapot is firing.'))
-      : t('Shape, clay and your own painting. Looks only.');
-    const pot = k?.firing ? k.firing.pot : k?.pots?.length ? k.pots[k.pots.length - 1] : { shape: 'xishi', clay: 'zhuni', strokes: [], stamps: [] };
-    return `<button class="kiln-card${k?.firing && KL.ready(s, now) ? ' ready' : ''}" data-kiln><span class="kiln-art">${kilnPotSVG(pot, 64, { raw: !!k?.firing && !KL.ready(s, now) })}</span>
-      <span class="kiln-text"><b>${t('Potter’s kiln')}</b><small>${sub}</small></span><span class="kiln-go">›</span></button>`;
   }
 
   function teaList(s) {
@@ -307,7 +294,6 @@ export function shopSheet(el, ctx, arg = {}) {
     if (!b) return;
     if (b.dataset.close != null) { ctx.close(); return; }
     if (b.dataset.greenhouse != null) { ctx.openSheet('greenhouse'); return; }
-    if (b.dataset.kiln != null) { ctx.openSheet('kiln'); return; }
     if (b.dataset.try) { const [k, id] = b.dataset.try.split(':'); tryOn(ctx, k, id); return; }
     if (b.dataset.tab) { tab = b.dataset.tab; view = null; draw(); return; }
     if (b.dataset.need) {
