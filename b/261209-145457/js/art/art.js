@@ -94,6 +94,8 @@ export function bunSVG(robe, outfit = {}, { closed = false, blink = false, size 
   // The Code skin (web version only): code falling behind him, the coat's tails, green code on the hem
   // (which, where Bun is large, shows now and then and falls), and his dark shades, part of the skin.
   if (p === 'code') svg = svg.replace('</defs>', '</defs>' + codeBack(live) + coatTails());
+  if (p === 'code') svg = svg.replace('<path d="M15 104 C38 122 122 122 145 104" fill="none"', codeCoat() + '<path d="M15 104 C38 122 122 122 145 104" fill="none"');
+  if (p === 'code') svg = svg.replace(/(<path d="M74 122 L80 126 L86 122"[^>]*><\/path>)/, '$1' + codeLapels());
   if (p === 'code') svg = svg.replace('<ellipse cx="68" cy="127" rx="9"', codeBeads(live) + '<ellipse cx="68" cy="127" rx="9"');
   if (p === 'code') svg = svg.replace(/(<path d="M15 104 C38 122 122 122 145 104 C144 130 117 139 80 139 C43 139 16 130 15 104Z" fill="url\(#robe[^)]*\)"><\/path>)/, '$1' + codeRain(live));
   // The Old master's long beard hangs behind his paws and whatever they hold (the user's call; the design
@@ -359,8 +361,49 @@ function commonRobe(svg, robe) {
  */
 function coatTails() {
   const tail = 'M28 92 C15 101 6 113 4 127 C13 129 25 128 35 124 C29 114 28 103 32 94Z';
-  const one = `<path d="${tail}" fill="#141615" stroke="#2E3430" stroke-width="1"/><path d="M22 101 C14 109 10 117 9 125" fill="none" stroke="#3A423D" stroke-width="1.2" stroke-linecap="round"/>`;
+  // Black leather: a lit outer edge, stitching inside it, a fold and a sheen (detail, not colour: the user's call).
+  const one = `<path d="${tail}" fill="#141615" stroke="#2E3430" stroke-width="1"/>
+    <path d="M27 93.6 C15.4 102 7.4 113 5.4 125.6" fill="none" stroke="#6A726D" stroke-width="0.9" stroke-linecap="round" opacity="0.75"/>
+    <path d="M26.4 96.4 C16.6 104 9.6 114 8 124.6 M9 126.6 C17 126.6 25 125.6 32 122.8" fill="none" stroke="#454C48" stroke-width="0.55" stroke-dasharray="1.6 1.3"/>
+    <path d="M22 101 C14 109 10 117 9 125" fill="none" stroke="#2A302C" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M24.6 99.4 C18.6 105 15.4 111 14.4 117" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" opacity="0.08"/>`;
   return one + `<g transform="translate(160 0) scale(-1 1)">${one}</g>`;
+}
+
+/**
+ * The Code's coat in detail, under its lapels: black leather with a soft sheen, pocket flaps with a button,
+ * a seam and stitching along the hem band; and the bun's brown outline hidden where the coat meets it.
+ */
+function codeCoat() {
+  const id = 'cgl' + uid();
+  const flap = `<path d="M23.4 120.6 L40.6 124.4 L39.8 128 L22.8 124.2Z" fill="#0E100F" stroke="#2A302C" stroke-width="0.6"/>
+    <path d="M24 122.2 L39.6 125.7" fill="none" stroke="#4A524D" stroke-width="0.45" stroke-dasharray="1.2 1"/>
+    <circle cx="31.6" cy="125.6" r="1.25" fill="#0B0C0B" stroke="#5A625D" stroke-width="0.5"/><circle cx="31.2" cy="125.2" r="0.35" fill="#9AA29D"/>`;
+  return `<clipPath id="${id}"><path d="${ROBE_D}"/></clipPath><g clip-path="url(#${id})">`
+    + `<path d="M20 109 q12 13 34 18" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" opacity="0.07"/>`
+    + `<path d="M21 110.4 q12 12.4 32 17" fill="none" stroke="#FFFFFF" stroke-width="0.7" stroke-linecap="round" opacity="0.16"/>`
+    + `<path d="M140 113 q-4 9 -14 17" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity="0.05"/>`
+    + flap + `<g transform="translate(160 0) scale(-1 1)">${flap}</g>`
+    + `<path d="M21.6 127 Q80 143 138.4 127" fill="none" stroke="#5A625D" stroke-width="0.6" opacity="0.7"/>`
+    + `<path d="M22.6 131.6 Q80 147.4 137.4 131.6" fill="none" stroke="#4A524D" stroke-width="0.55" stroke-dasharray="1.6 1.3"/></g>`
+    // The dough's outline and its shaded rim ran brown along the coat's lower edge: covered in black there.
+    + `<clipPath id="${id}o"><rect x="0" y="103.6" width="160" height="50"/></clipPath>`
+    + `<path d="M13 100 C16 131 43 139 80 139 C117 139 144 131 147 100" fill="none" stroke="#0C0D0C" stroke-width="4.8" clip-path="url(#${id}o)"/>`;
+}
+
+/**
+ * Over the lapels: a tall leather collar standing up round his neck, popped at the sides and flaring out
+ * past his outline, its underside showing at the top (the user: "make the collar more interesting"), then
+ * stitching along the lapels and a sheen, all in the coat's greys. The beads hang in front of it.
+ */
+function codeLapels() {
+  const side = `<path d="M14.6 104.4 C13.2 99.4 11.4 94 8.6 88.6 C17.4 91.4 25.4 97.6 32 103.4 C39.4 109 47.6 113.2 57 116.4 C45 116.2 29.4 111.2 14.6 104.4Z" fill="#0E100F" stroke="#262B28" stroke-width="0.7" stroke-linejoin="round"/>
+    <path d="M8.6 88.6 C17.4 91.4 25.4 97.6 32 103.4 C39.4 109 47.6 113.2 57 116.4 C46.4 112.4 38 108 31 103 C24.6 98.2 17 93 8.6 88.6Z" fill="#1A1E1C"/>
+    <path d="M8.6 88.6 C17.4 91.4 25.4 97.6 32 103.4 C39.4 109 47.6 113.2 57 116.4" fill="none" stroke="#5E6662" stroke-width="0.6" stroke-linecap="round" opacity="0.8"/>
+    <path d="M12.6 94.6 C20 98 26.4 103 31.6 106.6 C38 110.8 45 113.6 51.4 115.4" fill="none" stroke="#3A413D" stroke-width="0.5" stroke-dasharray="1.4 1.1"/>
+    <path d="M13.4 100.6 C17 103 21 105 25.6 107" fill="none" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round" opacity="0.1"/>`;
+  return side + `<g transform="translate(160 0) scale(-1 1)">${side}</g>` + `<path d="M126.6 112.6 Q104.4 119.4 83.8 128.6 M33.4 112.6 Q55.6 119.4 78.4 130.6" fill="none" stroke="#454D49" stroke-width="0.5" stroke-dasharray="1.5 1.2"/>`
+    + `<path d="M126 109.2 Q106 115 88 123" fill="none" stroke="#FFFFFF" stroke-width="0.8" stroke-linecap="round" opacity="0.18"/>`;
 }
 
 const GLYPHS = 'ｱｲｳｴｵｶｷｸｹｺ01ﾊﾋﾌﾍﾎ7ﾘﾙｻｼｽｾｿ9ﾀﾁﾂﾃﾄ';
@@ -372,10 +415,15 @@ const seeded = (i, salt) => { const x = Math.sin(i * 12.9898 + salt * 78.233) * 
  * then, a bright head falling down it with a fading green trail, then it goes dark till its next turn
  * (css `.cd-g`: each glyph's own delay down the column; `--cd` the column's cycle).
  */
-function codeColumn(x, y0, n, step, i, live, cycle, delay) {
+// Words hidden in the code, an easter egg (the user's call): ゼン zen, チャ tea, パン bun.
+const CODE_WORDS = ['ゼン', 'チャ', 'パン'];
+
+function codeColumn(x, y0, n, step, i, live, cycle, delay, word = null) {
   let out = '';
+  const at = word ? 1 + Math.floor(seeded(i, 10) * (n - word.length - 1)) : -1;
   for (let j = 0; j < n; j++) {
-    const ch = GLYPHS[Math.floor(seeded(i * 31 + j, 3) * GLYPHS.length)], last = j === n - 1;
+    const inWord = word && j >= at && j < at + word.length;
+    const ch = inWord ? word[j - at] : GLYPHS[Math.floor(seeded(i * 31 + j, 3) * GLYPHS.length)], last = j === n - 1;
     out += live
       ? `<text class="cd-g" x="${x}" y="${(y0 + j * step).toFixed(1)}" style="animation-delay:${(delay + j * 0.11).toFixed(2)}s">${ch}</text>`
       : `<text x="${x}" y="${(y0 + j * step).toFixed(1)}" fill="${last ? '#C8FFD8' : '#3BE07A'}" opacity="${last ? 0.85 : (0.2 + 0.5 * j / n).toFixed(2)}">${ch}</text>`;
@@ -413,7 +461,8 @@ function codeBack(live) {
   for (let i = 0; i < 15; i++) {
     const x = -26 + i * 15 + 6 * (seeded(i, 1) - 0.5);
     const y0 = -44 + 30 * seeded(i, 2), n = 10 + Math.floor(6 * seeded(i, 4));
-    cols += codeColumn(x.toFixed(1), y0, n, 9, i + 40, live, 6 + 7 * seeded(i, 7), 9 * seeded(i, 8));
+    const word = i % 5 === 2 ? CODE_WORDS[(i / 5) | 0] : null;   // columns 2, 7 and 12 carry a word each
+    cols += codeColumn(x.toFixed(1), y0, n, 9, i + 40, live, 6 + 7 * seeded(i, 7), 9 * seeded(i, 8), word);
   }
   return `<radialGradient id="${id}"><stop offset="0" stop-color="#3BE07A" stop-opacity="0.22"/><stop offset="1" stop-color="#3BE07A" stop-opacity="0"/></radialGradient>`
     + `<ellipse cx="80" cy="70" rx="104" ry="86" fill="url(#${id})"/>`
@@ -645,9 +694,9 @@ export function altarSVG(day, opts = {}) {
 // ------------------------------------------------------------------ plants and pots (iOS PlantArt)
 
 /** The pot with its shadow and soil (water under the lotus), in the plant's 100×120 box. */
-export const potShapes = (potId, plantId = 'pine') =>
-  DC.PLANT_SHADOW + (DC.POTS[potId] || DC.POTS.cobalt) + (plantId === 'lotus' ? '' : DC.SOIL);
-export const plantShapes = (plantId) => PLANTS_DETAILED[plantId] || FRIEND_PLANTS[plantId] || DC.PLANTS[plantId] || DC.PLANTS.pine;
+export const potShapes = (potId, plantId = 'pine') => (potId === 'none' ? ''
+  : DC.PLANT_SHADOW + (DC.POTS[potId] || DC.POTS.cobalt) + (plantId === 'lotus' ? '' : DC.SOIL));
+export const plantShapes = (plantId) => plantId === 'none' ? '' : PLANTS_DETAILED[plantId] || FRIEND_PLANTS[plantId] || DC.PLANTS[plantId] || DC.PLANTS.pine;
 
 /** At night it dims like the tea table's things, and to 90% (iOS PlantArt). */
 const PLANT_NIGHT = '<filter id="plantNight" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.68 0 0 0 0  0 0.66 0 0 0  0 0 0.66 0 0  0 0 0 0.9 0"/></filter>';
@@ -711,7 +760,7 @@ const NO_RUG = '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="tru
 
 /** A card's art, as on the board (iOS DecorThumbnail). `size` is the plant's width; flat things are wider. */
 export function decorIconSVG(item, size = 64) {
-  if (item.kind === 'plant') return plantSVG(item.id, item.board, { size, viewBox: '-6 -8 112 130' });
+  if (item.kind === 'plant') return item.id === 'none' ? NO_RUG : plantSVG(item.id, item.board, { size, viewBox: '-6 -8 112 130' });
   const wide = Math.round(size * 1.1);
   if (item.kind === 'cushion') return `<svg viewBox="0 0 140 56" width="${wide}" height="${Math.round(wide * 56 / 140)}" aria-hidden="true" style="display:block;overflow:visible">${cushionShapes(item.id)}</svg>`;
   if (item.kind === 'rug') return item.id === 'none' ? NO_RUG : `<svg viewBox="25 626 340 124" width="${wide}" height="${Math.round(wide * 124 / 340)}" aria-hidden="true" style="display:block">${rugShapes(item.id)}</svg>`;
