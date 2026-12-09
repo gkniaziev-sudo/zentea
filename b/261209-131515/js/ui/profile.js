@@ -37,6 +37,7 @@ function stats(s) {
     places: [`${PL.PLACES.filter((p) => PL.isOpen(s, p.id)).length}/${PL.PLACES.length}`, t('places open')],
     toad: [s.toadPours, t('cups for the toad')],
     qi: [zen(s.qi), t('qi')],
+    comfort: [G.comfort(s).level, t('comfort level')],
   };
 }
 

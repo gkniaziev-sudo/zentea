@@ -241,19 +241,20 @@ const robe = (id, name, tier, c, d, t, price, extra = {}) => ({ id, name, tier, 
 
 export const ROBES = [
   robe('saffron', 'Saffron', 'common', '#EBA640', '#B8701F', '#7E2A1A', 0),
-  robe('jade', 'Jade', 'common', '#5E9C82', '#3F7563', '#F2D58A', 150),
-  robe('midnight', 'Midnight', 'common', '#4A5A8C', '#2F3B63', '#D9A04A', 400),
-  robe('lantern', 'Lantern', 'common', '#C8452E', '#8E2C1C', '#F2B652', 600),
-  robe('peach', 'Peach', 'common', '#F4A6BE', '#D9728F', '#FFF4F7', 600),
-  robe('cloud', 'Cloud', 'common', '#EEF1F5', '#B9C3D2', '#7B9CC4', 700),
-  robe('emerald', 'Deep Emerald', 'rare', '#1F6B4A', '#0B3524', '#E8C46A', 25000, { p: 'waves', b: true, bc: '#8A4B33', bs: '#5A2E1E', pc: '#E8C46A' }),
-  robe('violet', 'Royal Violet', 'rare', '#7A3FC4', '#43207A', '#F2D58A', 40000, { p: 'clouds', b: true, bc: '#5E9C82', bs: '#3F7563', pc: '#F2D58A' }),
-  // A long black coat with green code down the hem (web version only, the user's idea; worn with the dark shades).
-  robe('code', 'Code', 'rare', '#232624', '#070807', '#2E4436', 60000, { p: 'code' }),
-  robe('celestial', 'Celestial', 'rare', '#F2C94C', '#B8861E', '#C8452E', 80000, { p: 'chars', b: true, bc: '#F7F2E8', bs: '#B9AE9A', pc: '#C8452E', c1: '天', c2: '光' }),
+  robe('jade', 'Jade', 'common', '#5E9C82', '#3F7563', '#F2D58A', 1500),
+  robe('midnight', 'Midnight', 'common', '#4A5A8C', '#2F3B63', '#D9A04A', 3000),
+  robe('lantern', 'Lantern', 'common', '#C8452E', '#8E2C1C', '#F2B652', 4500),
+  robe('peach', 'Peach', 'common', '#F4A6BE', '#D9728F', '#FFF4F7', 6000),
+  robe('cloud', 'Cloud', 'common', '#EEF1F5', '#B9C3D2', '#7B9CC4', 7500),
+  robe('emerald', 'Deep Emerald', 'rare', '#1F6B4A', '#0B3524', '#E8C46A', 200000, { p: 'waves', b: true, bc: '#8A4B33', bs: '#5A2E1E', pc: '#E8C46A' }),
+  robe('violet', 'Royal Violet', 'rare', '#7A3FC4', '#43207A', '#F2D58A', 400000, { p: 'clouds', b: true, bc: '#5E9C82', bs: '#3F7563', pc: '#F2D58A' }),
+  robe('celestial', 'Celestial', 'rare', '#F2C94C', '#B8861E', '#C8452E', 700000, { p: 'chars', b: true, bc: '#F7F2E8', bs: '#B9AE9A', pc: '#C8452E', c1: '天', c2: '光' }),
   robe('dragon', 'Dragon', 'legendary', '#4A3170', '#1E1430', '#C99A2E', 1000000, { p: 'dragon', b: true, bc: '#A3161A', bs: '#4E080A', pc: '#F4EFE6', c1: '龍', c2: '禪' }),
   robe('phoenix', 'Phoenix', 'legendary', '#A3161A', '#4E080A', '#F2C94C', 1200000, { p: 'phoenix', b: true, bc: '#E2B347', bs: '#9A7420', pc: '#4FA37A', c1: '鳳', c2: '福' }),
   robe('ink', 'Ink', 'legendary', '#2B2826', '#0C0B0A', '#D8402F', 1300000, { p: 'inkl', b: true, bc: '#2E2E30', bc2: '#6E7378', bc3: '#A3A6A8', bs: '#1A1A1C', pc: '#C9CDD0', glint: true, c1: '墨' }),
+  // A long black coat with its dark shades, green code falling behind him and now and then down the hem
+  // (web version only, the user's idea; a legendary skin with the shades built in since Dec 9, 2026: 3M shown).
+  robe('code', 'Code', 'legendary', '#1C1F1D', '#050605', '#151816', 1500000, { p: 'code', b: true, bc: '#141715', bc2: '#24352B', bc3: '#3BE07A', bs: '#050605', pc: '#3BE07A', glint: true }),
   robe('zenith', 'Zenith', 'legendary', '#F4F6FA', '#B9C2D3', '#9B6BFF', 0, { p: 'neon', b: true, bc: '#EAF7FF', bc2: '#9B6BFF', bc3: '#4FE3F0', bs: '#6A4FD0', pc: '#4FE3F0', glint: true, c1: '禪', earnedDays: 90, rarest: true }),
 ];
 
@@ -276,7 +277,6 @@ export const ACCESSORIES = [
   { id: 'goatee', slot: 'face', name: 'Goatee', price: 400 },
   { id: 'monocle', slot: 'face', name: 'Gold monocle', price: 500 },
   { id: 'butterfly', slot: 'face', name: 'Butterfly', price: 600 },
-  { id: 'shades', slot: 'face', name: 'Dark shades', price: 700 },
   { id: 'master', slot: 'face', name: 'Old master', price: 0, earnedDays: 30 },
   { id: 'cup', slot: 'hand', name: 'Teacup', price: 150 },
   { id: 'fan', slot: 'hand', name: 'Fan', price: 350 },
@@ -303,26 +303,34 @@ export const TEA_PETS = [
 // stats: a zen sink, bought at once with no parcel. Any plant stands in any pot. `board`: the pot a
 // plant's card shows it in, as on the decor board. Starters cost nothing and are always owned.
 
-const plant = (id, name, tier, price, board, fact) => ({ id, name, kind: 'plant', tier, price, board, fact });
+const plant = (id, name, tier, price, board, fact, bonus) => ({ id, name, kind: 'plant', tier, price, board, fact, bonus });
+// The plant in the room gives its bonus (Dec 9, 2026, the user's call: "plants dearer, and a bonus for having
+// them in the room"), web version only: `bonus` is [what, percent]; what: zps (zen/sec), tap (per tap), away
+// (income while away), pot (infusions on a timer), guest (tea with guests), daily (the tea of the day), all.
+// Prices about ten times iOS's for commons and rares, like the robes; the lotus as it was.
 export const PLANTS = [
-  plant('pine', 'Pine bonsai', 'common', 0, 'cobalt', 'Pines are the classic bonsai: evergreen, patient and a little stubborn.'),
-  plant('maple', 'Red maple', 'common', 300, 'stone', 'Its leaves turn red every autumn, even in a pot this small.'),
-  plant('money', 'Money tree', 'common', 400, 'celadon', 'Its braided trunk is said to keep good fortune from slipping away.'),
-  plant('jade', 'Jade plant', 'common', 500, 'yixing', 'Thick round leaves like little coins. It forgives a missed watering.'),
-  plant('ficus', 'Ficus ginseng', 'common', 600, 'terracotta', 'Its fat roots sit above the soil, like a small old man resting.'),
-  plant('bamboo', 'Lucky bamboo', 'rare', 12000, 'porcelain', 'Not a true bamboo at all, but it grows happily for years in a pot.'),
-  plant('orchid', 'Moth orchid', 'rare', 25000, 'celadon', 'A moth orchid can stay in flower for months.'),
-  plant('plum', 'Plum blossom', 'rare', 40000, 'stone', 'Plum blossom opens in late winter, the first flower of the year.'),
-  plant('lotus', 'Lotus bowl', 'legendary', 1500000, 'copper', 'The lotus rises from the mud and opens clean. Monks have loved it for that.'),
+  // The game starts with an empty pot (Dec 9, 2026, the user's call: the first plant is bought, not given).
+  plant('none', 'No plant', 'common', 0, 'cobalt', 'Nothing grows here yet.', null),
+  plant('pine', 'Pine bonsai', 'common', 2000, 'cobalt', 'Pines are the classic bonsai: evergreen, patient and a little stubborn.', ['away', 5]),
+  plant('maple', 'Red maple', 'common', 3000, 'stone', 'Its leaves turn red every autumn, even in a pot this small.', ['tap', 10]),
+  plant('money', 'Money tree', 'common', 4000, 'celadon', 'Its braided trunk is said to keep good fortune from slipping away.', ['zps', 10]),
+  plant('jade', 'Jade plant', 'common', 5000, 'yixing', 'Thick round leaves like little coins. It forgives a missed watering.', ['away', 15]),
+  plant('ficus', 'Ficus ginseng', 'common', 6000, 'terracotta', 'Its fat roots sit above the soil, like a small old man resting.', ['pot', 15]),
+  plant('bamboo', 'Lucky bamboo', 'rare', 120000, 'porcelain', 'Not a true bamboo at all, but it grows happily for years in a pot.', ['zps', 20]),
+  plant('orchid', 'Moth orchid', 'rare', 250000, 'celadon', 'A moth orchid can stay in flower for months.', ['guest', 30]),
+  plant('plum', 'Plum blossom', 'rare', 400000, 'stone', 'Plum blossom opens in late winter, the first flower of the year.', ['daily', 40]),
+  plant('lotus', 'Lotus bowl', 'legendary', 1500000, 'copper', 'The lotus rises from the mud and opens clean. Monks have loved it for that.', ['all', 15]),
   // A close friend's gift (`earnedGuest`: the guest and the friendship level). Never sold.
-  { ...plant('grove', 'Panda’s bamboo', 'rare', 0, 'stone', 'Real bamboo, the kind pandas eat. A new shoot comes up every spring.'), earnedGuest: ['panda', 2] },
-  { ...plant('iris', 'Frog’s iris', 'rare', 0, 'celadon', 'Irises grow at the edge of ponds, where frogs sit and sing.'), earnedGuest: ['frog', 2] },
-  { ...plant('camellia', 'Bluebird’s camellia', 'rare', 0, 'porcelain', 'Camellias flower in winter. The tea bush is one of them.'), earnedGuest: ['bird', 2] },
+  { ...plant('grove', 'Panda’s bamboo', 'rare', 0, 'stone', 'Real bamboo, the kind pandas eat. A new shoot comes up every spring.', ['tap', 25]), earnedGuest: ['panda', 2] },
+  { ...plant('iris', 'Frog’s iris', 'rare', 0, 'celadon', 'Irises grow at the edge of ponds, where frogs sit and sing.', ['pot', 30]), earnedGuest: ['frog', 2] },
+  { ...plant('camellia', 'Bluebird’s camellia', 'rare', 0, 'porcelain', 'Camellias flower in winter. The tea bush is one of them.', ['guest', 40]), earnedGuest: ['bird', 2] },
 ];
 
 const decorPot = (id, name, tier, price, fact) => ({ id, name, kind: 'pot', tier, price, fact });
 export const POTS = [
-  decorPot('cobalt', 'Cobalt glaze', 'common', 0, 'Cobalt blue glaze with waves running round the side.'),
+  // No pot to start with (the user's call, Dec 9, 2026): the cobalt pot comes with the first plant, never sold alone.
+  decorPot('none', 'No pot', 'common', 0, 'The first plant comes with a cobalt pot.'),
+  { ...decorPot('cobalt', 'Cobalt glaze', 'common', 0, 'Cobalt blue glaze with waves running round the side.'), withFirstPlant: true },
   decorPot('stone', 'Mountain stone', 'common', 250, 'Rough mountain stone, cool and heavy.'),
   decorPot('yixing', 'Yixing clay', 'common', 450, 'The same clay as the best teapots, left unglazed.'),
   decorPot('celadon', 'Celadon', 'rare', 10000, 'A soft green glaze from the old kilns, made to look like jade.'),
@@ -386,7 +394,7 @@ export const SHELVES = [
 export const DECOR_KINDS = ['plant', 'pot', 'cushion', 'rug', 'table', 'tray', 'shelf'];
 export const DECOR_NAMES = { plant: 'Plants', pot: 'Pots', cushion: 'Cushions', rug: 'Rugs', table: 'Tea tables', tray: 'Chaban trays', shelf: 'Tea shelves' };
 export const DECOR_NOTES = {
-  plant: 'Any plant goes in any pot', pot: 'Any pot holds any plant', cushion: 'Bun sits on it', rug: 'Under Bun, wherever he goes',
+  plant: 'The one in the room gives its bonus', pot: 'Any pot holds any plant', cushion: 'Bun sits on it', rug: 'Under Bun, wherever he goes',
   table: 'Everything stays in its place', tray: 'New looks for your chaban', shelf: 'New looks for your tea shelf',
 };
 
