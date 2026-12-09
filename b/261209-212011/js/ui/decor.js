@@ -89,11 +89,16 @@ export function comfortHead(s) {
 
 /** The cards of a kind: 'No pot' is only the starting state, never a card. */
 const shown = (kind) => DECOR[kind].filter((it) => !(kind === 'pot' && it.id === 'none'));
+/** Plants the player has come first, then the rest, each in catalogue order (the user's call). */
+const ordered = (s, kind) => {
+  const all = shown(kind);
+  return kind === 'plant' ? [...all.filter((it) => G.owns(s, kind, it.id)), ...all.filter((it) => !G.owns(s, kind, it.id))] : all;
+};
 
 /** The shop's Decor tab: a section per kind (plants, pots, cushions, rugs, tables, trays, shelves), three cards to a row. */
 export function decorList(s, kinds = DECOR_KINDS) {
   return comfortHead(s) + kinds.map((kind) => `<div class="dc-head"><span>${t(DECOR_NAMES[kind])}</span><small>${t(DECOR_NOTES[kind])}</small>${kind === 'plant' ? `<button class="dc-link" data-greenhouse>${t('Greenhouse')} ›</button>` : ''}</div>
-    <div class="dc-grid">${shown(kind).map((it) => decorCard(s, it)).join('')}</div>`).join('');
+    <div class="dc-grid">${ordered(s, kind).map((it) => decorCard(s, it)).join('')}</div>`).join('');
 }
 
 // ---------------------------------------------------------------- trying it on the terrace
@@ -141,7 +146,7 @@ function drawBar(ctx, scrollToPick = false) {
   const keep = strip ? strip.scrollLeft : 0;
   bar.innerHTML = `<div class="tryon-zen">${COIN}<span class="zen-n">${zen(s.zen)}</span></div>
     <div class="tryon-panel">
-      <div class="tryon-strip">${shown(trying.kind).map((x) => decorCard(s, x, { small: true, selected: x.id === trying.id })).join('')}</div>
+      <div class="tryon-strip">${ordered(s, trying.kind).map((x) => decorCard(s, x, { small: true, selected: x.id === trying.id })).join('')}</div>
       ${it.kind === 'plant' ? `<div class="tryon-effect">${t('In the room: {x}', { x: plantEffect(it) })}</div>` : ''}
       <div class="tryon-row"><button class="tryon-back" data-back aria-label="${t('Back to the shop')}">‹</button>${action}${G.comfortOf(it) ? `<span class="tryon-comfort">${HEART}+${G.comfortOf(it)}</span>` : ''}</div>
     </div>`;
@@ -266,12 +271,14 @@ export function plantSheet(el, ctx) {
   el.innerHTML = `<div class="pc-top"><div class="pc-art${bare ? ' pc-ghost' : ''}">${bare ? A.plantSVG('pine', 'cobalt', { size: 112 }) : A.plantSVG(s.deco.plant, s.deco.pot, { size: 112 })}</div>
       <div class="pc-text">${part(plant, 'Plant')}${part(pot, 'Pot')}</div></div>
     <div class="pc-buttons"><button class="pc-change filled" data-change="plant">${t(s.deco.plant === 'none' ? 'Choose a plant' : 'Change plant')}</button>${bare ? '' : `<button class="pc-change" data-change="pot">${t('Change pot')}</button>`}</div>
+    ${G.plantsOwned(s).length ? `<button class="pc-change pc-wide" data-greenhouse>${t('Greenhouse · {n}', { n: G.plantsOwned(s).length })} ›</button>` : ''}
     <button class="pc-shop" data-shop>${t('All decor in the shop')}</button>`;
   el.onclick = (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     // With nothing in the pot, choosing starts on the pine, the cheapest.
     if (b.dataset.change) tryOn(ctx, b.dataset.change, b.dataset.change === 'plant' && s.deco.plant === 'none' ? 'pine' : s.deco[b.dataset.change]);
+    else if (b.dataset.greenhouse != null) ctx.openSheet('greenhouse');
     else if (b.dataset.shop != null) ctx.openShop('decor');
   };
   return () => { el.onclick = null; };

@@ -838,7 +838,7 @@ async function boot() {
   // While tapping Bun, a finger that slips onto the plant doesn't open its card.
   $('waterDrop').addEventListener('click', waterPlants);
   $('waterDrop').setAttribute('aria-label', t('Water the plants'));
-  $('plantHit').addEventListener('click', () => { if (!DE.isTrying() && Date.now() - lastBunTap > 900) openSheet(state.deco.plant === 'none' ? 'plant' : 'greenhouse', ctx); });
+  $('plantHit').addEventListener('click', () => { if (!DE.isTrying() && Date.now() - lastBunTap > 900) openSheet('plant', ctx); });
   // Not for a second after a delivery: its "Place it on the table" button lies over the table (iOS tableTapsFrom).
   $('potBtn').addEventListener('click', () => { if (PT.potState(state, now()) === 'ready') pourPot(); else openSheet('pot', ctx); });
   $('guestHit').addEventListener('click', () => { if (!DE.isTrying() && !app.classList.contains('delivering') && guestHere()) { P.haptic('light'); openSheet('guest', ctx); } });

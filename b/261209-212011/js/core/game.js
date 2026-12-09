@@ -123,6 +123,17 @@ export function migrate(s, now) {
   // The dark shades are part of the Code skin now, never sold alone: a save that bought them gets the zen back.
   if ((out.accessories || []).includes('shades')) { out.zen = (out.zen || 0) + 700 * RULES.priceScale; out.accessories = out.accessories.filter((id) => id !== 'shades'); }
   out.accessories = (out.accessories || []).filter((id) => BY_ID.accessory[id]);
+  // Levels stop at MAX_LEVEL (Dec 9, 2026): a save above it comes down to the top and gets back what the
+  // levels over it cost, once.
+  out.levels = { ...(out.levels || {}) };
+  for (const [key, lvl] of Object.entries(out.levels)) {
+    if (!(lvl > MAX_LEVEL)) continue;
+    const [kind, id] = key.split(':');
+    if ((kind === 'vessel' && BY_ID.teaware[id]) || (kind === 'cup' && BY_ID.cup[id])) {
+      for (let l = MAX_LEVEL; l < lvl; l++) { out.levels[key] = l; out.zen = (out.zen || 0) + upgradeCost(out, kind, id); }
+    }
+    out.levels[key] = MAX_LEVEL;
+  }
   grantGiftItems(out);
   if (!ownsPet(out, out.teaPet)) out.teaPet = 'toad';
   if (!out.robes.includes(out.outfit.robe)) out.outfit.robe = 'saffron';
@@ -208,18 +219,21 @@ export const teaSlots = (s) => 1 + (s.teaware.includes('chaban') ? 1 : 0) + (s.t
 export const upgradeLevel = (s, kind, id) => s.levels[`${kind}:${id}`] || 0;
 /**
  * Milestone levels, as idle games have them (the user's call, Dec 2026): each level adds a little (+25% of the
- * item's own output), and at each of these the whole output doubles, so the long climb has steps you feel.
- * After 100, every 50 more. Web version only; iOS keeps its plain +25% a level.
+ * item's own output), and at each of these the whole output doubles, so the climb has steps you feel.
+ * Levels stop at 25 (the user's call, Dec 9, 2026: an endless climb read as "Hamster Kombat in a robe"),
+ * which is itself the last ×2. Web version only; iOS keeps its plain +25% a level with no cap.
  */
-export const MILESTONES = [5, 10, 25, 50, 100];
-const after100 = (lvl) => (lvl >= 150 ? Math.floor((lvl - 100) / 50) : 0);
-export const milestonesReached = (lvl) => MILESTONES.filter((m) => lvl >= m).length + after100(lvl);
-export const nextMilestone = (lvl) => MILESTONES.find((m) => m > lvl) ?? 100 + 50 * (after100(lvl) + 1);
-export const prevMilestone = (lvl) => (lvl >= 100 ? 100 + 50 * after100(lvl) : [...MILESTONES].reverse().find((m) => m <= lvl) ?? 0);
+export const MAX_LEVEL = 25;
+export const MILESTONES = [5, 10, 25];
+export const atMaxLevel = (lvl) => lvl >= MAX_LEVEL;
+export const milestonesReached = (lvl) => MILESTONES.filter((m) => lvl >= m).length;
+/** The next ×2 above `lvl`, or null at the top. */
+export const nextMilestone = (lvl) => MILESTONES.find((m) => m > lvl) ?? null;
+export const prevMilestone = (lvl) => [...MILESTONES].reverse().find((m) => m <= lvl) ?? 0;
 export const isMilestone = (lvl) => lvl > 0 && prevMilestone(lvl) === lvl;
 /** How many milestones a cup has passed, for its looks. */
 export const cupMilestones = (s, id) => milestonesReached(upgradeLevel(s, 'cup', id));
-export const upgradeMultiplier = (lvl) => (1 + RULES.seasonStep * lvl) * 2 ** milestonesReached(lvl);
+export const upgradeMultiplier = (lvl) => { lvl = Math.min(lvl, MAX_LEVEL); return (1 + RULES.seasonStep * lvl) * 2 ** milestonesReached(lvl); };
 
 /** Hours a raw pu'er still rests before its effect starts (0 when ready). */
 export function restLeftHours(s, teaId, now) {
@@ -551,6 +565,7 @@ export function upgradeCost(s, kind, id) {
 export function upgrade(s, kind, id) {
   const ok = kind === 'vessel' ? s.teaware.includes(id) && BY_ID.teaware[id].kind === 'vessel' : s.cups.includes(id);
   if (!ok) return { ok: false, reason: 'owned' };
+  if (atMaxLevel(upgradeLevel(s, kind, id))) return { ok: false, reason: 'max' };
   const cost = upgradeCost(s, kind, id);
   if (s.zen < cost) return { ok: false, reason: 'zen' };
   s.zen -= cost;
@@ -566,7 +581,7 @@ export function upgrade(s, kind, id) {
 export function upgradeCostTo(s, kind, id, to) {
   const key = `${kind}:${id}`, was = s.levels[key];
   let cost = 0;
-  for (let l = upgradeLevel(s, kind, id); l < to; l++) { s.levels[key] = l; cost += upgradeCost(s, kind, id); }
+  for (let l = upgradeLevel(s, kind, id); l < Math.min(to, MAX_LEVEL); l++) { s.levels[key] = l; cost += upgradeCost(s, kind, id); }
   if (was === undefined) delete s.levels[key]; else s.levels[key] = was;
   return cost;
 }
@@ -574,13 +589,15 @@ export function upgradeCostTo(s, kind, id, to) {
 export function maxUpgrade(s, kind, id) {
   const key = `${kind}:${id}`, was = s.levels[key];
   let l = upgradeLevel(s, kind, id), cost = 0;
-  for (;;) { s.levels[key] = l; const c = upgradeCost(s, kind, id); if (cost + c > s.zen || l > 100000) break; cost += c; l++; }
+  for (;;) { s.levels[key] = l; const c = upgradeCost(s, kind, id); if (l >= MAX_LEVEL || cost + c > s.zen) break; cost += c; l++; }
   if (was === undefined) delete s.levels[key]; else s.levels[key] = was;
   return { to: l, cost };
 }
 /** Raises an item to level `to` in one go if the zen covers it; `milestone` is the last ×2 crossed, or 0. */
 export function upgradeTo(s, kind, id, to) {
   const from = upgradeLevel(s, kind, id);
+  if (atMaxLevel(from)) return { ok: false, reason: 'max' };
+  to = Math.min(to, MAX_LEVEL);
   if (to <= from) return { ok: false, reason: 'level' };
   const cost = upgradeCostTo(s, kind, id, to);
   if (s.zen < cost) return { ok: false, reason: 'zen' };
