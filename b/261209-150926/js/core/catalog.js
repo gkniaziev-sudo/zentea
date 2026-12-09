@@ -303,26 +303,34 @@ export const TEA_PETS = [
 // stats: a zen sink, bought at once with no parcel. Any plant stands in any pot. `board`: the pot a
 // plant's card shows it in, as on the decor board. Starters cost nothing and are always owned.
 
-const plant = (id, name, tier, price, board, fact) => ({ id, name, kind: 'plant', tier, price, board, fact });
+const plant = (id, name, tier, price, board, fact, bonus) => ({ id, name, kind: 'plant', tier, price, board, fact, bonus });
+// The plant in the room gives its bonus (Dec 9, 2026, the user's call: "plants dearer, and a bonus for having
+// them in the room"), web version only: `bonus` is [what, percent]; what: zps (zen/sec), tap (per tap), away
+// (income while away), pot (infusions on a timer), guest (tea with guests), daily (the tea of the day), all.
+// Prices about ten times iOS's for commons and rares, like the robes; the lotus as it was.
 export const PLANTS = [
-  plant('pine', 'Pine bonsai', 'common', 0, 'cobalt', 'Pines are the classic bonsai: evergreen, patient and a little stubborn.'),
-  plant('maple', 'Red maple', 'common', 300, 'stone', 'Its leaves turn red every autumn, even in a pot this small.'),
-  plant('money', 'Money tree', 'common', 400, 'celadon', 'Its braided trunk is said to keep good fortune from slipping away.'),
-  plant('jade', 'Jade plant', 'common', 500, 'yixing', 'Thick round leaves like little coins. It forgives a missed watering.'),
-  plant('ficus', 'Ficus ginseng', 'common', 600, 'terracotta', 'Its fat roots sit above the soil, like a small old man resting.'),
-  plant('bamboo', 'Lucky bamboo', 'rare', 12000, 'porcelain', 'Not a true bamboo at all, but it grows happily for years in a pot.'),
-  plant('orchid', 'Moth orchid', 'rare', 25000, 'celadon', 'A moth orchid can stay in flower for months.'),
-  plant('plum', 'Plum blossom', 'rare', 40000, 'stone', 'Plum blossom opens in late winter, the first flower of the year.'),
-  plant('lotus', 'Lotus bowl', 'legendary', 1500000, 'copper', 'The lotus rises from the mud and opens clean. Monks have loved it for that.'),
+  // The game starts with an empty pot (Dec 9, 2026, the user's call: the first plant is bought, not given).
+  plant('none', 'No plant', 'common', 0, 'cobalt', 'Nothing grows here yet.', null),
+  plant('pine', 'Pine bonsai', 'common', 2000, 'cobalt', 'Pines are the classic bonsai: evergreen, patient and a little stubborn.', ['away', 5]),
+  plant('maple', 'Red maple', 'common', 3000, 'stone', 'Its leaves turn red every autumn, even in a pot this small.', ['tap', 10]),
+  plant('money', 'Money tree', 'common', 4000, 'celadon', 'Its braided trunk is said to keep good fortune from slipping away.', ['zps', 10]),
+  plant('jade', 'Jade plant', 'common', 5000, 'yixing', 'Thick round leaves like little coins. It forgives a missed watering.', ['away', 15]),
+  plant('ficus', 'Ficus ginseng', 'common', 6000, 'terracotta', 'Its fat roots sit above the soil, like a small old man resting.', ['pot', 15]),
+  plant('bamboo', 'Lucky bamboo', 'rare', 120000, 'porcelain', 'Not a true bamboo at all, but it grows happily for years in a pot.', ['zps', 20]),
+  plant('orchid', 'Moth orchid', 'rare', 250000, 'celadon', 'A moth orchid can stay in flower for months.', ['guest', 30]),
+  plant('plum', 'Plum blossom', 'rare', 400000, 'stone', 'Plum blossom opens in late winter, the first flower of the year.', ['daily', 40]),
+  plant('lotus', 'Lotus bowl', 'legendary', 1500000, 'copper', 'The lotus rises from the mud and opens clean. Monks have loved it for that.', ['all', 15]),
   // A close friend's gift (`earnedGuest`: the guest and the friendship level). Never sold.
-  { ...plant('grove', 'Panda’s bamboo', 'rare', 0, 'stone', 'Real bamboo, the kind pandas eat. A new shoot comes up every spring.'), earnedGuest: ['panda', 2] },
-  { ...plant('iris', 'Frog’s iris', 'rare', 0, 'celadon', 'Irises grow at the edge of ponds, where frogs sit and sing.'), earnedGuest: ['frog', 2] },
-  { ...plant('camellia', 'Bluebird’s camellia', 'rare', 0, 'porcelain', 'Camellias flower in winter. The tea bush is one of them.'), earnedGuest: ['bird', 2] },
+  { ...plant('grove', 'Panda’s bamboo', 'rare', 0, 'stone', 'Real bamboo, the kind pandas eat. A new shoot comes up every spring.', ['tap', 25]), earnedGuest: ['panda', 2] },
+  { ...plant('iris', 'Frog’s iris', 'rare', 0, 'celadon', 'Irises grow at the edge of ponds, where frogs sit and sing.', ['pot', 30]), earnedGuest: ['frog', 2] },
+  { ...plant('camellia', 'Bluebird’s camellia', 'rare', 0, 'porcelain', 'Camellias flower in winter. The tea bush is one of them.', ['guest', 40]), earnedGuest: ['bird', 2] },
 ];
 
 const decorPot = (id, name, tier, price, fact) => ({ id, name, kind: 'pot', tier, price, fact });
 export const POTS = [
-  decorPot('cobalt', 'Cobalt glaze', 'common', 0, 'Cobalt blue glaze with waves running round the side.'),
+  // No pot to start with (the user's call, Dec 9, 2026): the cobalt pot comes with the first plant, never sold alone.
+  decorPot('none', 'No pot', 'common', 0, 'The first plant comes with a cobalt pot.'),
+  { ...decorPot('cobalt', 'Cobalt glaze', 'common', 0, 'Cobalt blue glaze with waves running round the side.'), withFirstPlant: true },
   decorPot('stone', 'Mountain stone', 'common', 250, 'Rough mountain stone, cool and heavy.'),
   decorPot('yixing', 'Yixing clay', 'common', 450, 'The same clay as the best teapots, left unglazed.'),
   decorPot('celadon', 'Celadon', 'rare', 10000, 'A soft green glaze from the old kilns, made to look like jade.'),
@@ -386,7 +394,7 @@ export const SHELVES = [
 export const DECOR_KINDS = ['plant', 'pot', 'cushion', 'rug', 'table', 'tray', 'shelf'];
 export const DECOR_NAMES = { plant: 'Plants', pot: 'Pots', cushion: 'Cushions', rug: 'Rugs', table: 'Tea tables', tray: 'Chaban trays', shelf: 'Tea shelves' };
 export const DECOR_NOTES = {
-  plant: 'Any plant goes in any pot', pot: 'Any pot holds any plant', cushion: 'Bun sits on it', rug: 'Under Bun, wherever he goes',
+  plant: 'The one in the room gives its bonus', pot: 'Any pot holds any plant', cushion: 'Bun sits on it', rug: 'Under Bun, wherever he goes',
   table: 'Everything stays in its place', tray: 'New looks for your chaban', shelf: 'New looks for your tea shelf',
 };
 

@@ -13,7 +13,7 @@
 // ten gifts make something for Bun to wear (bamboo shoots a sprig, lotus seeds a leaf hat, blue
 // feathers a feather). Like the day's tasks, everything is picked from the date, so reloads change nothing.
 import { BY_ID, TEAS } from './catalog.js';
-import { dayKey, teaDay, zenPerSecond, FRIEND_LEVELS, FRIEND_PAY, friendLevel, grantGiftItems } from './game.js';
+import { dayKey, teaDay, zenPerSecond, FRIEND_LEVELS, FRIEND_PAY, friendLevel, grantGiftItems, plantBonus } from './game.js';
 import { WHIM, fits, count } from './daily.js';
 
 // Each guest speaks in a voice of their own (VOICE.md, Dec 8, 2026): the panda slow and sleepy, all
@@ -21,24 +21,24 @@ import { WHIM, fits, count } from './daily.js';
 // bluebird quick and excited, news from far places. Their wishes are their own words for Bun's whims.
 export const GUESTS = [
   { id: 'panda', about: 'Lives in the bamboo grove below the temple. Sleeps most of the day and wakes up for tea and honey.', name: 'Panda', likes: 'Likes sweet, soft tea.', wishes: ['sweet', 'creamy', 'honey', 'soft'],
-    hello: ['Mmm… hi. I smelled tea in my sleep.', 'Hi… I walked slowly. Very slowly.'],
+    hello: ['Mmm… hi. I smelled tea in my sleep.', 'Hi… I walked slowly. Very slowly.', 'Mmm… I followed my nose. It knows the way.', 'Hi… I brought a yawn. Want half?'],
     wish: { sweet: 'Mmm… something sweet, like honey cake.', creamy: 'Mmm… something creamy. Like warm milk.',
       honey: 'Honey… is there a tea that tastes of honey?', soft: 'Something soft… like a blanket.' },
     wrong: { bold: ['Mmm… too strong. I wanted a nap.'], fresh: ['Mmm… too fresh. I’m still sleepy.'], other: ['Mmm… no. Something sweeter?'] },
-    thanks: ['Mmm… sweet. May I nap here a little?', 'Mmm… like honey on bamboo. Thank you, Bun.'],
+    thanks: ['Mmm… sweet. May I nap here a little?', 'Mmm… like honey on bamboo. Thank you, Bun.', 'Mmm… so cosy. My eyes are closing by themselves.'],
     more: ['Mmm… one more. The second is sweeter.', 'Mmm… another? I won’t say no.', 'Mmm… slowly. Like this.'], gift: 'Bamboo shoot' },
   { id: 'frog', about: 'Lives in the lotus pond by the temple stairs. Forecasts the rain for the whole valley, and is usually right.', name: 'Frog', likes: 'Likes fresh, green tea.', wishes: ['fresh', 'herbal', 'nutty'],
-    hello: ['Ribbit. It rained all night. Is the kettle on?', 'Ribbit! Puddles everywhere today. Lovely!'],
+    hello: ['Ribbit. It rained all night. Is the kettle on?', 'Ribbit! Puddles everywhere today. Lovely!', 'Ribbit! Forecast: sunny, chance of tea.', 'Ribbit! I hopped all the way. Ninety-nine hops!'],
     wish: { fresh: 'Ribbit! Something green and fresh, like me.', herbal: 'Ribbit. Something that smells of a wet meadow.',
       nutty: 'Ribbit! Something nutty. Frogs like nuts. Probably.' },
     wrong: { bold: ['Ribbit. Too dark for my pond. Something greener?'], other: ['Ribbit! Tasty, but my pond says no.', 'Ribbit. Not that. Something greener?'] },
-    thanks: ['Ribbit! Like jumping into a spring pond!', 'Ribbit! Now I’ll croak all evening. Thank you!'],
+    thanks: ['Ribbit! Like jumping into a spring pond!', 'Ribbit! Now I’ll croak all evening. Thank you!', 'Ribbit! Tomorrow’s forecast: more tea!'],
     more: ['Ribbit! Another pour! Like a second rain.', 'Ribbit! The leaves are just waking up.', 'Ribbit! Fill it up to the brim!'], gift: 'Lotus seed' },
   { id: 'bird', about: 'Carries news and letters between the mountain villages. Knows where the plums bloom first.', name: 'Bluebird', likes: 'Likes flowers and fruit.', wishes: ['floral', 'fruity'],
-    hello: ['Tweet-tweet! Flew over three mountains. Any tea?', 'Tweet! News from the valley: the plums are out!'],
+    hello: ['Tweet-tweet! Flew over three mountains. Any tea?', 'Tweet! News from the valley: the plums are out!', 'Tweet! The goat on the hill has a new bell!', 'Tweet-tweet! Fresh gossip, hot tea, deal?'],
     wish: { floral: 'Tweet! Something with flowers, like plums in bloom!', fruity: 'Tweet! Something fruity! I love berries!' },
     wrong: { bold: ['Tweet? Too heavy! I can’t fly on that!'], other: ['Tweet? No-no, not that one!', 'Tweet! Not that! Another one?'] },
-    thanks: ['Tweet! I’ll tell every mountain!', 'Tweet-tweet! Best tea in the valley!'],
+    thanks: ['Tweet! I’ll tell every mountain!', 'Tweet-tweet! Best tea in the valley!', 'Tweet! I’m so light I could fly backwards!'],
     more: ['Tweet-tweet! One more, then I fly!', 'Tweet! More! The third is the best!', 'Tweet! A drop more, please!'], gift: 'Blue feather' },
 ];
 /** Tastes that read as strong, and as fresh: a wrong tea is answered by what it is (the tea expert's note). */
@@ -89,7 +89,7 @@ export const toNextLevel = (s, id) => { const n = FRIEND_LEVELS[friendLevel(s, i
 
 /** What a guest pays: a little more than Bun's whim, more from a friend (×1.5, ×1.75, ×2). */
 export function guestZen(s, id, now) {
-  return Math.round((300 + 2400 * zenPerSecond(s, now)) * FRIEND_PAY[friendLevel(s, id)]);
+  return Math.round((300 + 2400 * zenPerSecond(s, now)) * FRIEND_PAY[friendLevel(s, id)] * (1 + plantBonus(s, 'guest')));
 }
 
 /** The guest on the deck now, or null. Saves from before visits had an hour keep theirs till the day ends. */
@@ -179,7 +179,7 @@ export function nextCupIn(s, now) {
  * a cup that gave nothing read as pointless). Returns the infusions so far, or 0.
  */
 export const MAX_POURS = 7;
-export const pourZen = (s, now) => Math.round(30 + 120 * zenPerSecond(s, now));
+export const pourZen = (s, now) => Math.round((30 + 120 * zenPerSecond(s, now)) * (1 + plantBonus(s, 'guest')));
 export const leafSpent = (s, now) => { const g = present(s, now); return !!g && (g.pours || 1) >= MAX_POURS; };
 export function pourMore(s, now) {
   const g = present(s, now);
