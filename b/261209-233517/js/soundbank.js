@@ -245,6 +245,14 @@ const EFFECTS = {
   tiredTap: () => normalise(wood(196, 0.14), 0.14),
   crane: () => normalise(crane(), 0.2),
   plop: () => normalise(plop(), 0.45),
+  // The kiln (js/ui/kiln.js): a part sticking on, the lid set down, a brick knocked out, and the ring of fired
+  // clay when tapped, high and clear for zhuni, soft and low for zisha (Dima).
+  pop: () => normalise(wood(740, 0.09), 0.3),
+  lidTok: () => normalise(wood(392, 0.14), 0.28),
+  brick: () => { const a = wood(150, 0.22); mix(a, rustle(0.35, 11), 0.01, 0.5); return normalise(a, 0.38); },
+  ringHigh: () => normalise(bell(tone(1318.5), 1.6, 0.1), 0.24),
+  ringMid: () => normalise(bell(tone(1046.5), 1.6, 0.1), 0.24),
+  ringLow: () => normalise(bell(tone(784), 1.4, 0.08), 0.22),
   slurp: () => normalise(slurp(), 0.22),
   horn: () => normalise(horn(), 0.16),
 };

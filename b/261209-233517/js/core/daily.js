@@ -10,7 +10,9 @@
 // taste in its tags satisfies him, for a reward; a wrong one gets a kind "not that one". When no tea
 // owned fits, the card names the cheapest one in the shop that does, so the whim is also a goal.
 import { TEAS, BY_ID } from './catalog.js';
-import { dayKey, zenPerSecond, canWater } from './game.js';
+import { dayKey, zenPerSecond, rewardIncome, MAX_LEVEL } from './game.js';
+/** Some owned cup or teapot is still below the top level. */
+const canStillUpgrade = (s) => [...s.cups.map((id) => `cup:${id}`), ...s.teaware.filter((id) => BY_ID.teaware[id].kind === 'vessel').map((id) => `vessel:${id}`)].some((k) => (s.levels[k] || 0) < MAX_LEVEL);
 
 /** Bun's cravings: a short line and the tea tags that answer it. */
 export const WHIMS = [
@@ -71,12 +73,11 @@ export const TASKS = {
   brew: { counter: 'days', line: 'Brew the tea of the day', goal: () => 1, when: (s, c) => !c.brewed },
   buy: { counter: 'bought', line: 'Buy something new', goal: () => 1 },
   tryon: { counter: 'tryons', line: 'Try something on in the wardrobe', goal: () => 1 },
-  upgrade: { counter: 'upgrades', line: 'Upgrade a cup or a teapot', goal: () => 1, when: (s) => s.cups.length > 0 && s.days.length >= 3 },
+  upgrade: { counter: 'upgrades', line: 'Upgrade a cup or a teapot', goal: () => 1, when: (s) => s.cups.length > 0 && s.days.length >= 3 && canStillUpgrade(s) },
   trip: { counter: 'trips', line: 'Go to another place', goal: () => 1, when: (s, c) => c.places > 1 },
   whim: { counter: 'whims', line: 'Give Bun the tea he wants', goal: () => 1, when: (s, c) => c.whimFits },
   pot: { counter: 'pots', line: 'Start infusions on a timer', goal: () => 1 },
   guest: { counter: 'guests', line: 'Treat the guest to tea', goal: () => 1, when: (s, c) => c.guestFits },
-  water: { counter: 'waters', line: 'Water the plants', goal: () => 1, when: (s, c) => c.canWater },
 };
 
 /** A small seeded random for the day, so the same day always gives the same picks. */
@@ -93,9 +94,9 @@ function rng(seed) {
 const pick = (r, list) => list[Math.floor(r() * list.length)];
 
 /** Rewards, from the table's income so they keep mattering (the tea of the day pays 150 + 30 minutes). */
-export const taskZen = (s, now) => Math.round(100 + 600 * zenPerSecond(s, now));
-export const bonusZen = (s, now) => Math.round(300 + 1800 * zenPerSecond(s, now));
-export const whimZen = (s, now) => Math.round(200 + 1800 * zenPerSecond(s, now));
+export const taskZen = (s, now) => Math.round(100 + rewardIncome(s, now, 600));
+export const bonusZen = (s, now) => Math.round(300 + rewardIncome(s, now, 1800));
+export const whimZen = (s, now) => Math.round(200 + rewardIncome(s, now, 1800));
 
 /** Bun's whim for a day: usually one a tea he owns answers, sometimes one that points to the shop. */
 function chooseWhim(s, r) {
@@ -122,7 +123,7 @@ export function today(s, now, ctx = {}) {
   const r = rng(`zentea/${day}`);
   const brewed = s.days.includes(day);
   const whim = chooseWhim(s, r);
-  const c = { places: ctx.places || 1, brewed, guestFits: !!ctx.guestFits, whimFits: !!whim && s.teas.some((id) => fits(WHIM[whim], id)), canWater: canWater(s, now) };
+  const c = { places: ctx.places || 1, brewed, guestFits: !!ctx.guestFits, whimFits: !!whim && s.teas.some((id) => fits(WHIM[whim], id)) };
   const able = Object.keys(TASKS).filter((k) => !TASKS[k].when || TASKS[k].when(s, c));
   // One about tapping Bun, then two others.
   const first = pick(r, able.filter((k) => k === 'tap' || k === 'peak'));

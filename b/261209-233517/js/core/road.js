@@ -2,7 +2,7 @@
 // sees what's ahead, but only one new thing speaks up each day). The day's tasks come on the second
 // day of play, the first guest on the third, the places and earned items at their days of tea. The
 // "Ahead" list in Today shows the next few; Bun teases the next one when it's a tea away.
-import { teaDay, zenPerSecond, isEarned, owns, teaSlots } from './game.js';
+import { teaDay, zenPerSecond, rewardIncome, isEarned, owns, teaSlots } from './game.js';
 import { CUPS, TEAS, ACCESSORIES, DECOR } from './catalog.js';
 import { FIRST_DAY } from './guests.js';
 
@@ -59,7 +59,7 @@ export function dayPlan(n) {
 }
 
 /** A zen bonus: 200 and 15 minutes of income, a fifth more each week; ×3 for the weekly bag. */
-export const bonusZen = (s, now, n) => Math.round((200 + 900 * zenPerSecond(s, now)) * (1 + 0.2 * Math.floor(n / 7)) * (n % 7 === 0 ? 3 : 1));
+export const bonusZen = (s, now, n) => Math.round((200 + rewardIncome(s, now, 900)) * (1 + 0.2 * Math.floor(n / 7)) * (n % 7 === 0 ? 3 : 1));
 
 const sold = (it) => it.price > 0 && !isEarned(it);
 /** The cheapest thing of `kind` not owned yet, as [kind, item], or null. */

@@ -52,6 +52,8 @@ export function wardrobeSheet(el, ctx) {
     if (owned(slot, id)) return `<span class="w-state">${t('Owned')}</span>`;
     if (it.earnedDays) return `<span class="w-state">${t('{a} / {b} days', { a: s.days.length, b: it.earnedDays })}</span>`;
     if (it.earnedGifts) return `<span class="w-state">${G.giftsOf(s, it.earnedGifts[0])} / ${it.earnedGifts[1]}</span>`;
+    const lock = G.opensOnDay(s, it);
+    if (lock) return `<span class="w-state">${LOCK}${t('{a} / {b} days', { a: s.days.length, b: lock })}</span>`;
     return `<span class="w-state price">${G.priceOf(it) > s.zen ? LOCK : ''}${zen(G.priceOf(it))}</span>`;
   }
 
@@ -62,7 +64,7 @@ export function wardrobeSheet(el, ctx) {
     const cardFor = (it) => {
       const id = it ? it.id : 'none';
       const isTrying = (trying[slot] ?? null) === (it ? it.id : null);
-      const dim = it && !owned(slot, it.id) && !G.isEarned(it) && !blur.has(it.id) && G.priceOf(it) > s.zen;
+      const dim = it && !owned(slot, it.id) && !G.isEarned(it) && !blur.has(it.id) && (G.priceOf(it) > s.zen || !!G.opensOnDay(s, it));
       return `<button class="w-card${isTrying ? ' trying' : ''}${blur.has(id) ? ' blur' : ''}${dim ? ' dim' : ''}${it && it.rarest ? ' rarest' : ''}" data-try="${id}">
         <span class="w-art">${cardArt(slot, it)}</span><span class="w-name">${it ? (slot === 'robe' ? it.name : tc(it.name)) : t('None')}</span>${cardState(slot, it)}</button>`;
     };
@@ -79,6 +81,8 @@ export function wardrobeSheet(el, ctx) {
     if (it.earnedDays) return `<span class="btn-wide static">${t('Brew tea on {n} days · {a} / {n}', { n: it.earnedDays, a: s.days.length })}</span>`;
     if (it.earnedGifts) return `<span class="btn-wide static">${t('{gift}: {a} / {n}', { gift: t(GU.GUEST[it.earnedGifts[0]].gift), a: G.giftsOf(s, it.earnedGifts[0]), n: it.earnedGifts[1] })}</span>`;
     const name = tab === 'robe' ? it.name : tc(it.name);
+    const lock = G.opensOnDay(s, it);
+    if (lock) return `<span class="btn-wide static">${LOCK} ${t('Legendary: after {n} days of tea · {a} / {n}', { n: lock, a: s.days.length })}</span>`;
     if (G.priceOf(it) > s.zen) return `<span class="btn-wide static">${LOCK} ${t('Not enough zen yet')} · ${zen(G.priceOf(it))}</span>`;
     return `<button class="btn-wide gold" data-buy>${t('Buy {name} for {n} zen', { name, n: zen(G.priceOf(it)) })}</button>`;
   }

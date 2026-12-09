@@ -43,6 +43,8 @@ const label = (s, it) => {
   if (it.withFirstPlant) return t('With the first plant');
   if (it.earnedLevel != null) return t('At {level}', { level: t(LEVELS[it.earnedLevel].name) });
   if (it.earnedGuest) return t('From {name}', { name: tc(GU.GUEST[it.earnedGuest[0]].name) });
+  const lock = G.opensOnDay(s, it);
+  if (lock) return t('{a} / {b} days', { a: s.days.length, b: lock });
   return t('{n} zen', { n: zen(G.priceOf(it)) });
 };
 // Flat things get a wider card picture (iOS DecorShopList).
@@ -139,6 +141,9 @@ function drawBar(ctx, scrollToPick = false) {
     action = `<span class="tryon-label">${t('Unlocks when Bun reaches {level}', { level: t(LEVELS[it.earnedLevel].name) })}</span>`;
   } else if (it.earnedGuest) {
     action = `<span class="tryon-label">${friendGift(s, it.earnedGuest)}</span>`;
+  } else if (G.opensOnDay(s, it)) {
+    const lock = G.opensOnDay(s, it);
+    action = `<span class="tryon-label">${LOCK} ${t('Legendary: after {n} days of tea · {a} / {n}', { n: lock, a: s.days.length })}</span>`;
   } else if (G.priceOf(it) <= s.zen) {
     action = `<button class="tryon-buy" data-buy>${t('Buy {name} for {n} zen', { name: tc(it.name), n: zen(G.priceOf(it)) })}</button>`;
   } else action = `<span class="tryon-label">${t('Not enough zen yet')}</span>`;
@@ -255,17 +260,10 @@ export function roomStyle(s) {
 // ---------------------------------------------------------------- the plant's card
 
 /** Tapping the plant on the deck: the plant in its pot, large, what each is, and ways to change them. */
-/** Where a plant stands on its way to bloom: "In bloom" in gold, or "Watered 2 / 5 · bloom gives half the bonus off the deck". */
-function bloomLine(s, it) {
-  if (!G.owns(s, 'plant', it.id)) return '';
-  if (G.blooming(s, it.id)) return `<div class="pc-bloom on">${t('In bloom')}</div>`;
-  return `<div class="pc-bloom">${t('Watered {n} / {m}', { n: G.waterings(s, it.id), m: G.bloomAt(it) })} · ${t('in bloom it helps off the deck too')}</div>`;
-}
-
 export function plantSheet(el, ctx) {
   const s = ctx.state;
   const plant = BY_ID.plant[s.deco.plant], pot = BY_ID.pot[s.deco.pot];
-  const part = (it, what) => `<div class="pc-part"><div class="pc-kind ${it.tier}">${t(what)}</div><div class="pc-name">${tc(it.name)}</div>${it.kind === 'plant' && it.bonus ? `<div class="pc-effect">${plantEffect(it)}</div>${bloomLine(s, it)}` : ''}<p>${tc(it.fact)}</p></div>`;
+  const part = (it, what) => `<div class="pc-part"><div class="pc-kind ${it.tier}">${t(what)}</div><div class="pc-name">${tc(it.name)}</div>${it.kind === 'plant' && it.bonus ? `<div class="pc-effect">${plantEffect(it)}</div>` : ''}<p>${tc(it.fact)}</p></div>`;
   // Nothing here yet: the pine in its cobalt pot, faint, as a promise; only "Choose a plant".
   const bare = s.deco.pot === 'none';
   el.innerHTML = `<div class="pc-top"><div class="pc-art${bare ? ' pc-ghost' : ''}">${bare ? A.plantSVG('pine', 'cobalt', { size: 112 }) : A.plantSVG(s.deco.plant, s.deco.pot, { size: 112 })}</div>

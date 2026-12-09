@@ -205,7 +205,7 @@ function handleArt([d, w], col, lo, hi, nodes) {
 }
 
 /** The knob of each kind, centred on x 38, standing on y. */
-function knobArt(kind, y, grad, col, lo, hi, gold) {
+export function knobArt(kind, y, grad, col, lo, hi, gold) {
   switch (kind) {
     case 'ball':
       return E(38, y - 0.4, 2.6, 0.9, lo) + `<rect x="36.4" y="${num(y - 2.4)}" width="3.2" height="2.2" fill="${lo}"/>`
@@ -232,10 +232,16 @@ function knobArt(kind, y, grad, col, lo, hi, gold) {
   return '';
 }
 
-/** A teapot's shapes in its 80×64 box (no <svg>). `lid: false` leaves it open, for brewing. */
-export function teapotShapes(shape, catalogueClay, { lid = true, lidOnly = false } = {}) {
-  const pot = POTS[shape] || POTS.xishi;
-  const clay = pot.clay || catalogueClay;
+/**
+ * A teapot's shapes in its 80×64 box (no <svg>). `lid: false` leaves it open, for brewing.
+ * For the kiln (js/ui/kiln.js): `clay` forces the clay's colour, `plain` drops the bought pot's decoration
+ * (the dragon, the Ru glaze and crackle; lotus petals and bamboo nodes are its shape and stay), `paint` is the
+ * player's own painting, drawn on the body under the sheen, and `raw` shows it unfired: paler and matte.
+ */
+export function teapotShapes(shape, catalogueClay, { lid = true, lidOnly = false, clay: forced = null, plain = false, paint = '', raw = false } = {}) {
+  const base = POTS[shape] || POTS.xishi;
+  const pot = plain ? { ...base, glaze: false, lidDeco: false, deco: shape === 'lotus' || shape === 'bamboo' ? base.deco : null } : base;
+  const clay = raw ? mix(forced || base.clay || catalogueClay, '#E8DCC8', 0.22) : forced || pot.clay || catalogueClay;
   const dark = luma(clay) < 70;
   const hi = mix(clay, '#ffffff', dark ? 0.28 : 0.3), lo = shade(clay, dark ? 0.55 : 0.62), deep = shade(clay, 0.45);
   const n = ++uid, body = `tpb${n}`, spout = `tps${n}`, sheen = `tph${n}`, clip = `tpc${n}`, goldG = `tpg${n}`;
@@ -274,7 +280,8 @@ export function teapotShapes(shape, catalogueClay, { lid = true, lidOnly = false
     inside += S(a, dark ? '#000' : deep, 0.45, { o: dark ? 0.4 : 0.3 }) + S(b, '#fff', 0.4, { o: dark ? 0.07 : 0.2 });
   }
   if (pot.deco) inside += pot.deco(clay, lo, hi);
-  inside += E(29, 33, 11, 7, `url(#${sheen})`) + E(27.2, 31.4, 3.2, 1.6, '#fff', pot.glaze ? 0.55 : dark ? 0.22 : 0.32);
+  inside += paint;
+  if (!raw) inside += E(29, 33, 11, 7, `url(#${sheen})`) + E(27.2, 31.4, 3.2, 1.6, '#fff', pot.glaze ? 0.55 : dark ? 0.22 : 0.32);
   // the lower right in shadow, under the light
   inside += P(`M${38} 60 C55 60 64 52 62 38 C60 50 52 57 38 58Z`, deep, 0.18);
   g += `<g clip-path="url(#${clip})">${inside}</g>`;
@@ -306,6 +313,9 @@ export function teapotShapes(shape, catalogueClay, { lid = true, lidOnly = false
   g += knobArt(pot.knob, top + 0.3, G, clay, lo, hi, pot.knobGold ? goldG : null);
   return g;
 }
+
+/** Each pot's body outline, for the kiln: painting is kept on it. */
+export const TEAPOT_BODY = Object.fromEntries(Object.entries(POTS).map(([id, p]) => [id, p.body]));
 
 /** Where each pot's opening is, for the brewing screen's tea surface. */
 export const TEAPOT_OPENING = Object.fromEntries(Object.entries(POTS).map(([id, p]) => [id, [p.open[0], p.open[1], p.open[2]]]));

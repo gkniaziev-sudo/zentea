@@ -15,6 +15,8 @@ import { streaks } from './misc.js';
 import { artFor } from './shop.js';
 import { config } from '../config.js';
 import { INVITE_PARAM } from '../core/invite.js';
+import { kilnPotSVG } from '../art/kiln.js';
+import { potName } from './kiln.js';
 
 export const STAT_MAX = 6;
 const DEFAULT_STATS = ['days', 'streak', 'longest', 'taps', 'earned', 'teas'];
@@ -46,7 +48,9 @@ function shelfChoices(s) {
   const vessels = s.teaware.map((id) => BY_ID.teaware[id]).filter((v) => v.kind === 'vessel').map((it) => ['vessel', it]);
   const cups = s.cups.map((id) => ['cup', BY_ID.cup[id]]);
   const teas = s.teas.map((id) => ['tea', BY_ID.tea[id]]);
-  return [...vessels, ...cups, ...teas].sort((a, b) => (b[1].price || 0) - (a[1].price || 0));
+  // Teapots of one's own (the kiln) come first: nothing is dearer than one's own.
+  const own = (s.kiln?.pots || []).map((p) => ['kiln', { ...p, name: potName(p), price: Infinity }]);
+  return [...own, ...[...vessels, ...cups, ...teas].sort((a, b) => (b[1].price || 0) - (a[1].price || 0))];
 }
 const keyOf = ([kind, it]) => `${kind}:${it.id}`;
 
@@ -101,6 +105,7 @@ export function profileSheet(el, ctx) {
     const choices = shelfChoices(s);
     const piece = (key) => {
       const [kind, id] = key.split(':');
+      if (kind === 'kiln') { const p = s.kiln.pots.find((q) => q.id === id); return `<div class="pf-piece"><div class="pf-piece-art">${kilnPotSVG(p, 54)}</div><span>${esc(potName(p))}</span></div>`; }
       const it = kind === 'vessel' ? BY_ID.teaware[id] : BY_ID[kind][id];
       return `<div class="pf-piece"><div class="pf-piece-art">${artFor(kind === 'vessel' ? 'teaware' : kind, it, 54, kind === 'cup' ? G.cupMilestones(s, id) : 0)}</div><span>${tc(it.name)}</span></div>`;
     };
@@ -132,7 +137,7 @@ export function profileSheet(el, ctx) {
         <div class="pf-chips">${Object.keys(all).map((k) => `<button class="pf-chip" data-stat="${k}" aria-pressed="${draft.stats.includes(k)}">${all[k][1]}</button>`).join('')}</div>
         <div class="pf-label">${t('On the shelf')} <span class="pf-count">${draft.shelf.length}/${SHELF_MAX}</span></div>
         <div class="pf-pick">${choices.length ? choices.map((c) => { const k = keyOf(c); const on = draft.shelf.includes(k);
-          return `<button class="pf-pick-item" data-piece="${k}" aria-pressed="${on}" aria-label="${esc(tc(c[1].name))}">${artFor(c[0] === 'vessel' ? 'teaware' : c[0], c[1], 40)}${on ? `<i>${draft.shelf.indexOf(k) + 1}</i>` : ''}</button>`; }).join('') : `<p class="pf-empty">${t('Buy tea or teaware to put it here.')}</p>`}</div>
+          return `<button class="pf-pick-item" data-piece="${k}" aria-pressed="${on}" aria-label="${esc(c[0] === 'kiln' ? c[1].name : tc(c[1].name))}">${c[0] === 'kiln' ? kilnPotSVG(c[1], 40) : artFor(c[0] === 'vessel' ? 'teaware' : c[0], c[1], 40)}${on ? `<i>${draft.shelf.indexOf(k) + 1}</i>` : ''}</button>`; }).join('') : `<p class="pf-empty">${t('Buy tea or teaware to put it here.')}</p>`}</div>
         <button class="pf-done" data-done ${problem ? 'disabled' : ''}>${t('Done')}</button>
       </div>`;
   }
