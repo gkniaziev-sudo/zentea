@@ -53,6 +53,17 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @keyframes altargrow { 0% { filter: brightness(1); } 30% { filter: brightness(1.6) drop-shadow(0 0 10px #F2B652); } 100% { filter: brightness(1); } }
 /* Only the pot and the middle of the plant: a tap that misses Bun on his right used to open the plant's card (the user's note). */
 .plant-hit { position: absolute; left: 294px; top: 540px; width: 66px; height: 112px; border: 0; background: none; padding: 0; }
+/* The day's watering (Dec 9, 2026, with the greenhouse): a drop over the plant while one owned isn't in bloom and today's watering waits. */
+.water-drop { position: absolute; left: 308px; top: 494px; width: 38px; height: 38px; border-radius: 50%; padding: 6px 8px 5px; border: 1.5px solid rgba(242, 182, 82, 0.9); background: radial-gradient(circle at 40% 35%, #FFF7E6, #F4DFC0 70%); box-shadow: 0 3px 10px rgba(30, 18, 10, 0.35), 0 0 0 4px rgba(124, 195, 230, 0.18); z-index: 3; animation: dropBob 2.6s ease-in-out infinite; }
+.water-drop[hidden] { display: none; }
+.water-drop svg { width: 100%; height: 100%; display: block; }
+@keyframes dropBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+.trying .water-drop, .delivering .water-drop, .brewing .water-drop { display: none; }
+.plant-watered { animation: plantWatered 1.6s ease-out; }
+@keyframes plantWatered { 0% { filter: brightness(1); } 35% { filter: brightness(1.25) saturate(1.2) drop-shadow(0 0 8px rgba(124, 195, 230, 0.8)); } 100% { filter: brightness(1); } }
+.water-fall { position: absolute; width: 5px; height: 8px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: #7CC3E6; pointer-events: none; z-index: 3; animation: waterFall 0.9s ease-in forwards; }
+@keyframes waterFall { 0% { opacity: 0; transform: translateY(0); } 20% { opacity: 0.95; } 100% { opacity: 0; transform: translateY(70px); } }
+@media (prefers-reduced-motion: reduce) { .water-drop { animation: none; } .water-fall { animation: none; opacity: 0; } }
 /* The tea table opens its card; it starts below the cushion's front so a tap meant for Bun never lands here (iOS). */
 .guest-hit { position: absolute; left: 6px; top: 668px; width: 92px; height: 96px; border: 0; background: none; padding: 0; }
 .guest-layer { z-index: 2; }
@@ -106,10 +117,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .bubble {
   position: absolute; left: 218px; bottom: calc(844px - 506px + var(--bun-lift, 0px)); top: auto; transform: translate(0, 6px); max-width: 160px; width: max-content;
   background: #FFF6E4; color: var(--ink); font-size: 14px; line-height: 1.28; font-weight: 500;
-  padding: 8px 12px; border-radius: 18px 18px 18px 6px; text-align: left; opacity: 0; transition: opacity 0.35s, transform 0.35s, bottom 0.6s; pointer-events: none;
+  padding: 8px 12px; border-radius: 18px 18px 18px 0; text-align: left; opacity: 0; transition: opacity 0.35s, transform 0.35s, bottom 0.6s; pointer-events: none;
   border: 1.5px solid #C9A574; box-shadow: 0 4px 14px rgba(40, 18, 8, 0.28); z-index: 4;
 }
-.bubble::after { content: ""; position: absolute; left: 6px; bottom: -9px; width: 12px; height: 11px; background: #FFF6E4; border-left: 1.5px solid #C9A574; border-bottom: 1.5px solid #C9A574; border-bottom-left-radius: 10px; transform: skewX(28deg); }
+/* The tail: a sharp point straight out of the bubble's square bottom-left corner, leaning a little left to
+   Bun (the user's note, Dec 9, 2026: the rounded skewed one read badly). Its left edge continues the bubble's. */
+.bubble::after { content: ""; position: absolute; left: -8.5px; bottom: -16px; width: 22px; height: 16px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='16' viewBox='0 0 22 16'%3E%3Cpath d='M7.75 0 L0.75 15.5 L22 0Z' fill='%23FFF6E4'/%3E%3Cpath d='M7.75 0 L0.75 15.5 L22 0' fill='none' stroke='%23C9A574' stroke-width='1.5' stroke-linejoin='miter'/%3E%3C/svg%3E") no-repeat; }
 .bubble.show { opacity: 1; transform: translate(0, 0); }
 
 /* ---------- "+N", sparks ---------- */
@@ -607,6 +620,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .dc-card { position: relative; }
 .dc-effect { font-size: 10.5px; line-height: 1.15; color: #F3C878; text-align: center; max-width: 100%; }
 .tryon-effect { margin: -2px 2px 0; font-size: 13px; color: #F3C878; text-align: center; }
+/* Bloom under a plant's effect. */
+.pc-bloom { font-size: 11.5px; color: #CFE6F2; margin: 2px 0 4px; }
+.pc-bloom.on { color: #F3C878; font-weight: 600; }
 .pc-ghost { opacity: 0.32; filter: grayscale(0.4); }
 .pc-effect { margin-top: 2px; font-size: 13.5px; font-weight: 600; color: #F3C878; }
 /* Comfort (game.js): a little house with a heart and the piece's points, in the card's corner. */
@@ -751,6 +767,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .tc-art { height: 70px; }
 .pc-change { display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; }
 .pc-change.gold { border-color: #F2B652; color: #F2B652; }
+.pc-change.pc-wide { display: flex; width: 100%; margin-top: 8px; border-color: rgba(243, 200, 120, 0.7); color: #F3C878; }
 .tc-rule { height: 1px; margin: 16px 0 14px; background: rgba(255, 248, 236, 0.12); }
 .tc-things { display: flex; align-items: flex-end; gap: 6px; margin: 8px 0; }
 .tc-things svg { display: block; }
@@ -993,7 +1010,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* The guest's line, over the guest at the deck's left corner; the tail points down at them. */
 .bubble.guest-say { left: 96px; bottom: auto; transform: translate(-6px, 0); max-width: 190px; font-size: 14px; border-radius: 6px 18px 18px 18px; z-index: 5; }
 .bubble.guest-say.show { transform: translate(0, 0); }
-.bubble.guest-say::after { left: -9px; top: 6px; bottom: auto; width: 11px; height: 12px; border-left: 1.5px solid #C9A574; border-bottom: 1.5px solid #C9A574; border-bottom-left-radius: 10px; transform: skewY(-28deg); }
+.bubble.guest-say::after { background: #FFF6E4; left: -9px; top: 6px; bottom: auto; width: 11px; height: 12px; border-left: 1.5px solid #C9A574; border-bottom: 1.5px solid #C9A574; border-bottom-left-radius: 10px; transform: skewY(-28deg); }
 
 /* Several levels at once under the Upgrade button: to the next ×2, and all in. */
 .up-multi { display: flex; gap: 8px; margin-top: 8px; }
@@ -1267,3 +1284,51 @@ button.gu-row { width: 100%; background: none; border: 0; border-top: 1px solid 
 .cd-bead { transform-box: fill-box; transform-origin: center; animation: cdbead 2.8s ease-in-out infinite alternate; }
 @keyframes cdbead { from { opacity: 0.55; transform: scale(0.85); } to { opacity: 1; transform: scale(1.12); } }
 @media (prefers-reduced-motion: reduce) { .cd-bead { animation: none; } }
+
+/* The greenhouse (Dec 9, 2026): a full screen like "My collection", every plant at once; a tap brings the camera in. */
+.sheet.sheet-greenhouse { height: 100%; max-height: 100%; border-radius: 0; padding: 0; overflow: hidden; background: linear-gradient(#3A2416, #1E120A); }
+.gh-room { position: relative; height: 100%; display: flex; flex-direction: column; color: var(--cream); }
+.gh-stage { position: relative; flex: none; height: min(131vw, 62vh); overflow: hidden; }
+.gh-world { position: absolute; inset: 0; transform-origin: 0 0; transition: transform 0.75s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.gh-back, .gh-plants { position: absolute; inset: 0; }
+.gh-back svg, .gh-plants svg { display: block; width: 100%; height: 100%; }
+.gh-plants svg { pointer-events: none; }
+.gh-p { pointer-events: auto; cursor: pointer; outline: none; }
+.gh-sway, .gh-sway2 { transform-origin: 50px 89px; }
+.gh-p { transition: opacity 0.5s; } .gh-p.veil { opacity: 0.2; }
+.gh-p.live .gh-sway, .gh-p.live .gh-sway2 { animation: plantsway 7.4s ease-in-out infinite; }
+.gh-p.live .gh-sway2 { animation-duration: 3.3s; animation-delay: -1s; --lean: 0.26deg; }
+.gh-head { position: absolute; left: 0; right: 0; top: 0; padding: calc(var(--safe-top) + 10px) 16px 26px; display: flex; justify-content: space-between; align-items: flex-start; background: linear-gradient(rgba(20, 12, 8, 0.62), rgba(20, 12, 8, 0)); pointer-events: none; }
+.gh-head .cl-close { pointer-events: auto; }
+.gh-head .cl-title, .gh-head .cl-count { text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5); }
+.gh-step { position: absolute; top: 52%; width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(30, 18, 10, 0.5); color: var(--cream); display: none; place-items: center; }
+.gh-stage.zoomed .gh-step { display: grid; }
+.gh-step.prev { left: 8px; } .gh-step.next { right: 8px; }
+.gh-floor { flex: 1; overflow-y: auto; padding: 10px 18px calc(var(--safe-bottom, 0px) + 18px); }
+.gh-hint { margin: 2px 0 12px; font-size: 14px; color: var(--muted); text-align: center; }
+.gh-water { width: 100%; display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 8px; border-radius: 16px; border: 1.5px solid rgba(244, 223, 192, 0.18); background: rgba(244, 223, 192, 0.06); color: var(--cream); font: inherit; text-align: left; }
+.gh-water span { display: grid; gap: 1px; }
+.gh-water b { font-size: 16px; font-weight: 600; }
+.gh-water small { font-size: 12.5px; color: var(--muted); }
+.gh-water svg { flex: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.4)); }
+.gh-water.ready { border-color: var(--jade); background: rgba(94, 156, 130, 0.18); }
+.gh-water.ready svg { animation: canBob 2.4s ease-in-out infinite; filter: drop-shadow(0 0 8px rgba(255, 226, 150, 0.7)); }
+.gh-water:disabled { opacity: 0.6; }
+@keyframes canBob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-3px) rotate(-4deg); } }
+.gh-more { display: block; width: 100%; min-height: 44px; margin-top: 10px; border: 0; background: none; color: #F3C878; font: inherit; font-size: 15px; font-weight: 600; }
+.gh-all { margin-top: 12px; text-align: center; color: #F3C878; font-weight: 600; }
+.gh-out { border: 0; background: none; padding: 2px 0 8px; color: var(--muted); font: inherit; font-size: 14px; font-weight: 600; }
+.gh-kicker { font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.gh-kicker.rare { color: #8FB8E0; } .gh-kicker.legendary { color: #E0A8F0; }
+.gh-name { font-size: 22px; font-weight: 700; margin-top: 2px; }
+.gh-effect { color: #F3C878; font-weight: 600; margin-top: 3px; }
+.gh-effect small { color: var(--muted); font-weight: 500; }
+.gh-bloom { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13.5px; color: var(--muted); }
+.gh-bloom.on { color: #F3C878; }
+.gh-drops { display: inline-flex; gap: 2px; flex: none; }
+.gh-fact { margin: 8px 0 0; font-size: 14px; line-height: 1.4; color: rgba(244, 223, 192, 0.85); }
+.gh-floor .pc-buttons { margin-top: 12px; }
+.pc-here { flex: 1; min-height: 48px; display: grid; place-items: center; border-radius: 14px; border: 1.6px solid rgba(243, 200, 120, 0.7); background: rgba(243, 200, 120, 0.1); color: #F3C878; font-size: 16px; font-weight: 600; }
+.pc-gift { margin: 0; font-size: 13.5px; color: var(--muted); }
+.dc-link { margin-left: auto; border: 0; background: none; color: #F3C878; font: inherit; font-size: 13px; font-weight: 600; padding: 4px 0; }
+@media (prefers-reduced-motion: reduce) { .gh-water.ready svg, .gh-p.live .gh-sway, .gh-p.live .gh-sway2 { animation: none; } .gh-world { transition: opacity 0.4s; } }

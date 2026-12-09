@@ -285,6 +285,7 @@ export function shopSheet(el, ctx, arg = {}) {
     const b = e.target.closest('button, [data-card]');
     if (!b) return;
     if (b.dataset.close != null) { ctx.close(); return; }
+    if (b.dataset.greenhouse != null) { ctx.openSheet('greenhouse'); return; }
     if (b.dataset.try) { const [k, id] = b.dataset.try.split(':'); tryOn(ctx, k, id); return; }
     if (b.dataset.tab) { tab = b.dataset.tab; view = null; draw(); return; }
     if (b.dataset.need) {
