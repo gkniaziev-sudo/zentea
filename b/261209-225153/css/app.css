@@ -54,16 +54,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* Only the pot and the middle of the plant: a tap that misses Bun on his right used to open the plant's card (the user's note). */
 .plant-hit { position: absolute; left: 294px; top: 540px; width: 66px; height: 112px; border: 0; background: none; padding: 0; }
 /* The day's watering (Dec 9, 2026, with the greenhouse): a drop over the plant while one owned isn't in bloom and today's watering waits. */
-.water-drop { position: absolute; left: 308px; top: 494px; width: 38px; height: 38px; border-radius: 50%; padding: 6px 8px 5px; border: 1.5px solid rgba(242, 182, 82, 0.9); background: radial-gradient(circle at 40% 35%, #FFF7E6, #F4DFC0 70%); box-shadow: 0 3px 10px rgba(30, 18, 10, 0.35), 0 0 0 4px rgba(124, 195, 230, 0.18); z-index: 3; animation: dropBob 2.6s ease-in-out infinite; }
-.water-drop[hidden] { display: none; }
-.water-drop svg { width: 100%; height: 100%; display: block; }
-@keyframes dropBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
-.trying .water-drop, .delivering .water-drop, .brewing .water-drop { display: none; }
-.plant-watered { animation: plantWatered 1.6s ease-out; }
-@keyframes plantWatered { 0% { filter: brightness(1); } 35% { filter: brightness(1.25) saturate(1.2) drop-shadow(0 0 8px rgba(124, 195, 230, 0.8)); } 100% { filter: brightness(1); } }
-.water-fall { position: absolute; width: 5px; height: 8px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: #7CC3E6; pointer-events: none; z-index: 3; animation: waterFall 0.9s ease-in forwards; }
-@keyframes waterFall { 0% { opacity: 0; transform: translateY(0); } 20% { opacity: 0.95; } 100% { opacity: 0; transform: translateY(70px); } }
-@media (prefers-reduced-motion: reduce) { .water-drop { animation: none; } .water-fall { animation: none; opacity: 0; } }
 /* The tea table opens its card; it starts below the cushion's front so a tap meant for Bun never lands here (iOS). */
 .guest-hit { position: absolute; left: 6px; top: 668px; width: 92px; height: 96px; border: 0; background: none; padding: 0; }
 .guest-layer { z-index: 2; }
@@ -304,6 +294,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* Owned cups and vessels say they open a card with their upgrade: players didn't find it by tapping the row. */
 .row-up { margin-top: 3px; font-size: 12.5px; font-weight: 600; color: #CDBBA0; }
 .row-up.can { color: var(--gold); }
+.row-up.top { color: #F3C878; }
 .row-name.t-legendary { color: #F2D58A; }
 .row-sub { font-size: 12px; color: #B9A88C; margin-top: 1px; }
 .row-fact { font-size: 13px; line-height: 1.3; margin-top: 3px; color: var(--muted); }
@@ -621,8 +612,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .dc-effect { font-size: 10.5px; line-height: 1.15; color: #F3C878; text-align: center; max-width: 100%; }
 .tryon-effect { margin: -2px 2px 0; font-size: 13px; color: #F3C878; text-align: center; }
 /* Bloom under a plant's effect. */
-.pc-bloom { font-size: 11.5px; color: #CFE6F2; margin: 2px 0 4px; }
-.pc-bloom.on { color: #F3C878; font-weight: 600; }
 .pc-ghost { opacity: 0.32; filter: grayscale(0.4); }
 .pc-effect { margin-top: 2px; font-size: 13.5px; font-weight: 600; color: #F3C878; }
 /* Comfort (game.js): a little house with a heart and the piece's points, in the card's corner. */
@@ -767,6 +756,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .tc-art { height: 70px; }
 .pc-change { display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; }
 .pc-change.gold { border-color: #F2B652; color: #F2B652; }
+.pc-change.pc-wide { display: flex; width: 100%; margin-top: 8px; border-color: rgba(243, 200, 120, 0.7); color: #F3C878; }
 .tc-rule { height: 1px; margin: 16px 0 14px; background: rgba(255, 248, 236, 0.12); }
 .tc-things { display: flex; align-items: flex-end; gap: 6px; margin: 8px 0; }
 .tc-things svg { display: block; }
@@ -1284,48 +1274,116 @@ button.gu-row { width: 100%; background: none; border: 0; border-top: 1px solid 
 @keyframes cdbead { from { opacity: 0.55; transform: scale(0.85); } to { opacity: 1; transform: scale(1.12); } }
 @media (prefers-reduced-motion: reduce) { .cd-bead { animation: none; } }
 
-/* The greenhouse (Dec 9, 2026): a full screen like "My collection", the plant large on its stand. */
+/* The greenhouse (Dec 9, 2026): a full screen like "My collection", every plant at once; a tap brings the camera in. */
 .sheet.sheet-greenhouse { height: 100%; max-height: 100%; border-radius: 0; padding: 0; overflow: hidden; background: linear-gradient(#3A2416, #1E120A); }
 .gh-room { position: relative; height: 100%; display: flex; flex-direction: column; color: var(--cream); }
 .gh-stage { position: relative; flex: none; height: min(131vw, 62vh); overflow: hidden; }
-.gh-back, .gh-track { position: absolute; inset: 0; }
-.gh-back svg, .gh-slide svg { display: block; width: 100%; height: 100%; }
-.gh-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
-.gh-track::-webkit-scrollbar { display: none; }
-.gh-slide { flex: none; width: 100%; height: 100%; scroll-snap-align: center; scroll-snap-stop: always; }
-.gh-plantbox.missing { filter: saturate(0.3) brightness(0.62); opacity: 0.85; }
+.gh-world { position: absolute; inset: 0; transform-origin: 0 0; transition: transform 0.75s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.gh-back, .gh-plants { position: absolute; inset: 0; }
+.gh-back svg, .gh-plants svg { display: block; width: 100%; height: 100%; }
+.gh-plants svg { pointer-events: none; }
+.gh-p { pointer-events: auto; cursor: pointer; outline: none; }
+.gh-sway, .gh-sway2 { transform-origin: 50px 89px; }
+.gh-p { transition: opacity 0.5s; } .gh-p.veil { opacity: 0.2; }
+.gh-p.live .gh-sway, .gh-p.live .gh-sway2 { animation: plantsway 7.4s ease-in-out infinite; }
+.gh-p.live .gh-sway2 { animation-duration: 3.3s; animation-delay: -1s; --lean: 0.26deg; }
 .gh-head { position: absolute; left: 0; right: 0; top: 0; padding: calc(var(--safe-top) + 10px) 16px 26px; display: flex; justify-content: space-between; align-items: flex-start; background: linear-gradient(rgba(20, 12, 8, 0.62), rgba(20, 12, 8, 0)); pointer-events: none; }
 .gh-head .cl-close { pointer-events: auto; }
 .gh-head .cl-title, .gh-head .cl-count { text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5); }
-.gh-step { position: absolute; top: 56%; width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(30, 18, 10, 0.45); color: var(--cream); display: grid; place-items: center; }
+.gh-step { position: absolute; top: 52%; width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(30, 18, 10, 0.5); color: var(--cream); display: none; place-items: center; }
+.gh-stage.zoomed .gh-step { display: grid; }
 .gh-step.prev { left: 8px; } .gh-step.next { right: 8px; }
-.gh-can { position: absolute; left: 8px; bottom: 4px; border: 0; background: none; padding: 0; display: grid; justify-items: center; color: var(--cream); font: inherit; }
-.gh-can svg { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.4)); }
-.gh-can:disabled { opacity: 0.55; }
-.gh-can.ready svg { animation: canBob 2.4s ease-in-out infinite; filter: drop-shadow(0 0 8px rgba(255, 226, 150, 0.8)); }
-@keyframes canBob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-3px) rotate(-4deg); } }
-.gh-can-label { margin-top: -2px; padding: 1px 8px; border-radius: 10px; background: rgba(30, 18, 10, 0.6); font-size: 11.5px; font-weight: 600; }
-.gh-can.ready .gh-can-label { background: #5E9C82; }
-.gh-fall { top: auto; }
-.gh-thumbs { flex: none; display: flex; gap: 6px; overflow-x: auto; padding: 10px 12px 6px; scrollbar-width: none; }
-.gh-thumbs::-webkit-scrollbar { display: none; }
-.gh-thumb { position: relative; flex: none; width: 50px; height: 56px; border-radius: 12px; border: 1.5px solid transparent; background: rgba(244, 223, 192, 0.06); display: grid; place-items: center; padding: 0; }
-.gh-thumb:not(.owned) svg { opacity: 0.45; }
-.gh-thumb.on { border-color: #F3C878; background: rgba(243, 200, 120, 0.14); }
-.gh-home { position: absolute; top: 4px; left: 4px; width: 7px; height: 7px; border-radius: 50%; background: #F3C878; }
-.gh-star { position: absolute; top: 1px; right: 4px; font-size: 11px; color: #FFE29A; }
-.gh-panel { flex: 1; overflow-y: auto; padding: 4px 18px calc(var(--safe-bottom, 0px) + 18px); }
+.gh-floor { flex: 1; overflow-y: auto; padding: 10px 18px calc(var(--safe-bottom, 0px) + 18px); }
+.gh-hint { margin: 2px 0 12px; font-size: 14px; color: var(--muted); text-align: center; }
+.gh-more { display: block; width: 100%; min-height: 44px; margin-top: 10px; border: 0; background: none; color: #F3C878; font: inherit; font-size: 15px; font-weight: 600; }
+.gh-all { margin-top: 12px; text-align: center; color: #F3C878; font-weight: 600; }
+.gh-out { border: 0; background: none; padding: 2px 0 8px; color: var(--muted); font: inherit; font-size: 14px; font-weight: 600; }
 .gh-kicker { font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 .gh-kicker.rare { color: #8FB8E0; } .gh-kicker.legendary { color: #E0A8F0; }
 .gh-name { font-size: 22px; font-weight: 700; margin-top: 2px; }
 .gh-effect { color: #F3C878; font-weight: 600; margin-top: 3px; }
 .gh-effect small { color: var(--muted); font-weight: 500; }
-.gh-bloom { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13.5px; color: var(--muted); }
-.gh-bloom.on { color: #F3C878; }
-.gh-drops { display: inline-flex; gap: 2px; flex: none; }
 .gh-fact { margin: 8px 0 0; font-size: 14px; line-height: 1.4; color: rgba(244, 223, 192, 0.85); }
-.gh-panel .pc-buttons { margin-top: 12px; }
+.gh-floor .pc-buttons { margin-top: 12px; }
 .pc-here { flex: 1; min-height: 48px; display: grid; place-items: center; border-radius: 14px; border: 1.6px solid rgba(243, 200, 120, 0.7); background: rgba(243, 200, 120, 0.1); color: #F3C878; font-size: 16px; font-weight: 600; }
 .pc-gift { margin: 0; font-size: 13.5px; color: var(--muted); }
 .dc-link { margin-left: auto; border: 0; background: none; color: #F3C878; font: inherit; font-size: 13px; font-weight: 600; padding: 4px 0; }
-@media (prefers-reduced-motion: reduce) { .gh-can.ready svg { animation: none; } }
+.gh-rule { margin: -4px 0 12px; font-size: 13px; color: #F3C878; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .gh-p.live .gh-sway, .gh-p.live .gh-sway2 { animation: none; } .gh-world { transition: opacity 0.4s; } }
+
+/* The potter's kiln (js/ui/kiln.js): a workbench in a warm clay-dusty room, the pot large in raw clay. */
+.sheet.sheet-kiln { height: 100%; max-height: 100%; border-radius: 0; padding: 0; overflow: hidden; background: radial-gradient(120% 60% at 50% 30%, #4A2E1E, #24150D 70%, #170D08); }
+.kl-room { height: 100%; display: flex; flex-direction: column; padding-top: var(--safe-top); color: var(--cream); }
+.kl-head { display: flex; align-items: center; gap: 10px; padding: 8px 16px 6px; }
+.kl-head > div:first-child { flex: 1; min-width: 0; }
+.kl-sub { font-size: 13.5px; color: var(--muted); }
+.kl-zen { display: flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 14px; background: rgba(36, 26, 20, 0.85); font-weight: 600; font-variant-numeric: tabular-nums; }
+.kl-zen svg { width: 16px; height: 16px; }
+.kl-body { flex: 1; overflow-y: auto; padding: 0 16px calc(var(--safe-bottom) + 24px); -webkit-overflow-scrolling: touch; }
+.kl-fire { display: flex; align-items: center; gap: 12px; width: 100%; margin: 4px 0 6px; padding: 8px 12px; border: 1px solid rgba(242, 182, 82, 0.25); border-radius: 16px; background: linear-gradient(90deg, rgba(200, 69, 46, 0.25), rgba(36, 26, 20, 0.6)); color: var(--cream); font: inherit; text-align: left; }
+.kl-fire > div { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.kl-fire small { color: var(--muted); font-size: 13px; }
+.kl-fire.ready { border-color: #F3C878; background: linear-gradient(90deg, rgba(242, 182, 82, 0.3), rgba(36, 26, 20, 0.6)); animation: kl-glow 2.4s ease-in-out infinite; }
+.kl-fire.ready small { color: #F3C878; }
+.kl-fire-pot { flex: none; filter: drop-shadow(0 0 8px rgba(255, 140, 60, 0.55)); }
+.kl-go { font-size: 24px; color: #F3C878; }
+@keyframes kl-glow { 50% { box-shadow: 0 0 18px rgba(242, 182, 82, 0.45); } }
+.kl-bench { position: relative; margin: 2px -16px 0; padding: 6px 16px 0; background: radial-gradient(60% 55% at 50% 55%, rgba(255, 214, 150, 0.22), rgba(255, 214, 150, 0) 70%); }
+.kl-canvas { position: relative; width: min(100%, 380px); aspect-ratio: 80 / 64; margin: 0 auto; touch-action: none; }
+.kl-canvas svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.kl-canvas::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: -3%; height: 7%; border-radius: 50%; background: #5A3A26; z-index: -1; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5); }
+.kl-canvas.painting { cursor: crosshair; }
+.kl-live { pointer-events: none; }
+.kl-hint { margin: 8px 0 0; text-align: center; font-size: 13.5px; color: var(--muted); }
+.kl-tabs { display: flex; gap: 6px; margin: 12px 0 10px; padding: 4px; border-radius: 14px; background: rgba(20, 12, 8, 0.55); }
+.kl-tab { flex: 1; min-height: 40px; border: 0; border-radius: 11px; background: none; color: var(--muted); font: inherit; font-size: 15px; font-weight: 600; }
+.kl-tab.on { background: rgba(242, 182, 82, 0.16); color: #F3C878; box-shadow: inset 0 0 0 1px rgba(242, 182, 82, 0.5); }
+.kl-tools { min-height: 120px; }
+.kl-row { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; margin-bottom: 9px; }
+.kl-ink { width: 42px; height: 42px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(36, 26, 20, 0.7); }
+.kl-ink i { width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.15); }
+.kl-ink.on { box-shadow: 0 0 0 2px #F3C878; }
+.kl-tool { width: 38px; height: 42px; display: grid; place-items: center; border: 0; border-radius: 12px; background: rgba(36, 26, 20, 0.7); color: var(--cream); }
+.kl-tool.on { background: rgba(242, 182, 82, 0.18); box-shadow: inset 0 0 0 1.5px #F3C878; color: #F3C878; }
+.kl-stampb svg { border-radius: 7px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+.kl-sep { width: 1px; height: 26px; background: rgba(255, 255, 255, 0.15); }
+.kl-small { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 12px; background: rgba(36, 26, 20, 0.7); color: var(--cream); font: inherit; font-size: 14px; }
+.kl-small:disabled { opacity: 0.4; }
+.kl-shapes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.kl-shape { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border: 0; border-radius: 12px; background: rgba(36, 26, 20, 0.6); color: var(--cream); font: inherit; font-size: 12px; }
+.kl-shape svg { width: 100%; height: auto; }
+.kl-shape.on { background: rgba(242, 182, 82, 0.16); box-shadow: inset 0 0 0 1.5px #F3C878; color: #F3C878; }
+.kl-clays { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.kl-clay { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 2px; border: 0; border-radius: 12px; background: rgba(36, 26, 20, 0.6); color: var(--cream); font: inherit; font-size: 11.5px; line-height: 1.2; }
+.kl-clay i { width: 34px; height: 34px; border-radius: 50%; box-shadow: inset -4px -5px 8px rgba(0, 0, 0, 0.35), inset 3px 3px 6px rgba(255, 255, 255, 0.2); }
+.kl-clay.on { background: rgba(242, 182, 82, 0.16); box-shadow: inset 0 0 0 1.5px #F3C878; color: #F3C878; }
+.kl-note { margin: 8px 4px 0; text-align: center; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.kl-firebtn { display: block; width: 100%; min-height: 52px; margin-top: 12px; border: 0; border-radius: 16px; background: linear-gradient(#D85A3A, #B23F26); color: #fff; font: inherit; font-size: 17px; font-weight: 600; box-shadow: 0 6px 16px rgba(200, 69, 46, 0.35); }
+.kl-firebtn.jade { background: var(--jade); box-shadow: none; }
+.kl-firebtn.static { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px; background: rgba(36, 26, 20, 0.7); color: var(--muted); font-size: 14.5px; font-weight: 500; text-align: center; box-shadow: none; }
+.kl-shelf-title { margin: 22px 0 8px; font-weight: 600; }
+.kl-shelf { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 10px 8px 14px; border-radius: 14px; background: linear-gradient(rgba(36, 26, 20, 0.4), rgba(36, 26, 20, 0.4) 82%, #6A4630 82%, #4A2E1E); }
+.kl-mine { position: relative; padding: 2px; border: 0; border-radius: 10px; background: none; }
+.kl-mine svg { width: 100%; height: auto; }
+.kl-mine.on { background: rgba(242, 182, 82, 0.16); box-shadow: inset 0 0 0 1.5px #F3C878; }
+.kl-dot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: #F3C878; }
+.kl-back { min-height: 40px; border: 0; background: none; color: #F3C878; font: inherit; font-size: 15px; font-weight: 600; padding: 0; }
+.kl-show { display: grid; place-items: center; margin: 6px auto 4px; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.5)); background: radial-gradient(50% 50% at 50% 55%, rgba(255, 214, 150, 0.28), rgba(255, 214, 150, 0)); }
+.kl-show svg { width: min(100%, 320px); height: auto; }
+.kl-show.fresh { animation: kl-out 1.4s ease-out; }
+@keyframes kl-out { 0% { filter: brightness(1.9) sepia(0.6) drop-shadow(0 0 30px rgba(255, 150, 60, 0.9)); transform: scale(0.92); } 100% { transform: none; } }
+.kl-name { text-align: center; font-size: 22px; font-weight: 600; }
+.kl-meta { text-align: center; color: var(--muted); font-size: 14px; margin-top: 2px; }
+.kl-surprise { margin: 10px auto 0; max-width: 300px; padding: 8px 12px; border-radius: 12px; text-align: center; font-size: 14px; color: #F3C878; background: linear-gradient(90deg, rgba(122, 92, 200, 0.3), rgba(58, 143, 168, 0.3), rgba(232, 192, 96, 0.3)); }
+.kl-actions { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 10px; }
+.kl-here { color: #F3C878; font-weight: 600; }
+.kl-break { display: block; margin: 18px auto 0; min-height: 40px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; text-decoration: underline; }
+
+/* The kiln's card on the Teaware tab. */
+.kiln-card { display: flex; align-items: center; gap: 12px; width: 100%; margin: 12px 0 4px; padding: 10px 12px; border: 1px solid rgba(242, 182, 82, 0.3); border-radius: 16px; background: linear-gradient(90deg, rgba(200, 69, 46, 0.22), rgba(36, 26, 20, 0.4)); color: var(--cream); font: inherit; text-align: left; }
+.kiln-card.ready { border-color: #F3C878; animation: kl-glow 2.4s ease-in-out infinite; }
+.kiln-art { flex: none; }
+.kiln-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.kiln-text b { font-size: 16px; }
+.kiln-text small { font-size: 13px; color: var(--muted); line-height: 1.3; }
+.kiln-go { font-size: 24px; color: #F3C878; }

@@ -5,6 +5,8 @@ import * as A from './art/art.js';
 import { VINE_DAY, VINE_NIGHT } from './art/designs.js';
 import * as G from './core/game.js';
 import { BY_ID } from './core/catalog.js';
+import { lookPot } from './core/kiln.js';
+import { kilnPotSVG } from './art/kiln.js';
 import { t } from './i18n.js';
 
 /**
@@ -36,7 +38,6 @@ export function buildStage(stage) {
     <div class="prop plant" id="plantSpot"></div>
     <svg class="layer cat-layer" id="guardLayer" viewBox="0 0 390 844" aria-hidden="true"></svg>
     <button class="plant-hit" id="plantHit" data-label="Plant"></button>
-    <button class="water-drop" id="waterDrop" hidden><svg viewBox="0 0 24 30" aria-hidden="true"><path d="M12 2 C15 8 20 13 20 19 A8 8 0 0 1 4 19 C4 13 9 8 12 2Z" fill="#7CC3E6" stroke="#2F6F95" stroke-width="1.6"/><path d="M8.5 17.5 C8.5 15 9.6 13.2 11 11.6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity="0.85"/><circle cx="9" cy="21" r="1.2" fill="#fff" opacity="0.7"/></svg></button>
     <button class="altar-hit" id="altarHit"><span class="altar-label" id="altarLabel"></span></button>
     <div class="bun-spot" id="bunSpot">
       <div class="bun-shadow" id="bunShadow"></div>
@@ -164,7 +165,11 @@ export function tableSVG(s, now, { night = false, empty = [], look = null } = {}
   }
   const v = BY_ID.teaware[s.vessel];
   const p = G.patina(G.upgradeLevel(s, 'vessel', v.id));
-  if (v.art.teapot) {
+  const own = lookPot(s);
+  if (own) {
+    const kk = T.teapotScale;
+    g += A.place(kilnPotSVG(own, 80), T.vesselX - 38 * kk, T.teapotBase - lift - 40 * kk, 80 * kk, 64 * kk);
+  } else if (v.art.teapot) {
     const kk = T.teapotScale;
     g += A.place(A.vesselSVG(v, p, 80), T.vesselX - 38 * kk, T.teapotBase - lift - 40 * kk, 80 * kk, 64 * kk);
   } else {
@@ -183,7 +188,7 @@ export function steamSVG(s, { empty = [], look = null } = {}) {
   const wisp = (x, y, i, h = 14) => `<path class="wisp" style="animation-delay:${-i * 1.37}s;animation-duration:${3.6 + ((i * 0.83) % 2.6)}s" d="M${x} ${y} q-${h / 3} -${h / 2} 0 -${h} q${h / 3} -${h / 2} 0 -${h}"/>`;
   let n = 0;
   if (s.slots.some(Boolean) || s.days.length) {
-    const top = BY_ID.teaware[s.vessel].art.teapot ? T.teapotBase - lift - 30 : T.top - lift - 40;
+    const top = BY_ID.teaware[s.vessel].art.teapot || lookPot(s) ? T.teapotBase - lift - 30 : T.top - lift - 40;
     for (const dx of [-7, 0, 7]) g += wisp(T.vesselX + dx, top, n++);
   }
   s.table.forEach((id, i) => {

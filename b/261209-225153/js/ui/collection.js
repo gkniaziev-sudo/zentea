@@ -12,6 +12,8 @@ import * as A from '../art/art.js';
 import { t, tc, rate } from '../i18n.js';
 import * as P from '../platform.js';
 import { effectText } from './shop.js';
+import { kilnPotSVG } from '../art/kiln.js';
+import { CLAYS as KCLAYS } from '../core/kiln.js';
 
 
 /** Everything, from what's saved. Read once on opening: nothing here changes while looking. */
@@ -46,7 +48,14 @@ function shelves(s) {
     onTable: (kind === 'table' || chaban) && s.deco[kind] === it.id,
     owned: (kind === 'table' || chaban) && G.owns(s, kind, it.id),
   }));
+  const own = (s.kiln?.pots || []).map((p) => ({
+    id: `kiln.${p.id}`, art: (w) => kilnPotSVG(p, w * 1.2), wide: 1, name: t('Teapot no. {n}', { n: p.no }),
+    kicker: t('Made in your kiln'), subtitle: t(KCLAYS[p.clay]?.name || ''),
+    story: p.surprise ? t('A kiln change! The kiln gave it a glaze of its own.') : t('Shaped, painted and fired by you.'),
+    onTable: s.kiln.look === p.id, owned: true,
+  }));
   return [
+    ...(own.length ? [{ title: t('Your own teapots'), columns: 3, pieces: own, own: true }] : []),
     { title: t('Cups'), columns: 3, pieces: cups, set: true },
     { title: t('Teapots and gaiwans'), columns: 3, pieces: vessels, set: true },
     { title: t('Teas'), columns: 3, pieces: teas, set: true },
@@ -71,8 +80,8 @@ function niche(p, wide) {
 /** The room. Closing it goes back to the shop, as it opened over it. */
 export function collectionSheet(el, ctx) {
   const all = shelves(ctx.state);
-  const pieces = all.flatMap((sh) => sh.pieces);
-  const owned = pieces.filter((p) => p.owned);
+  const pieces = all.filter((sh) => !sh.own).flatMap((sh) => sh.pieces);
+  const owned = all.flatMap((sh) => sh.pieces).filter((p) => p.owned);
   const dust = Array.from({ length: 26 }, (_, i) => {
     const r = (k) => { const x = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
     return `<span style="left:${(r(53) * 100).toFixed(1)}%;--d:${(40 + 40 * r(51)).toFixed(1)}s;--o:${(-r(52) * 80).toFixed(1)}s;--g:${(5 + 4 * r(52)).toFixed(1)}s;--s:${(1.6 + 2.2 * r(52)).toFixed(1)}px;--w:${(11 + (i % 7))}s;--y:${(r(52) * 100).toFixed(1)}%"></span>`;
@@ -83,6 +92,8 @@ export function collectionSheet(el, ctx) {
         <button class="cl-close" data-close aria-label="${t('Close')}">${X}</button></div>
       <div class="cl-scroll">${all.map((sh) => {
         const got = sh.pieces.filter((p) => p.owned).length;
+        if (sh.own) return `<section class="cl-shelf"><div class="cl-shelf-head"><span>${sh.title}</span><span class="cl-shelf-n">${got}</span></div>
+          <div class="cl-grid c3">${sh.pieces.map((p) => niche(p, false)).join('')}</div></section>`;
         // A whole collection adds 5% to all zen (game.js SETS): said under the shelf's name, gold once done.
         const whole = sh.set ? `<div class="cl-set${got === sh.pieces.length ? ' done' : ''}">${got === sh.pieces.length ? t('Whole collection: all zen +{n}%', { n: Math.round(G.SET_BONUS * 100) }) : t('Collect them all: all zen +{n}%', { n: Math.round(G.SET_BONUS * 100) })}</div>` : '';
         return `<section class="cl-shelf"><div class="cl-shelf-head"><span>${sh.title}</span><span class="cl-shelf-n" aria-label="${t('{a} of {b} collected', { a: got, b: sh.pieces.length })}">${got} / ${sh.pieces.length}</span></div>${whole}
@@ -96,7 +107,7 @@ export function collectionSheet(el, ctx) {
   const show = (id) => {
     const i = owned.findIndex((p) => p.id === id);
     const p = owned[i];
-    const w = p.flat ? 310 : p.id.startsWith('tea.') ? 150 : p.id.startsWith('cup.') ? 220 : 210;
+    const w = p.flat ? 310 : p.id.startsWith('tea.') ? 150 : p.id.startsWith('cup.') ? 220 : p.id.startsWith('kiln.') ? 250 : 210;
     up.innerHTML = `<div class="cu-top"><button class="cl-close" data-back aria-label="${t('Back to the cabinet')}">${X}</button></div>
       <div class="cu-stage${p.flat ? ' flat' : ''}"><div class="cu-light"></div><div class="cu-rays"></div><div class="cu-pool"></div><div class="cu-art">${p.art(w)}</div></div>
       <div class="cu-text"><div class="cu-kicker">${p.kicker}</div><div class="cu-name">${p.name}</div><div class="cu-sub">${p.subtitle}</div>

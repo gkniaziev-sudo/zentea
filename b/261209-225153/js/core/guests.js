@@ -13,7 +13,7 @@
 // ten gifts make something for Bun to wear (bamboo shoots a sprig, lotus seeds a leaf hat, blue
 // feathers a feather). Like the day's tasks, everything is picked from the date, so reloads change nothing.
 import { BY_ID, TEAS } from './catalog.js';
-import { dayKey, teaDay, zenPerSecond, FRIEND_LEVELS, FRIEND_PAY, friendLevel, grantGiftItems, plantBonus } from './game.js';
+import { dayKey, teaDay, zenPerSecond, rewardIncome, FRIEND_LEVELS, FRIEND_PAY, friendLevel, grantGiftItems, plantBonus } from './game.js';
 import { WHIM, fits, count } from './daily.js';
 
 // Each guest speaks in a voice of their own (VOICE.md, Dec 8, 2026): the panda slow and sleepy, all
@@ -89,7 +89,7 @@ export const toNextLevel = (s, id) => { const n = FRIEND_LEVELS[friendLevel(s, i
 
 /** What a guest pays: a little more than Bun's whim, more from a friend (×1.5, ×1.75, ×2). */
 export function guestZen(s, id, now) {
-  return Math.round((300 + 2400 * zenPerSecond(s, now)) * FRIEND_PAY[friendLevel(s, id)] * (1 + plantBonus(s, 'guest')));
+  return Math.round((300 + rewardIncome(s, now, 2400)) * FRIEND_PAY[friendLevel(s, id)] * (1 + plantBonus(s, 'guest')));
 }
 
 /** The guest on the deck now, or null. Saves from before visits had an hour keep theirs till the day ends. */
@@ -179,7 +179,7 @@ export function nextCupIn(s, now) {
  * a cup that gave nothing read as pointless). Returns the infusions so far, or 0.
  */
 export const MAX_POURS = 7;
-export const pourZen = (s, now) => Math.round((30 + 120 * zenPerSecond(s, now)) * (1 + plantBonus(s, 'guest')));
+export const pourZen = (s, now) => Math.round((30 + rewardIncome(s, now, 120)) * (1 + plantBonus(s, 'guest')));
 export const leafSpent = (s, now) => { const g = present(s, now); return !!g && (g.pours || 1) >= MAX_POURS; };
 export function pourMore(s, now) {
   const g = present(s, now);

@@ -14,6 +14,8 @@ import { deliver } from './parcel.js';
 import * as SC from '../scene.js';
 import { decorList, tryOn } from './decor.js';
 import { sectionNav, moreHint } from './scrollhints.js';
+import * as KL from '../core/kiln.js';
+import { kilnPotSVG } from '../art/kiln.js';
 
 const LOCK = '<svg class="lock" viewBox="0 0 12 14" aria-hidden="true"><rect x="1.5" y="6" width="9" height="7" rx="1.6" fill="currentColor"/><path d="M3.5 6 V4.2 a2.5 2.5 0 0 1 5 0 V6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
 const COIN = '<span class="coin-dot" aria-hidden="true"></span>';
@@ -93,6 +95,8 @@ export function shopSheet(el, ctx, arg = {}) {
       const onTable = kind === 'teaware' ? s.vessel === it.id : kind === 'cup' ? s.table.includes(it.id) : s.slots.includes(it.id);
       return onTable ? `<span class="btn on">${t('On the table')}</span>` : `<button class="btn use" data-use="${kind}:${it.id}">${t('Use')}</button>`;
     }
+    const lock = G.opensOnDay(s, it);
+    if (lock) return `<span class="btn static">${LOCK}${t('{a} / {b} days', { a: s.days.length, b: lock })}</span>`;
     const can = s.zen >= price;
     const cls = can ? (pick === it.id ? 'buy pick' : 'buy') : 'buy locked';
     return `<button class="btn ${cls}" data-buy="${kind}:${it.id}" ${can ? '' : 'aria-disabled="true"'}>${can ? '' : LOCK}${zen(price)}</button>`;
@@ -101,10 +105,10 @@ export function shopSheet(el, ctx, arg = {}) {
   function row(s, kind, it, blurredSet, pick) {
     const owned = G.owns(s, kind, it.id);
     const blur = blurredSet.has(it.id);
-    const dim = !owned && !blur && G.priceOf(it) > s.zen && !(kind === 'cup' && it.id === 'clay');
+    const dim = !owned && !blur && (G.priceOf(it) > s.zen || !!G.opensOnDay(s, it)) && !(kind === 'cup' && it.id === 'clay');
     const lvlKind = kind === 'cup' ? 'cup' : it.kind === 'vessel' ? 'vessel' : null;
     const lvl = lvlKind ? G.upgradeLevel(s, lvlKind, it.id) : 0;
-    const canUp = owned && lvlKind && s.zen >= G.upgradeCost(s, lvlKind, it.id);
+    const canUp = owned && lvlKind && !G.atMaxLevel(G.upgradeLevel(s, lvlKind, it.id)) && s.zen >= G.upgradeCost(s, lvlKind, it.id);
     // Teas say their style and region; vessels what they suit. No tier or clay: a player found "Common, clay" pointless.
     const sub = kind === 'tea' ? `${tc(it.style)} · ${tc(it.region)}` : SUITS[it.id] ? t(SUITS[it.id]) : '';
     const opens = owned && lvlKind ? `data-card="${lvlKind}:${it.id}"` : (lvlKind && !blur ? `data-card="${lvlKind}:${it.id}"` : '');
@@ -119,7 +123,7 @@ export function shopSheet(el, ctx, arg = {}) {
           ${sub ? `<div class="row-sub">${sub}</div>` : ''}
           <div class="row-fact">${fact}</div>
           <div class="row-effect">${rest > 0 ? t('Resting {n}h', { n: Math.ceil(rest) }) : effectText(kind === 'teaware' ? 'teaware' : kind, it, lvl)}</div>
-          ${owned && lvlKind ? `<div class="row-up${canUp ? ' can' : ''}">${t('Upgrade')} · ${t('×2 at Lv {m}', { m: G.nextMilestone(lvl) })} ›</div>` : ''}
+          ${owned && lvlKind ? (G.atMaxLevel(lvl) ? `<div class="row-up top">${t('Top level')}</div>` : `<div class="row-up${canUp ? ' can' : ''}">${t('Upgrade')} · ${t('×2 at Lv {m}', { m: G.nextMilestone(lvl) })} ›</div>`) : ''}
         </div>
       </div>
       ${button(s, kind, it, blurredSet, pick)}
@@ -142,10 +146,21 @@ export function shopSheet(el, ctx, arg = {}) {
     const pick = catPick(s, all);
     const section = (title, items, set) => `<div class="group">${title}</div>` + items.map(([k, it]) => row(s, k, it, set, pick)).join('');
     return section(t('Cups'), cups, blurCups)
+      + kilnCard(s)
       + section(t('Teapots and gaiwans'), vessels.filter(([, v]) => v.tier === 'common'), blurWare)
       + section(t('Rare teapots'), vessels.filter(([, v]) => v.tier === 'rare'), blurWare)
       + section(t('Legendary teapots'), vessels.filter(([, v]) => v.tier === 'legendary'), blurWare)
       + section(t('For the table'), rest, blurWare);
+  }
+
+  /** The potter's kiln: a teapot of one's own (js/ui/kiln.js), from the Teaware tab. */
+  function kilnCard(s) {
+    const k = s.kiln, now = Date.now();
+    const sub = k?.firing ? (KL.ready(s, now) ? t('The kiln has cooled! Take your teapot out.') : t('A teapot is firing.'))
+      : t('Shape, clay and your own painting. Looks only.');
+    const pot = k?.firing ? k.firing.pot : k?.pots?.length ? k.pots[k.pots.length - 1] : { shape: 'xishi', clay: 'zhuni', strokes: [], stamps: [] };
+    return `<button class="kiln-card${k?.firing && KL.ready(s, now) ? ' ready' : ''}" data-kiln><span class="kiln-art">${kilnPotSVG(pot, 64, { raw: !!k?.firing && !KL.ready(s, now) })}</span>
+      <span class="kiln-text"><b>${t('Potter’s kiln')}</b><small>${sub}</small></span><span class="kiln-go">›</span></button>`;
   }
 
   function teaList(s) {
@@ -180,7 +195,13 @@ export function shopSheet(el, ctx, arg = {}) {
     const share = kind === 'vessel' && id !== s.vessel ? G.CABINET_SHARE : 1;
     const out = (l) => it.zps * G.upgradeMultiplier(l) * share;
     let up = '';
-    if (owned) {
+    if (owned && G.atMaxLevel(lvl)) {
+      up = `<div class="ms top">
+          <div class="ms-head"><span>${t('Top level')}</span><b>${lvl} / ${G.MAX_LEVEL}</b></div>
+          <div class="ms-bar"><i style="width:100%"></i></div>
+          <div class="ms-note">${t('Lv {n} is the top. It earns {x} times what it did at first.', { n: G.MAX_LEVEL, x: Math.round(G.upgradeMultiplier(lvl)) })}</div>
+        </div>`;
+    } else if (owned) {
       const cost = G.upgradeCost(s, kind, id);
       const can = s.zen >= cost;
       const gain = G.upgradeMultiplier(lvl + 1) - G.upgradeMultiplier(lvl);
@@ -191,7 +212,7 @@ export function shopSheet(el, ctx, arg = {}) {
       const ms = `<div class="ms">
           <div class="ms-head"><span>${t('Next ×2 at Lv {m}', { m: to })}</span><b>${lvl} / ${to}</b></div>
           <div class="ms-bar"><i style="width:${Math.round(100 * (lvl - from) / (to - from))}%"></i></div>
-          <div class="ms-note">${t('Every level adds a little. At Lv 5, 10, 25, 50 and 100 it earns twice as much.')}</div>
+          <div class="ms-note">${t('Every level adds a little. At Lv 5, 10 and 25 it earns twice as much. Lv 25 is the top.')}</div>
         </div>`;
       up = `${ms}<button class="btn-wide ${can ? 'gold' : 'locked'}" data-upgrade="${kind}:${id}">${can ? '' : LOCK}${t('Upgrade')} <b>+${n1(out(lvl + 1) - out(lvl))} ${t('zen/sec')}${tapPart}</b>${x2} ${t('for {n}', { n: zen(cost) })}</button>
         <div class="card-small">${t('Now {a} zen/sec, next {b}', { a: n1(out(lvl)), b: n1(out(lvl + 1)) })}</div>`;
@@ -286,6 +307,7 @@ export function shopSheet(el, ctx, arg = {}) {
     if (!b) return;
     if (b.dataset.close != null) { ctx.close(); return; }
     if (b.dataset.greenhouse != null) { ctx.openSheet('greenhouse'); return; }
+    if (b.dataset.kiln != null) { ctx.openSheet('kiln'); return; }
     if (b.dataset.try) { const [k, id] = b.dataset.try.split(':'); tryOn(ctx, k, id); return; }
     if (b.dataset.tab) { tab = b.dataset.tab; view = null; draw(); return; }
     if (b.dataset.need) {
@@ -302,7 +324,7 @@ export function shopSheet(el, ctx, arg = {}) {
     if (b.dataset.upgrade || b.dataset.upto) {
       const [k, id, to] = (b.dataset.upgrade || b.dataset.upto).split(':');
       const r = to ? G.upgradeTo(st(), k, id, Number(to)) : G.upgrade(st(), k, id);
-      if (!r.ok) { P.haptic('warning'); ctx.toast(t('Not enough zen yet')); return; }
+      if (!r.ok) { P.haptic('warning'); ctx.toast(r.reason === 'max' ? t('Top level') : t('Not enough zen yet')); return; }
       ctx.save(); ctx.renderScene(); ctx.renderHUD(); draw();
       if (r.milestone) {
         // A milestone: the chime that rises, a stronger haptic, the art flares and a line says what changed.
