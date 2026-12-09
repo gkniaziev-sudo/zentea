@@ -428,9 +428,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pf-cat svg { display: block; width: 100px; height: 120px; }
 .pf-parcel svg { display: block; }
 .pf-item { pointer-events: none; }
-.pf-item > svg, .pf-item .pf-jar svg, .pf-item .pf-shelf svg, .pf-card-art > svg, .pf-card-art .pf-jar svg, .pf-card-art .pf-shelf svg { display: block; width: 100%; height: auto; }
+.pf-item > svg, .pf-item .pf-jar svg, .pf-card-art > svg, .pf-card-art .pf-jar svg { display: block; width: 100%; height: auto; }
 .pf-jar { width: 80%; margin: 0 auto; }
-.pf-shelf { width: 60%; margin: 0 auto; }
+/* The tea shelf in the parcel and on its card: tall, so sized by height to stay inside the round (it ran out over the name,
+   and its box still showed where the shelf stood before it moved 16 to the right, Dec 9, 2026). */
+.pf-shelfart { width: auto !important; height: 118px; display: grid; place-items: center; }
+.pf-shelfart svg { display: block; height: 100%; width: auto; }
+/* Lifted out and flying to its place it keeps its width, as before, so it lands at the shelf's size. */
+.pf-item .pf-shelfart { width: 100% !important; height: auto; display: block; }
+.pf-item .pf-shelfart svg { width: 100%; height: auto; }
 .pf-unwrap, .pf-head, .pf-steps { opacity: 0; transition: opacity 0.4s ease-in-out; pointer-events: none; }
 .pf[data-stage=paperClosed] :is(.pf-unwrap, .pf-head, .pf-steps), .pf[data-stage=paperOpen] :is(.pf-unwrap, .pf-head, .pf-steps), .pf[data-stage=lifting] :is(.pf-unwrap, .pf-head) { opacity: 1; }
 .pf-bubble, .pf-hint-deliver { opacity: 0; transition: opacity 0.4s; pointer-events: none; }

@@ -143,8 +143,13 @@ function drawSky(t) {
 
 // ---------------------------------------------------------------- the railing cat
 
-const DAY = { fur: '#FBF6EE', line: '#8E6B4A', patch: '#EBA640', collar: '#C8452E', gold: '#F2B652', coinLine: '#B8862B' };
-const NIGHT = { fur: '#E9E1D4', line: '#6E5038', patch: '#C98A36', collar: '#A8382A', gold: '#D9A04A', coinLine: '#9C7428' };
+// The cat, drawn in more detail for the web version (Dec 8, 2026, the user's request): a calico lucky cat
+// lit from the upper left like the rest of the terrace, with a shaded side, a pale belly, orange and dark
+// patches, pink inner ears, a nose, a "w" mouth, whiskers and blushing cheeks, eyes with a highlight,
+// pink beans on the raised paw, a collar with a lit bell, a tail with an orange tip and a koban coin
+// with its stripes. Same places and pivots as before, so the blinks, beckoning and sleep are unchanged.
+const DAY = { fur: '#FBF6EE', shade: '#E8DAC6', belly: '#FFFDF8', line: '#8E6B4A', patch: '#EBA640', patchDeep: '#C98530', spot: '#5E4A3A', pink: '#F2A69A', pad: '#E58A84', collar: '#C8452E', collarDeep: '#94301F', gold: '#F2B652', goldLit: '#FFE4A6', coinLine: '#B8862B' };
+const NIGHT = { fur: '#E9E1D4', shade: '#D2C4B0', belly: '#F0E9DE', line: '#6E5038', patch: '#C98A36', patchDeep: '#A46C26', spot: '#4A3A2E', pink: '#D8908A', pad: '#C47672', collar: '#A8382A', collarDeep: '#7A2618', gold: '#D9A04A', goldLit: '#F0CE88', coinLine: '#9C7428' };
 const INK = '#2B2420';
 
 /** 0 open, 1 shut. One blink in each 5.5 s stretch, up to 0.75 s early or late. */
@@ -164,53 +169,113 @@ function idleMove(t, every, length, salt) {
 }
 
 const rot = (deg, x, y) => `rotate(${deg.toFixed(2)} ${x} ${y})`;
+const stroke = (c, w = 1.6) => `stroke="${c.line}" stroke-width="${w}" stroke-linejoin="round"`;
 
-// The head, collar and bell, shared by both awake poses (iOS RailingCat.drawHead).
-const head = (c) => `<path d="M50 520 q12 6 24 0" fill="none" stroke="${c.collar}" stroke-width="3" stroke-linecap="round"/>
-      <g class="cat-bell"><circle cx="62" cy="524" r="3" fill="${c.gold}"/></g>
-      <g class="cat-head">
-        <g class="cat-ear"><path d="M50 502 l2 -14 l9 8z" fill="${c.fur}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/><path d="M53 499 l1 -7 l4 4z" fill="#F0A096"/></g>
-        <path d="M74 502 l-2 -14 l-9 8z" fill="${c.fur}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/><path d="M71 499 l-1 -7 l-4 4z" fill="#F0A096"/>
-        <circle cx="62" cy="508" r="14" fill="${c.fur}" stroke="${c.line}" stroke-width="1.6"/>
-        <ellipse cx="68" cy="499" rx="6" ry="4" fill="${c.patch}"/>
-        <g class="cat-eyes"><ellipse class="eye-l" cx="56.2" cy="508" rx="1.9" ry="2.4" fill="${INK}"/><ellipse class="eye-r" cx="67.8" cy="508" rx="1.9" ry="2.4" fill="${INK}"/>
-          <path class="eyes-shut" d="M53.8 508 q2.4 1.6 4.8 0 M65.4 508 q2.4 1.6 4.8 0" fill="none" stroke="${INK}" stroke-width="1.5" stroke-linecap="round" opacity="0"/></g>
-        <path d="M60 513 q2 2 4 0" fill="none" stroke="${INK}" stroke-width="1.4" stroke-linecap="round"/>
+// The tail: an outlined stroke with an orange tip.
+const tail = (c, d, tip) => `<path d="${d}" fill="none" stroke="${c.line}" stroke-width="7" stroke-linecap="round"/>
+      <path d="${d}" fill="none" stroke="${c.fur}" stroke-width="4.4" stroke-linecap="round"/>
+      <path d="${tip}" fill="none" stroke="${c.patch}" stroke-width="4.4" stroke-linecap="round"/>`;
+
+// The raised, beckoning paw with its pink beans; `y` is the paw's centre.
+const arm = (c, px, py, d, y) => `<g class="cat-arm" data-pivot="${px} ${py}">
+        <path d="${d}" fill="none" stroke="${c.line}" stroke-width="9" stroke-linecap="round"/>
+        <path d="${d}" fill="none" stroke="${c.fur}" stroke-width="6" stroke-linecap="round"/>
+        <path d="${d}" fill="none" stroke="${c.shade}" stroke-width="2" stroke-linecap="round" transform="translate(1.6 0.6)" opacity="0.8"/>
+        <ellipse cx="80" cy="${y}" rx="5.4" ry="5.6" fill="${c.fur}" ${stroke(c)}/>
+        <ellipse cx="80" cy="${y + 1.7}" rx="2.3" ry="1.8" fill="${c.pad}"/>
+        <circle cx="77.5" cy="${y - 1.6}" r="1" fill="${c.pad}"/><circle cx="80" cy="${y - 2.6}" r="1" fill="${c.pad}"/><circle cx="82.5" cy="${y - 1.6}" r="1" fill="${c.pad}"/>
       </g>`;
 
-// On the railing: round body, the raised paw, the coin in front.
+// The lucky coin: round (the user's call; it was an oval koban), a rim, a square hole and a glint.
+const coin = (c, cx, cy, r) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c.gold}" stroke="${c.coinLine}" stroke-width="1.1"/>
+      <circle cx="${cx}" cy="${cy}" r="${r - 1.5}" fill="none" stroke="${c.coinLine}" stroke-width="0.6" opacity="0.8"/>
+      <rect x="${cx - r * 0.24}" y="${cy - r * 0.24}" width="${r * 0.48}" height="${r * 0.48}" fill="${c.coinLine}" opacity="0.85"/>
+      <path d="M${cx - r * 0.72} ${cy - r * 0.2} a${r * 0.75} ${r * 0.75} 0 0 1 ${r * 0.55} ${-r * 0.52}" fill="none" stroke="${c.goldLit}" stroke-width="1" stroke-linecap="round" opacity="0.9"/>`;
+
+// The collar and bell, then the head, shared by both awake poses (iOS RailingCat.drawHead).
+const eye = (cls, x) => `<g class="${cls}"><ellipse cx="${x}" cy="508" rx="2.1" ry="2.6" fill="${INK}"/><circle cx="${x + 0.75}" cy="507" r="0.8" fill="#fff"/></g>`;
+const collar = (c) => `<path d="M49.5 519 Q62 525.6 74.5 519 L75 522.4 Q62 529.6 49 522.4Z" fill="${c.collar}"/>
+      <path d="M49 522.4 Q62 529.6 75 522.4" fill="none" stroke="${c.collarDeep}" stroke-width="0.9"/>
+      <g class="cat-bell"><circle cx="62" cy="525" r="3.2" fill="${c.gold}" stroke="${c.coinLine}" stroke-width="0.7"/>
+        <path d="M59 524.2 h6" stroke="${c.coinLine}" stroke-width="0.6"/><path d="M62 526 v1.8" stroke="${c.coinLine}" stroke-width="0.8" stroke-linecap="round"/>
+        <circle cx="60.9" cy="523.8" r="0.9" fill="${c.goldLit}"/></g>`;
+// The collar goes under the raised paw and the head over it (the collar's end lay on the paw, the user's note).
+const head = (c) => `<g class="cat-head">
+        <g class="cat-ear"><path d="M49.4 503 C49 497 50 491 52.2 487.6 C55.5 489.5 58.5 492.5 60.5 495.5Z" fill="${c.fur}" ${stroke(c)}/>
+          <path d="M51.4 499.5 C51.4 496 52 493 53.2 491 C55 492.4 56.6 494 57.6 495.8Z" fill="${c.pink}"/>
+          <path d="M52.4 497.6 l1.8 0.9 M53 495.4 l1.6 1.3" stroke="${c.fur}" stroke-width="0.7" stroke-linecap="round"/></g>
+        <path d="M74.6 503 C75 497 74 491 71.8 487.6 C68.5 489.5 65.5 492.5 63.5 495.5Z" fill="${c.patch}" ${stroke(c)}/>
+        <path d="M72.6 499.5 C72.6 496 72 493 70.8 491 C69 492.4 67.4 494 66.4 495.8Z" fill="${c.pink}"/>
+        <path d="M62 494.4 C71 494.4 77 500 77 507.5 C77 513.2 73.4 520.6 62 520.8 C50.6 520.6 47 513.2 47 507.5 C47 500 53 494.4 62 494.4Z" fill="${c.fur}" ${stroke(c)}/>
+        <path d="M75.8 503.5 C77.8 511 74 519.8 62 520.2 C69 518.4 74 513 75.8 503.5Z" fill="${c.shade}"/>
+        <path d="M60.5 495.2 C65 494.2 72.4 495.8 75.2 501.4 C72.4 503.4 67.6 502.6 65 500.2 C63 499.4 61 497.6 60.5 495.2Z" fill="${c.patch}"/>
+        <path d="M70 497 C72.6 497.8 74.4 499.4 75.2 501.4 C73.8 502 72.2 502 70.8 501.4Z" fill="${c.patchDeep}" opacity="0.6"/>
+        <path d="M48.6 501.4 C49.6 498.2 52.8 496.4 55.4 496.8 C54.6 499.6 51.6 501.8 48.6 501.4Z" fill="${c.spot}"/>
+        <ellipse cx="52.6" cy="513.2" rx="2.7" ry="1.6" fill="${c.pink}" opacity="0.45"/><ellipse cx="71.4" cy="513.2" rx="2.7" ry="1.6" fill="${c.pink}" opacity="0.45"/>
+        <path d="M50.6 511.2 l-7 -1.4 M50.6 513 l-7.4 0.4 M51 514.8 l-6.6 1.8 M73.4 511.2 l7 -1.4 M73.4 513 l7.4 0.4 M73 514.8 l6.6 1.8" stroke="${c.line}" stroke-width="0.55" stroke-linecap="round" opacity="0.7"/>
+        <g class="cat-eyes">${eye('eye-l', 56.2)}${eye('eye-r', 67.8)}
+          <path class="eyes-shut" d="M53.8 508 q2.4 1.6 4.8 0 M65.4 508 q2.4 1.6 4.8 0" fill="none" stroke="${INK}" stroke-width="1.5" stroke-linecap="round" opacity="0"/></g>
+        <path d="M60.6 511.6 h2.8 l-1.4 1.5z" fill="${c.pad}" stroke="${c.pad}" stroke-width="0.6" stroke-linejoin="round"/>
+        <path d="M62 513.1 v0.9 M59.4 513.8 q1.3 1.4 2.6 0.2 q1.3 1.2 2.6 -0.2" fill="none" stroke="${INK}" stroke-width="1.05" stroke-linecap="round"/>
+      </g>`;
+
+// On the railing: a round body with a pale belly, the tail curled round his right side, the raised paw,
+// the coin held in front by his left paw.
 const railing = (c) => `<g class="cat-awake">
-      <ellipse cx="62" cy="532" rx="16" ry="15" fill="${c.fur}" stroke="${c.line}" stroke-width="1.6"/>
-      <g class="cat-arm" data-pivot="74 522"><path d="M74 522 q8 -8 6 -22" fill="none" stroke="${c.line}" stroke-width="9" stroke-linecap="round"/><path d="M74 522 q8 -8 6 -22" fill="none" stroke="${c.fur}" stroke-width="6" stroke-linecap="round"/><circle cx="80" cy="497" r="5" fill="${c.fur}" stroke="${c.line}" stroke-width="1.6"/></g>
+      <ellipse cx="63" cy="547.4" rx="17" ry="2.2" fill="#000" opacity="0.16"/>
+      ${tail(c, 'M70 545 C82 547 88.5 538 84.5 530.5', 'M86.6 535 C86.4 532.6 85.8 531.6 84.5 530.5')}
+      <path d="M62 516 C72 516 78.5 524 78.5 533 C78.5 541.5 72.5 547 62 547 C51.5 547 45.5 541.5 45.5 533 C45.5 524 52 516 62 516Z" fill="${c.fur}" ${stroke(c)}/>
+      <path d="M77.2 526.5 C80 537 75 546.4 62 546.4 C70.5 544.6 76.4 538 77.2 526.5Z" fill="${c.shade}"/>
+      <path d="M69.6 518.4 C75 520 78.2 525.4 78.4 530.6 C75 530.8 71 528 69.4 523.6Z" fill="${c.patch}"/>
+      <ellipse cx="59" cy="536.5" rx="9" ry="8.4" fill="${c.belly}" opacity="0.9"/>
+      <ellipse cx="53" cy="545.6" rx="4.6" ry="2.4" fill="${c.fur}" ${stroke(c, 1.3)}/><ellipse cx="70" cy="545.6" rx="4.6" ry="2.4" fill="${c.fur}" ${stroke(c, 1.3)}/>
+      <path d="M52 545.2 v1.6 M54 545.2 v1.6 M69 545.2 v1.6 M71 545.2 v1.6" stroke="${c.line}" stroke-width="0.6" stroke-linecap="round" opacity="0.7"/>
+      ${collar(c)}
+      ${arm(c, 74, 522, 'M74 522 q8 -8 6 -22', 497)}
       ${head(c)}
-      <ellipse cx="55" cy="538" rx="8" ry="5" fill="${c.gold}" stroke="${c.coinLine}" stroke-width="1.2"/>
+      ${coin(c, 55, 537.6, 6.6)}
+      <ellipse cx="48.6" cy="535.2" rx="3.6" ry="3.1" fill="${c.fur}" ${stroke(c, 1.3)}/>
+      <path d="M46.8 536.6 v1.2 M48.6 537 v1.2" stroke="${c.line}" stroke-width="0.6" stroke-linecap="round" opacity="0.7"/>
     </g>`;
 
 // From day 90, on the shrine's steps (iOS drawGuardian): sitting upright, tail around his side,
 // front paws together with the lucky coin between them, one paw raised.
 const guardian = (c) => `<g class="cat-awake">
-      <path d="M74 544 q17 1 15 -14 q-1 -6 -7 -4" fill="none" stroke="${c.line}" stroke-width="7" stroke-linecap="round"/>
-      <path d="M74 544 q17 1 15 -14 q-1 -6 -7 -4" fill="none" stroke="${c.fur}" stroke-width="4.4" stroke-linecap="round"/>
-      <path d="M62 518 C75 518 81 532 79 543 Q77 548 62 548 Q47 548 45 543 C43 532 49 518 62 518Z" fill="${c.fur}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
+      ${tail(c, 'M74 544 q17 1 15 -14 q-1 -6 -7 -4', 'M85.6 527.6 q-1.8 -2 -3.6 -1.6')}
+      <path d="M62 518 C75 518 81 532 79 543 Q77 548 62 548 Q47 548 45 543 C43 532 49 518 62 518Z" fill="${c.fur}" ${stroke(c)}/>
+      <path d="M76.4 528 C80.4 535 80.4 543 78 545.6 Q76 547.6 66 547.8 C73 545 77.6 538 76.4 528Z" fill="${c.shade}"/>
       <ellipse cx="72" cy="534" rx="5" ry="7" fill="${c.patch}" opacity="0.9"/>
-      <g class="cat-arm" data-pivot="74 524"><path d="M74 524 q8 -7 6 -20" fill="none" stroke="${c.line}" stroke-width="8.4" stroke-linecap="round"/><path d="M74 524 q8 -7 6 -20" fill="none" stroke="${c.fur}" stroke-width="5.6" stroke-linecap="round"/><circle cx="80" cy="502" r="4.8" fill="${c.fur}" stroke="${c.line}" stroke-width="1.6"/></g>
+      <ellipse cx="59" cy="537" rx="8.4" ry="8" fill="${c.belly}" opacity="0.9"/>
+      ${collar(c)}
+      ${arm(c, 74, 524, 'M74 524 q8 -7 6 -20', 502)}
       ${head(c)}
-      <ellipse cx="54" cy="545.25" rx="5.5" ry="3.25" fill="${c.fur}" stroke="${c.line}" stroke-width="1.4"/>
-      <ellipse cx="66" cy="545.25" rx="5.5" ry="3.25" fill="${c.fur}" stroke="${c.line}" stroke-width="1.4"/>
-      <ellipse cx="60" cy="538" rx="6.5" ry="4" fill="${c.gold}" stroke="${c.coinLine}" stroke-width="1.1"/>
+      <ellipse cx="54" cy="545.25" rx="5.5" ry="3.25" fill="${c.fur}" ${stroke(c, 1.4)}/>
+      <ellipse cx="66" cy="545.25" rx="5.5" ry="3.25" fill="${c.fur}" ${stroke(c, 1.4)}/>
+      <path d="M52.6 545.4 v1.6 M55.2 545.4 v1.6 M64.8 545.4 v1.6 M67.4 545.4 v1.6" stroke="${c.line}" stroke-width="0.6" stroke-linecap="round" opacity="0.7"/>
+      ${coin(c, 60, 537.6, 5.2)}
     </g>`;
 
 // Curled up, nose tucked into his tail: on the railing, or on the shrine steps.
 const asleep = (c) => `<g class="cat-asleep">
-      <g class="cat-side"><ellipse cx="66" cy="533.5" rx="24" ry="12.5" fill="${c.fur}" stroke="${c.line}" stroke-width="1.6"/><ellipse cx="72" cy="528" rx="9" ry="5.5" fill="${c.patch}"/></g>
-      <path d="M88 538 q4 9 -10 9 q-16 1 -30 -2" fill="none" stroke="${c.line}" stroke-width="7" stroke-linecap="round"/>
-      <path d="M88 538 q4 9 -10 9 q-16 1 -30 -2" fill="none" stroke="${c.fur}" stroke-width="4.4" stroke-linecap="round"/>
-      <path d="M36 528 l1 -11 l7 6z" fill="${c.fur}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-      <g class="cat-near-ear"><path d="M47 524 l5 -9 l4 9z" fill="${c.fur}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/></g>
-      <circle cx="46" cy="534" r="11" fill="${c.fur}" stroke="${c.line}" stroke-width="1.6"/>
+      <ellipse cx="62" cy="546.6" rx="27" ry="2" fill="#000" opacity="0.14"/>
+      <g class="cat-side"><ellipse cx="66" cy="533.5" rx="24" ry="12.5" fill="${c.fur}" ${stroke(c)}/>
+        <path d="M87.6 529 C92 538 84 546 66 546 C80 543.6 87.8 538 87.6 529Z" fill="${c.shade}"/>
+        <path d="M63 522 C70 520 79 522 83.4 527.6 C78 531 70 531.4 64.6 527.6 C63.2 526.4 62.6 524 63 522Z" fill="${c.patch}"/>
+        <path d="M76 523.6 C79.6 524.4 82 525.8 83.4 527.6 C81.6 528.6 79.6 529 77.6 528.8Z" fill="${c.patchDeep}" opacity="0.6"/></g>
+      ${tail(c, 'M88 538 q4 9 -10 9 q-16 1 -30 -2', 'M52.6 545.8 q-2.6 -0.3 -4.6 -0.8')}
+      <path d="M36 528 l1 -11 l7 6z" fill="${c.spot}" ${stroke(c)}/>
+      <g class="cat-near-ear"><path d="M47 524 l5 -9 l4 9z" fill="${c.fur}" ${stroke(c)}/><path d="M49.2 522.6 l2.8 -5 l2.2 5z" fill="${c.pink}"/></g>
+      <circle cx="46" cy="534" r="11" fill="${c.fur}" ${stroke(c)}/>
+      <path d="M55.4 531 C58 537 54 544.4 46 545 C51.4 542.6 55 538 55.4 531Z" fill="${c.shade}"/>
+      <path d="M36.4 529.6 C37.6 526 41 524 44 524.4 C43 527.6 39.6 530 36.4 529.6Z" fill="${c.spot}"/>
+      <ellipse cx="40" cy="537.6" rx="2.2" ry="1.3" fill="${c.pink}" opacity="0.45"/><ellipse cx="51.6" cy="537.4" rx="2.2" ry="1.3" fill="${c.pink}" opacity="0.45"/>
       <path d="M39 534 q2.6 2.4 5 0 M47 533 q2.6 2.4 5 0" fill="none" stroke="${INK}" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M44.6 536.4 h2.2 l-1.1 1.1z" fill="${c.pad}"/>
       <path d="M44.5 538 q1.5 1.4 3 0" fill="none" stroke="${INK}" stroke-width="1.1" stroke-linecap="round"/>
-      <path d="M37 541 q9 4 18 0" fill="none" stroke="${c.collar}" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M38 538 l-5.4 -0.6 M38.2 539.4 l-5 1.2 M53.4 537.6 l4.6 -0.8" stroke="${c.line}" stroke-width="0.5" stroke-linecap="round" opacity="0.6"/>
+      <path d="M37 541 q9 4 18 0" fill="none" stroke="${c.collar}" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="46" cy="543.4" r="1.7" fill="${c.gold}" stroke="${c.coinLine}" stroke-width="0.5"/>
+      <ellipse cx="55.4" cy="543.6" rx="4.2" ry="2.4" fill="${c.fur}" ${stroke(c, 1.3)}/>
     </g>`;
 
 // His base on the shrine's upper step, to the right of the statue, in the altar's own units (iOS).
@@ -224,6 +289,22 @@ const MINI = `translate(${8 - 20 * 0.59} ${540 - 40 * 0.59}) scale(0.59)`;
  */
 export function guardianSVG() {
   return `<svg class="cat-guard" viewBox="0 0 240 260" aria-hidden="true"><g class="cat-pose" transform="${ON_STEPS}">${guardian(DAY)}</g></svg>`;
+}
+/** Every pose large, for tools/preview/cat.html: on the railing, asleep, on the shrine steps. */
+export function catPreviewSVG(atNight) {
+  const c = atNight ? NIGHT : DAY;
+  const box = (inner) => `<svg viewBox="30 482 64 70" width="300" height="328" style="background:${atNight ? '#2a2438' : '#c9704a'}">${inner}</svg>`;
+  return box(railing(c)) + box(asleep(c).replace('class="cat-asleep"', '')) + box(guardian(c));
+}
+/**
+ * The shop's and the parcel's cat (design/Cat.dc.html's 70×84 box), drawn as the railing cat in detail
+ * (the user's request, Dec 9, 2026): same calico, raised paw and round coin, without his shadow
+ * (the parcel draws its own). `happy` closes his eyes in two smiling arcs.
+ */
+export function shopCatSVG({ happy = false, size = 70 } = {}) {
+  let art = railing(DAY).replace(/<ellipse cx="63" cy="547.4"[^>]*\/>/, '');
+  if (happy) art = art.replace(/<g class="eye-[lr]">/g, '<g class="eye" style="display:none">').replace('opacity="0"/></g>', 'opacity="1"/></g>');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="33 482 58 69.6" width="${size}" height="${Math.round(size * 84 / 70)}" aria-hidden="true" style="display: block; overflow: visible">${art}</svg>`;
 }
 const watched = new Set();
 /** Moves the cat inside `el` with the deck's clock until `el` leaves the page. */
@@ -273,9 +354,8 @@ function drawCat(root, t, asleepNow) {
   const shut = blink(t), look = 1.1 * turn;
   const shutNow = shut > 0.8;
   for (const [cls, x] of [['.eye-l', 56.2], ['.eye-r', 67.8]]) {
-    const e = q(cls);
-    e.setAttribute('cx', (x + look).toFixed(2));
-    e.setAttribute('ry', (2.4 * (1 - 0.8 * shut)).toFixed(2));
+    const e = q(cls);   // the pupil and its highlight together
+    e.setAttribute('transform', `translate(${(x + look).toFixed(2)} 508) scale(1 ${(1 - 0.8 * shut).toFixed(2)}) translate(${-x} -508)`);
     e.style.display = shutNow ? 'none' : '';
   }
   const lid = q('.eyes-shut');

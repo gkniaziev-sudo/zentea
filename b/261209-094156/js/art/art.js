@@ -10,6 +10,7 @@ import { CUSHIONS_DETAILED } from './cushions.js';
 import { FRIEND_CUSHIONS, FRIEND_PLANTS } from './friends.js';
 import { furnitureSVG } from './furniture.js';
 import { teapotSVG, jarSVG, JAR_BOTTOM } from './teaart.js';
+import { shopCatSVG } from '../ambient.js';
 export { teapotSVG, jarSVG, JAR_BOTTOM };
 
 export const BRUSH = "'Ma Shan Zheng', 'LXGW WenKai TC', 'Kaiti SC', STKaiti, serif";
@@ -337,9 +338,8 @@ export function teaIconSVG(id, size = 60) {
   return fill(D.TEAICON_T, { uid: uid(), w: size, on: o });
 }
 
-export function catSVG({ happy = false, size = 70 } = {}) {
-  return fill(D.CAT_T, { uid: uid(), w: size, h: Math.round(size * 84 / 70), openDisp: on(!happy), closedDisp: on(happy) });
-}
+/** The shop's cat, in detail as the railing cat (js/ambient.js); the design's Cat.dc.html is no longer drawn. */
+export const catSVG = shopCatSVG;
 
 const ITEM_VB = { bow: '76 0 40 30', blossom: '48 0 32 32', pins: '52 0 58 38', steamer: '34 -20 92 66', straw: '26 -12 108 46', crown: '34 14 92 36', nightcap: '36 -6 110 76', catears: '40 4 80 40', master: '44 66 72 80', glasses: '30 72 100 26', mask: '14 64 132 36', fan: '46 86 68 46', scroll: '42 112 76 28', flute: '30 100 104 42', cup: '66 88 28 42' };
 /** An accessory alone, cropped as in design/Item.dc.html. */
