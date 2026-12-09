@@ -604,6 +604,29 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .legendary .dc-tier, .legendary .dc-state { color: #F2C94C; }
 .dc-state.in-use { color: #F3C878 !important; }
 .dc-state .lock { width: 8px; height: 9px; }
+.dc-card { position: relative; }
+.dc-effect { font-size: 10.5px; line-height: 1.15; color: #F3C878; text-align: center; max-width: 100%; }
+.tryon-effect { margin: -2px 2px 0; font-size: 13px; color: #F3C878; text-align: center; }
+.pc-effect { margin-top: 2px; font-size: 13.5px; font-weight: 600; color: #F3C878; }
+/* Comfort (game.js): a little house with a heart and the piece's points, in the card's corner. */
+.cf-ic { width: 12px; height: 12px; flex: none; }
+.dc-comfort { position: absolute; top: 5px; right: 6px; display: flex; align-items: center; gap: 2px; font-size: 10.5px; font-weight: 600; color: #E8A0A0; font-variant-numeric: tabular-nums; }
+.dc-card.legendary .dc-comfort { color: #F2C94C; }
+.tryon-strip .dc-comfort { top: 3px; right: 4px; font-size: 9.5px; }
+.tryon-strip .dc-comfort .cf-ic { width: 10px; height: 10px; }
+.tryon-comfort { display: flex; align-items: center; gap: 3px; padding: 0 10px; border-radius: 14px; border: 1.5px solid #4E3B30; color: #E8A0A0; font-size: 15px; font-weight: 600; }
+.tryon-comfort .cf-ic { width: 16px; height: 16px; }
+.cf-head { display: flex; align-items: center; gap: 12px; margin: 10px 0 0; padding: 12px 14px; border-radius: 18px; background: linear-gradient(135deg, #4A2E2A, #3A2C24); border: 1.5px solid #6A3E38; }
+.cf-badge { position: relative; flex: none; width: 46px; height: 46px; display: grid; place-items: center; color: #E8A0A0; }
+.cf-badge .cf-ic { width: 46px; height: 46px; }
+.cf-badge b { position: absolute; bottom: -4px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #F3C878; color: var(--ink); font-size: 12px; display: grid; place-items: center; }
+.cf-main { flex: 1; min-width: 0; display: grid; gap: 5px; }
+.cf-title { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; font-weight: 600; }
+.cf-bonus { color: #F3C878; font-size: 13.5px; white-space: nowrap; }
+.cf-bar { height: 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.3); overflow: hidden; }
+.cf-bar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #E8A0A0, #F3C878); }
+.cf-note { font-size: 12px; color: #CDBBA0; font-variant-numeric: tabular-nums; }
+.cf-hint { margin: 6px 4px 0; font-size: 12px; line-height: 1.35; color: var(--muted); }
 
 .trying .hud, .trying .hud-row, .trying .dock { opacity: 0; pointer-events: none; }
 .tryon { position: absolute; inset: 0; z-index: 7; pointer-events: none; }
@@ -664,6 +687,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .cl-shelf { margin-bottom: 18px; }
 .cl-shelf-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; font-size: 16px; font-weight: 600; }
 .cl-shelf-n { font-size: 13px; font-weight: 500; color: #F2B652; font-variant-numeric: tabular-nums; }
+.cl-set { margin: -4px 0 8px; font-size: 12px; color: #B8A48A; }
+.cl-set.done { color: #F3C878; font-weight: 600; }
 .cl-grid { display: grid; gap: 6px; padding: 7px; border-radius: 14px; background: #5A2E1C; box-shadow: inset 0 0 0 1.5px #7A4A2C; }
 .cl-grid.c3 { grid-template-columns: repeat(3, 1fr); }
 .cl-grid.c2 { grid-template-columns: repeat(2, 1fr); }
@@ -1220,3 +1245,24 @@ button.gu-row { width: 100%; background: none; border: 0; border-top: 1px solid 
 }
 #brewBtn { background: var(--tea-clouds), var(--jade); }
 #brewBtn.done { background: var(--tea-clouds), #4A6E5E; }
+
+/* The Code skin (codeBack / codeRain in js/art/art.js): each column shows now and then, a bright head
+   falling down it with a green trail that fades, then dark till its next turn (the column's --cd). */
+.cd-live text { fill: #3BE07A; opacity: 0; }
+.cd-live .cd-g { animation: cdfall var(--cd, 9s) linear infinite; }
+@keyframes cdfall {
+  0% { opacity: 0; fill: #E8FFF0; }
+  1.5% { opacity: 1; fill: #E8FFF0; }
+  6% { opacity: 0.8; fill: #3BE07A; }
+  24% { opacity: 0; fill: #3BE07A; }
+  100% { opacity: 0; }
+}
+/* Reduce Motion: nothing falls; the code glows faintly and breathes. */
+@media (prefers-reduced-motion: reduce) {
+  .cd-live .cd-g { animation: cdfade 8s ease-in-out infinite alternate; animation-delay: 0s !important; }
+  @keyframes cdfade { from { opacity: 0.12; } to { opacity: 0.4; } }
+}
+/* The Code's glowing green beads breathe, each on its own beat. */
+.cd-bead { transform-box: fill-box; transform-origin: center; animation: cdbead 2.8s ease-in-out infinite alternate; }
+@keyframes cdbead { from { opacity: 0.55; transform: scale(0.85); } to { opacity: 1; transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .cd-bead { animation: none; } }

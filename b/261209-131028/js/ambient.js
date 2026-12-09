@@ -296,6 +296,16 @@ export function catPreviewSVG(atNight) {
   const box = (inner) => `<svg viewBox="30 482 64 70" width="300" height="328" style="background:${atNight ? '#2a2438' : '#c9704a'}">${inner}</svg>`;
   return box(railing(c)) + box(asleep(c).replace('class="cat-asleep"', '')) + box(guardian(c));
 }
+/**
+ * The shop's and the parcel's cat (design/Cat.dc.html's 70×84 box), drawn as the railing cat in detail
+ * (the user's request, Dec 9, 2026): same calico, raised paw and round coin, without his shadow
+ * (the parcel draws its own). `happy` closes his eyes in two smiling arcs.
+ */
+export function shopCatSVG({ happy = false, size = 70 } = {}) {
+  let art = railing(DAY).replace(/<ellipse cx="63" cy="547.4"[^>]*\/>/, '');
+  if (happy) art = art.replace(/<g class="eye-[lr]">/g, '<g class="eye" style="display:none">').replace('opacity="0"/></g>', 'opacity="1"/></g>');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="33 482 58 69.6" width="${size}" height="${Math.round(size * 84 / 70)}" aria-hidden="true" style="display: block; overflow: visible">${art}</svg>`;
+}
 const watched = new Set();
 /** Moves the cat inside `el` with the deck's clock until `el` leaves the page. */
 export function watch(el) { watched.add(el); drawCat(el, Date.now() / 1000, false); }

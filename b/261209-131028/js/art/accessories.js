@@ -92,9 +92,10 @@ function feather() {
 
 // Dark oval shades on no arms, as a certain film's hero wears with his long black coat (the user's idea).
 function shades() {
-  const lens = (x) => ell(x, 84, 11, 6.2, 0, '#0F1110', ' stroke="#2C302D" stroke-width="1.3"')
-    + `<path d="M${x - 7} 81.5 q4 -2.6 9 -1.6" fill="none" stroke="#7DFFB0" stroke-width="1" opacity="0.55" stroke-linecap="round"/>`;
-  return lens(61) + lens(99) + line('M72 83 Q80 80.5 88 83', '#2C302D', 1.6);
+  // Big enough and low enough to hide his eyes (cy 85, ry 6.4) whole: they peeked out below (the user's note).
+  const lens = (x) => ell(x, 86.4, 11.6, 7.4, 0, '#0F1110', ' stroke="#2C302D" stroke-width="1.3"')
+    + `<path d="M${x - 7.4} 83.2 q4 -2.6 9 -1.6" fill="none" stroke="#7DFFB0" stroke-width="1" opacity="0.55" stroke-linecap="round"/>`;
+  return lens(60) + lens(100) + line('M71.4 85.4 Q80 82.6 88.6 85.4', '#2C302D', 1.6);
 }
 
 const ART = { sesame, moustache, goatee, hearts, monocle, butterfly, sprig, lotushat, feather, shades };
@@ -103,7 +104,7 @@ const ART = { sesame, moustache, goatee, hearts, monocle, butterfly, sprig, lotu
 export const EXTRA_VB = {
   sesame: [60, 49, 40, 26], moustache: [56, 88, 48, 16], goatee: [62, 90, 36, 30],
   hearts: [30, 70, 100, 30], monocle: [82, 70, 44, 56], butterfly: [104, 46, 32, 32],
-  sprig: [56, 82, 58, 62], lotushat: [30, -7, 100, 48], feather: [82, -16, 38, 46], shades: [46, 74, 68, 20],
+  sprig: [56, 82, 58, 62], lotushat: [30, -7, 100, 48], feather: [82, -16, 38, 46], shades: [44, 76, 72, 20],
 };
 
 /** Dark things that sit on his dough get a patch of dough behind them on a card (`showsOnDough`). */

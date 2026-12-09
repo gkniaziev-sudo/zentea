@@ -58,13 +58,36 @@ export function decorCard(s, it, { small = false, selected = false } = {}) {
   return `<button class="dc-card ${it.tier} k-${it.kind}${small ? ' small' : ''}${selected ? ' selected' : ''}${look !== 'normal' ? ` ${look}` : ''}" data-try="${it.kind}:${it.id}" aria-label="${tc(it.name)}, ${t(cap(it.tier)).toLowerCase()}, ${label(s, it)}">
     <span class="dc-art">${art}</span>
     <span class="dc-name">${tc(it.name)}</span>
+    ${it.kind === 'plant' && !small ? `<span class="dc-effect">${plantEffect(it)}</span>` : ''}
     <span class="dc-state${inUse ? ' in-use' : ''}">${look === 'locked' ? LOCK : ''}${label(s, it)}</span>
+    ${G.comfortOf(it) ? `<span class="dc-comfort" aria-label="${t('+{n} comfort', { n: G.comfortOf(it) })}">${HEART}${G.comfortOf(it)}</span>` : ''}
   </button>`;
+}
+
+// What the plant in the room gives (catalog.js PLANTS `bonus`), in a few words.
+const BONUS_LINE = {
+  zps: '+{n}% zen/sec', tap: '+{n}% per tap', away: '+{n}% income while away', pot: '+{n}% from infusions',
+  guest: '+{n}% from tea with guests', daily: '+{n}% from the tea of the day', all: '+{n}% to all zen',
+};
+export const plantEffect = (it) => (it && it.bonus ? t(BONUS_LINE[it.bonus[0]], { n: it.bonus[1] }) : '');
+
+// Comfort (game.js): a small house with a heart, the sign for it on cards and in the header.
+export const HEART = '<svg class="cf-ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3 L18 10 H15.5 V17 H4.5 V10 H2Z" fill="currentColor" opacity="0.35"/><path d="M10 15.2 C6.8 13 6.2 11.6 6.2 10.6 a1.9 1.9 0 0 1 3.8 -0.6 a1.9 1.9 0 0 1 3.8 0.6 c0 1 -0.6 2.4 -3.8 4.6Z" fill="currentColor"/></svg>';
+
+/** The comfort header over the decor: the level, a bar to the next, what it adds, and how it's earned. */
+export function comfortHead(s) {
+  const c = G.comfort(s);
+  const pct = c.to ? Math.round((100 * (c.points - c.from)) / (c.to - c.from)) : 100;
+  return `<div class="cf-head"><span class="cf-badge">${HEART}<b>${c.level}</b></span>
+    <div class="cf-main"><div class="cf-title">${t('Comfort, level {n}', { n: c.level })}<span class="cf-bonus">${c.bonus ? t('All zen +{n}%', { n: Math.round(c.bonus * 100) }) : ''}</span></div>
+      <div class="cf-bar"><i style="width:${pct}%"></i></div>
+      <div class="cf-note">${c.to ? `${c.points} / ${c.to} · ${t('next level: all zen +{n}%', { n: Math.round((c.bonus + G.COMFORT_STEP) * 100) })}` : t('The highest comfort')}</div></div></div>
+    <p class="cf-hint">${t('Every piece of decor adds comfort. What stands in the room counts twice.')}</p>`;
 }
 
 /** The shop's Decor tab: a section per kind (plants, pots, cushions, rugs, tables, trays, shelves), three cards to a row. */
 export function decorList(s, kinds = DECOR_KINDS) {
-  return kinds.map((kind) => `<div class="dc-head"><span>${t(DECOR_NAMES[kind])}</span><small>${t(DECOR_NOTES[kind])}</small></div>
+  return comfortHead(s) + kinds.map((kind) => `<div class="dc-head"><span>${t(DECOR_NAMES[kind])}</span><small>${t(DECOR_NOTES[kind])}</small></div>
     <div class="dc-grid">${DECOR[kind].map((it) => decorCard(s, it)).join('')}</div>`).join('');
 }
 
@@ -113,7 +136,8 @@ function drawBar(ctx, scrollToPick = false) {
   bar.innerHTML = `<div class="tryon-zen">${COIN}<span class="zen-n">${zen(s.zen)}</span></div>
     <div class="tryon-panel">
       <div class="tryon-strip">${DECOR[trying.kind].map((x) => decorCard(s, x, { small: true, selected: x.id === trying.id })).join('')}</div>
-      <div class="tryon-row"><button class="tryon-back" data-back aria-label="${t('Back to the shop')}">‹</button>${action}</div>
+      ${it.kind === 'plant' ? `<div class="tryon-effect">${t('In the room: {x}', { x: plantEffect(it) })}</div>` : ''}
+      <div class="tryon-row"><button class="tryon-back" data-back aria-label="${t('Back to the shop')}">‹</button>${action}${G.comfortOf(it) ? `<span class="tryon-comfort">${HEART}+${G.comfortOf(it)}</span>` : ''}</div>
     </div>`;
   const next = bar.querySelector('.tryon-strip');
   if (scrollToPick) {
@@ -133,22 +157,34 @@ function onBar(ctx, e) {
     drawBar(ctx);
     ctx.renderScene();
   } else if (b.dataset.buy != null) {
+    const before = G.comfort(s).level;
     const r = G.buy(s, trying.kind, trying.id, Date.now());
     if (!r.ok) { P.haptic('warning'); return; }
     S.coin(); P.haptic('success');
     ctx.save(); ctx.renderHUD();
     drawBar(ctx);
+    comfortUp(ctx, before);
   } else if (b.dataset.use != null) {
+    const before = G.comfort(s).level;
     G.useDecor(s, trying.kind, trying.id);
     P.haptic('light');
-    ctx.save();
+    ctx.save(); ctx.renderHUD();
     drawBar(ctx);
+    comfortUp(ctx, before);
   } else if (b.dataset.back != null) {
     const room = isRoom(trying.kind);
     leave(ctx);
     // The tea house's pieces go back to its own sheet, the rest to the shop's Decor tab.
     if (room) ctx.openSheet('teaHouse'); else ctx.openShop('decor');
   }
+}
+
+/** A new comfort level says so at the top, with a chime. */
+function comfortUp(ctx, before) {
+  const c = G.comfort(ctx.state);
+  if (c.level <= before) return;
+  S.chime(0.7); P.haptic('success');
+  ctx.toast(t('Comfort, level {n}! All zen +{p}%', { n: c.level, p: Math.round(c.bonus * 100) }), 3200, { top: true });
 }
 
 /** Drops the try-on: what the player really has stands on the deck again. */
@@ -211,7 +247,7 @@ export function roomStyle(s) {
 export function plantSheet(el, ctx) {
   const s = ctx.state;
   const plant = BY_ID.plant[s.deco.plant], pot = BY_ID.pot[s.deco.pot];
-  const part = (it, what) => `<div class="pc-part"><div class="pc-kind ${it.tier}">${t(what)}</div><div class="pc-name">${tc(it.name)}</div><p>${tc(it.fact)}</p></div>`;
+  const part = (it, what) => `<div class="pc-part"><div class="pc-kind ${it.tier}">${t(what)}</div><div class="pc-name">${tc(it.name)}</div>${it.kind === 'plant' && it.bonus ? `<div class="pc-effect">${plantEffect(it)}</div>` : ''}<p>${tc(it.fact)}</p></div>`;
   el.innerHTML = `<div class="pc-top"><div class="pc-art">${A.plantSVG(s.deco.plant, s.deco.pot, { size: 112 })}</div>
       <div class="pc-text">${part(plant, 'Plant')}${part(pot, 'Pot')}</div></div>
     <div class="pc-buttons"><button class="pc-change filled" data-change="plant">${t('Change plant')}</button><button class="pc-change" data-change="pot">${t('Change pot')}</button></div>
