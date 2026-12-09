@@ -4,7 +4,7 @@
 // collecting it brings the next, bigger one. Each step pays more than the last, from the table's income
 // so it keeps mattering. Counted from the state, like the day's tasks, so nothing can be missed; a
 // player who has already gone past a few steps collects them one after another.
-import { zenPerSecond, comfortOf, comfortLevel, owns, friendLevel, setsDone } from './game.js';
+import { zenPerSecond, rewardIncome, comfortOf, comfortLevel, owns, friendLevel, setsDone } from './game.js';
 import { ALL_DECOR_KINDS, DECOR } from './catalog.js';
 
 const levels = (s) => Object.values(s.levels || {}).reduce((a, b) => a + b, 0);
@@ -22,14 +22,14 @@ export const GOALS = [
   { id: 'sips', line: 'Drink {n} cups with Bun in all', steps: [10, 30, 100, 250, 500, 1000, 2500], now: (s) => c(s, 'sips') },
   { id: 'peaks', line: 'Tap Bun all the way up {n} times', steps: [3, 10, 30, 75, 150, 300, 600], now: (s) => c(s, 'peaks') },
   { id: 'teas', line: 'Collect {n} teas', steps: [3, 6, 10, 15, 19], now: (s) => s.teas.length },
-  { id: 'upgrades', line: 'Upgrade cups and teapots {n} times', steps: [5, 15, 30, 60, 100, 200, 400, 800], now: levels },
+  { id: 'upgrades', line: 'Upgrade cups and teapots {n} times', steps: [5, 15, 30, 60, 100, 200, 350, 550], now: levels },
   { id: 'guests', line: 'Treat guests to tea {n} times', steps: [3, 10, 25, 50, 100, 200, 400], now: (s) => c(s, 'guests') },
   { id: 'pots', line: 'Run infusions on a timer {n} times', steps: [3, 10, 30, 60, 120, 250], now: (s) => c(s, 'pots') },
   // More ladders (Dec 9, 2026, the user's call: "more big tasks, and more reason to buy new things").
   { id: 'decor', line: 'Collect {n} pieces of decor', steps: [3, 8, 15, 25, 40, 60], now: decorOwned },
   { id: 'comfort', line: 'Reach comfort level {n}', steps: [1, 2, 3, 4, 5, 7, 9, 11, 13], now: (s) => comfortLevel(s) },
   { id: 'wardrobe', line: 'Collect {n} things to wear', steps: [3, 6, 10, 15, 20, 25, 30], now: wearables },
-  { id: 'level', line: 'Upgrade a cup or teapot to Lv {n}', steps: [5, 10, 25, 50, 100], now: topLevel },
+  { id: 'level', line: 'Upgrade a cup or teapot to Lv {n}', steps: [5, 10, 25], now: topLevel },
   { id: 'friends', line: 'Make friends with guests: {n} {u}', steps: [1, 2, 3, 5, 7, 9], now: friendships },
   { id: 'earned', line: 'Earn {n} zen in all', steps: [100000, 1000000, 10000000, 100000000, 1000000000], now: (s) => s.earned || 0 },
   { id: 'sets', line: 'Complete {n} {u}', steps: [1, 2, 3], now: setsDone },
@@ -49,7 +49,7 @@ export function track(s, id) {
 }
 
 /** The zen for step `step` (0-based): a bag that grows with every step. */
-export const goalZen = (s, now, step) => Math.round((400 + 900 * zenPerSecond(s, now)) * (1 + step));
+export const goalZen = (s, now, step) => Math.round((400 + rewardIncome(s, now, 900)) * (1 + step));
 
 /** How many steps wait to be collected, for the badge. */
 export const readyGoals = (s) => GOALS.filter((g) => track(s, g.id).ready).length;

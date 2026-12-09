@@ -7,8 +7,8 @@
 // In a 390×420 box, kept at the bottom (xMidYMax slice), back to front: the garden through the glass (sky, sun
 // or moon, far peaks in mist, a hill with a waterfall and a pagoda, a pond with lotuses and a moon bridge, closed
 // at the edges by an old pine on the left, a flowering cherry and bamboo on the right, rocks and ferns at the
-// foot), then the glass house's arch and ribs, two paper lanterns, ivy from the roof, and a long teak bench with
-// a round rosewood stand in the middle where the plant stands (its foot at STAND).
+// foot), then the glass house's arch and ribs, two paper lanterns, ivy from the roof, a long teak bench and a
+// two-board rosewood étagère behind it, where the plants stand (SPOTS).
 
 const f1 = (v) => (Math.round(v * 10) / 10).toString();
 const rnd = (i, salt = 0) => { const x = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453; return x - Math.floor(x); };
@@ -16,8 +16,18 @@ const rnd = (i, salt = 0) => { const x = Math.sin(i * 12.9898 + salt * 78.233) *
 /** The box: 390 wide, from y -90 (more glass and sky over the arch) to 420. */
 export const BOX = [390, 510];
 export const VIEWBOX = '0 -90 390 510';
-/** Where the plant's 100×120 box goes: its foot (x 50, y 118 in the box) on the stand, scaled. */
-export const STAND = { x: 195, y: 352, k: 2.15 };
+/**
+ * Where the plants stand (the user's call: all of them at once, not one at a time): five along the bench, four on
+ * the étagère's low board, three on its top one, each row smaller with distance and set between the row in front,
+ * so every pot shows. In the order they're filled: the middle of the front row first, so one plant sits centre.
+ * x, y: the foot of the plant's 100×120 box (x 50, y 118 in it); k: its scale.
+ */
+export const SPOTS = [
+  [195, 366, 0.8], [117, 366, 0.8], [273, 366, 0.8], [39, 366, 0.8], [351, 366, 0.8],
+  [156, 288, 0.7], [234, 288, 0.7], [78, 288, 0.7], [312, 288, 0.7],
+  [195, 222, 0.6], [117, 222, 0.6], [273, 222, 0.6],
+].map(([x, y, k]) => ({ x, y, k }));
+const TIERS = [[38, 352, 288], [80, 310, 222]];   // the étagère's boards: from x, to x, top at y
 
 const DAY = {
   sky: ['#A9CFCB', '#E6E2C0', '#F7D3A4'], sun: '#FFF4D4', sunGlow: '#FFE7B0', cloud: '#FFFFFF', cloudO: 0.75,
@@ -27,7 +37,7 @@ const DAY = {
   water: ['#CFE0D6', '#A9C8BE', '#8DB5AA'], waterLine: '#FFFFFF', pad: '#6FA060', padDark: '#52834E', lotus: '#F4A8BE', lotusLit: '#FCE0E6',
   bridge: '#C8452E', bridgeDark: '#933222', bridgeLit: '#E0694C',
   pine: ['#2F5A44', '#3F7354', '#5E9268'], pineBark: '#6A4A36', pineBarkLit: '#937058', pineBarkDark: '#45301F',
-  cherry: ['#E890AA', '#F3B3C6', '#FCDCE5'], cherryBark: '#5E3E36', cherryBarkLit: '#83594C',
+  cherry: ['#E890AA', '#F3B3C6', '#FCDCE5'], cherryDeep: '#C96E8E', cherryWhite: '#FFF5F8', cherryEye: '#D24E78', cherryBark: '#5E3E36', cherryBarkLit: '#83594C',
   bamboo: '#7FA65A', bambooLit: '#A6C77A', bambooDark: '#5E844A', bambooLeaf: '#6E9A52',
   rock: '#8E9A94', rockLit: '#B3BDB6', rockDark: '#66726C', moss: '#7FA460', fern: ['#4F8450', '#6C9E60', '#8DBA74'],
   azalea: '#E5708E', azaleaLit: '#F6A3B8',
@@ -45,7 +55,7 @@ const NIGHT = {
   water: ['#2A3560', '#1E2A4C', '#18223E'], waterLine: '#C8D4FF', pad: '#2A4A3E', padDark: '#1E3A32', lotus: '#B87C98', lotusLit: '#E0B8CC',
   bridge: '#8A3426', bridgeDark: '#5A2018', bridgeLit: '#A84A34',
   pine: ['#14261E', '#1C3428', '#2A4A38'], pineBark: '#2E2420', pineBarkLit: '#463830', pineBarkDark: '#1C1512',
-  cherry: ['#6E4A6A', '#86607E', '#A88AA4'], cherryBark: '#2A1E22', cherryBarkLit: '#3E2E32',
+  cherry: ['#6E4A6A', '#86607E', '#A88AA4'], cherryDeep: '#4E3450', cherryWhite: '#C6AEC6', cherryEye: '#6A3A5E', cherryBark: '#2A1E22', cherryBarkLit: '#3E2E32',
   bamboo: '#2E4A30', bambooLit: '#3E5E3C', bambooDark: '#1F3624', bambooLeaf: '#284430',
   rock: '#3A424A', rockLit: '#4C5660', rockDark: '#272E36', moss: '#2E4A34', fern: ['#1A3024', '#24402E', '#30523A'],
   azalea: '#7A4460', azaleaLit: '#9A6280',
@@ -86,17 +96,50 @@ function pinePad(x, y, w, h, c, seed) {
   return `<path d="${dark}" fill="${c.pine[0]}"/><path d="${body}" fill="${c.pine[1]}"/><path d="${lit}" fill="${c.pine[2]}"/>`;
 }
 
-/** A cloud of blossom: many small round flowers in three pinks, the deepest underneath. */
+/** A cloud of blossom, built like a cumulus (the user's call: "fuller and more detailed"): round clumps with a
+ *  deep pink shade underneath, a mid body and a lit cap toward the sun on the upper left; small flowers
+ *  scalloping the edge, twigs poking through, and open five-petalled flowers with a dark eye on top. */
 function blossom(x, y, rx, ry, c, seed, n = 46) {
-  const tones = ['', '', ''];
-  for (let i = 0; i < n; i++) {
-    const a = rnd(i, seed) * Math.PI * 2, d = Math.sqrt(rnd(i, seed + 1));
-    const px = x + Math.cos(a) * rx * d, py = y + Math.sin(a) * ry * d;
-    const r = 3.4 + rnd(i, seed + 2) * 3.2;
-    const k = py > y + ry * 0.2 ? 0 : rnd(i, seed + 3) > 0.45 ? 1 : 2;
-    tones[k] += blob(px, py, r, r * 0.9);
+  const clumps = Math.max(4, Math.round(rx / 8));
+  let deep = '', body = '', lit = '', edge = ['', ''], twigs = '', flowers = ['', ''], eyes = '', buds = '';
+  for (let i = 0; i < clumps; i++) {
+    const a = rnd(i, seed + 7) * Math.PI * 2, d = Math.sqrt(rnd(i, seed + 8)) * 0.72;
+    const cx = x + Math.cos(a) * rx * d, cy = y + Math.sin(a) * ry * d;
+    const R = Math.min(rx, ry) * (0.42 + rnd(i, seed + 9) * 0.3);
+    deep += blob(cx + R * 0.08, cy + R * 0.22, R, R * 0.9);
+    body += blob(cx, cy, R * 0.92, R * 0.82);
+    lit += blob(cx - R * 0.26, cy - R * 0.3, R * 0.58, R * 0.46);
   }
-  return tones.map((d, k) => `<path d="${d}" fill="${c.cherry[k]}"/>`).join('');
+  // Small flowers scalloping the cloud's edge, deeper below, lighter above.
+  for (let i = 0; i < n; i++) {
+    const a = rnd(i, seed) * Math.PI * 2, d = 0.78 + rnd(i, seed + 1) * 0.28;
+    const px = x + Math.cos(a) * rx * d, py = y + Math.sin(a) * ry * d, r = 2.4 + rnd(i, seed + 2) * 2.4;
+    edge[Math.sin(a) > 0.15 ? 0 : 1] += blob(px, py, r, r * 0.9);
+  }
+  // Twigs poking out of the blossom.
+  for (let i = 0; i < Math.max(3, Math.round(rx / 14)); i++) {
+    const a = rnd(i, seed + 20) * Math.PI * 2, x0 = x + Math.cos(a) * rx * 0.55, y0 = y + Math.sin(a) * ry * 0.55;
+    const x1 = x + Math.cos(a) * rx * 1.12, y1 = y + Math.sin(a) * ry * 1.12;
+    twigs += `M${f1(x0)} ${f1(y0)} Q${f1((x0 + x1) / 2 + 4)} ${f1((y0 + y1) / 2 - 3)} ${f1(x1)} ${f1(y1)}`;
+    buds += blob(x1, y1, 1.6, 1.4);
+  }
+  // Open flowers: five round petals round a dark eye, most on the lit upper side.
+  const m = Math.round(n * 0.5);
+  for (let i = 0; i < m; i++) {
+    const a = rnd(i, seed + 30) * Math.PI * 2, d = Math.sqrt(rnd(i, seed + 31)) * 0.95;
+    let px = x + Math.cos(a) * rx * d, py = y + Math.sin(a) * ry * d;
+    if (py > y + ry * 0.35 && rnd(i, seed + 32) > 0.3) py = y - (py - y) * 0.6;
+    const r = 2.2 + rnd(i, seed + 33) * 1.6, turn = rnd(i, seed + 34) * 1.26, tone = py < y - ry * 0.1 ? 1 : 0;
+    for (let k = 0; k < 5; k++) {
+      const t = turn + k * 1.2566;
+      flowers[tone] += blob(px + Math.cos(t) * r * 0.62, py + Math.sin(t) * r * 0.62, r * 0.55, r * 0.5);
+    }
+    eyes += blob(px, py, r * 0.26, r * 0.26);
+  }
+  return `<path d="${deep}" fill="${c.cherryDeep}"/><path d="${edge[0]}" fill="${c.cherryDeep}"/><path d="${body}" fill="${c.cherry[0]}"/>`
+    + `<path d="${edge[1]}" fill="${c.cherry[1]}"/><path d="${twigs}" fill="none" stroke="${c.cherryBark}" stroke-width="1.3" stroke-linecap="round"/>`
+    + `<path d="${buds}" fill="${c.cherryEye}"/><path d="${lit}" fill="${c.cherry[1]}"/>`
+    + `<path d="${flowers[0]}" fill="${c.cherry[2]}"/><path d="${flowers[1]}" fill="${c.cherryWhite}"/><path d="${eyes}" fill="${c.cherryEye}"/>`;
 }
 
 function sky(c, night) {
@@ -182,9 +225,22 @@ function pond(c, night) {
   let lines = '';
   for (let i = 0; i < 14; i++) { const x = rnd(i, 91) * 380, y = 292 + rnd(i, 92) * 62, w = 10 + rnd(i, 93) * 26; lines += `M${f1(x)} ${f1(y)} h${f1(w)}`; }
   s += `<path d="${lines}" stroke="${c.waterLine}" stroke-width="1" opacity="${night ? 0.18 : 0.45}"/>`;
-  // The moon bridge on the right: a red arch over the water, with railing posts, and its reflection.
+  // The moon bridge on the right: a red arch over a narrow inlet, its feet on two grassy banks that come down
+  // from the far shore (it stood in open water: the user's note), with railing posts and its reflection.
   const bx = 300, by = 296, br = 34;
-  s += `<path d="M${bx - br} ${by + 1} A${br} ${br * 0.7} 0 0 0 ${bx + br} ${by + 1}" fill="none" stroke="${c.bridge}" stroke-width="5" opacity="${night ? 0.2 : 0.28}"/>`;
+  {
+    const L = bx - br - 14, R = bx + br + 14;
+    const left = `M${L - 38} 282 C${L - 34} 302 ${L - 12} 314 ${L + 12} 313 C${L + 28} 312 ${L + 32} 296 ${L + 26} 282Z`;
+    const right = `M${R - 26} 282 C${R - 32} 298 ${R - 24} 312 ${R - 6} 314 C${R + 18} 316 ${R + 38} 321 394 328 L394 282Z`;
+    s += `<path d="M${L - 34} 314 Q${L - 10} 318 ${L + 14} 315 M${R - 8} 316 Q${R + 30} 322 394 330" stroke="${c.waterLine}" stroke-width="1.2" opacity="${night ? 0.15 : 0.4}" fill="none"/>`;
+    s += `<path d="${left}${right}" fill="${c.rockDark}"/>`;
+    s += `<path d="${left}${right}" fill="${c.near[1]}" transform="translate(0 -3)"/>`;
+    s += `<path d="${blob(L - 16, 290, 15, 5)}${blob(L + 12, 296, 11, 4)}${blob(R - 12, 294, 12, 4.4)}${blob(R + 16, 298, 15, 5)}${blob(R + 38, 304, 12, 4.4)}" fill="${c.near[2]}"/>`;
+    s += `<path d="${blob(L + 20, 302, 3.6, 2.2)}${blob(R - 18, 303, 4, 2.4)}${blob(R + 22, 306, 3.4, 2)}" fill="${c.moss}"/>`;
+    s += `<path d="${blob(L + 4, 306, 6, 3.6)}${blob(L - 8, 309, 4, 2.4)}${blob(L + 16, 309, 3.4, 2.2)}${blob(R - 4, 307, 6.4, 3.8)}${blob(R - 18, 309, 4, 2.4)}${blob(R + 10, 311, 4.2, 2.6)}" fill="${c.rock}"/>`;
+    s += `<path d="${blob(L + 3, 304, 3.4, 1.5)}${blob(R - 5, 305, 3.6, 1.5)}" fill="${c.rockLit}"/>`;
+  }
+  s += `<path d="M${bx - br} ${by + 1} A${br} ${br * 0.7} 0 0 0 ${bx + br} ${by + 1}" fill="none" stroke="${c.bridge}" stroke-width="4" opacity="${night ? 0.12 : 0.16}"/>`;
   s += `<path d="M${bx - br - 14} ${by} Q${bx} ${by - br * 1.55} ${bx + br + 14} ${by} L${bx + br} ${by} A${br} ${br * 0.95} 0 0 0 ${bx - br} ${by}Z" fill="${c.bridge}"/>`;
   s += `<path d="M${bx - br - 14} ${by} Q${bx} ${by - br * 1.55} ${bx + br + 14} ${by}" fill="none" stroke="${c.bridgeLit}" stroke-width="2"/>`;
   s += `<path d="M${bx - br + 4} ${by} A${br - 4} ${(br - 4) * 0.95} 0 0 1 ${bx + br - 4} ${by}" fill="none" stroke="${c.bridgeDark}" stroke-width="1.4"/>`;
@@ -223,10 +279,10 @@ function edges(c) {
   s += `<path d="M300 98 C292 80 290 60 296 40 M262 86 C248 84 236 88 226 96" fill="none" stroke="${c.cherryBark}" stroke-width="3" stroke-linecap="round"/>`;
   s += `<path d="M396 420 C386 362 380 302 368 254" fill="none" stroke="${c.cherryBarkLit}" stroke-width="2" opacity="0.6"/>`;
   s += `<path d="M320 40 C330 10 350 -20 380 -50 M300 40 C290 0 270 -30 240 -46" fill="none" stroke="${c.cherryBark}" stroke-width="4" stroke-linecap="round"/>`;
-  s += blossom(372, -40, 44, 34, c, 16, 46) + blossom(250, -44, 40, 22, c, 17, 30);
-  s += blossom(340, 40, 66, 42, c, 11, 70) + blossom(270, 78, 44, 24, c, 12, 40) + blossom(384, 120, 34, 30, c, 13, 34) + blossom(300, 140, 30, 16, c, 14, 22) + blossom(232, 96, 22, 12, c, 15, 14);
+  s += blossom(372, -36, 54, 42, c, 16, 60) + blossom(252, -42, 48, 28, c, 17, 44) + blossom(312, -8, 40, 26, c, 18, 36);
+  s += blossom(342, 42, 76, 50, c, 11, 90) + blossom(266, 82, 52, 30, c, 12, 56) + blossom(384, 126, 40, 36, c, 13, 46) + blossom(304, 144, 36, 20, c, 14, 32) + blossom(228, 100, 28, 16, c, 15, 22) + blossom(388, 196, 24, 22, c, 19, 20);
   let petals = '';
-  for (let i = 0; i < 10; i++) { const x = 210 + rnd(i, 101) * 170, y = 120 + rnd(i, 102) * 190; petals += `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="2.2" ry="1.3" transform="rotate(${f1(rnd(i, 103) * 180)} ${f1(x)} ${f1(y)})"/>`; }
+  for (let i = 0; i < 18; i++) { const x = 200 + rnd(i, 101) * 185, y = 110 + rnd(i, 102) * 200; petals += `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="2.2" ry="1.3" transform="rotate(${f1(rnd(i, 103) * 180)} ${f1(x)} ${f1(y)})"/>`; }
   s += `<g fill="${c.cherry[1]}" opacity="0.85">${petals}</g>`;
   // Bamboo at the right edge, in front of the cherry's trunk.
   for (const [x, w, lean] of [[364, 6, -6], [378, 7, -2], [390, 6, 3]]) {
@@ -340,13 +396,26 @@ function bench(c) {
     const cx = x + w / 2;
     s += `<path d="M${cx - 32} 395 H${cx - 12} C${cx - 12} 387 ${cx - 4} 385 ${cx} 389 C${cx + 4} 385 ${cx + 12} 387 ${cx + 12} 395 H${cx + 32} M${cx - 12} 395 C${cx - 12} 403 ${cx - 4} 405 ${cx} 401 C${cx + 4} 405 ${cx + 12} 403 ${cx + 12} 395" fill="none" stroke="${c.gold}" stroke-width="1.2" opacity="0.85"/>`;
   }
-  // A warm pool of light round the stand, then the stand: a round top, an apron and cloud feet.
-  s += '<ellipse cx="195" cy="364" rx="150" ry="18" fill="url(#gvPool)"/>';
-  s += '<ellipse cx="195" cy="366" rx="84" ry="6" fill="#2A1408" opacity="0.35"/>';
-  s += '<path d="M126 354 C126 362 136 366 142 366 L248 366 C254 366 264 362 264 354Z" fill="url(#gvStand)"/>';
-  s += `<path d="M134 356 C140 362 150 364 156 364 M256 356 C250 362 240 364 234 364" stroke="${c.roseDark}" stroke-width="1.2" fill="none"/>`;
-  s += `<path d="M150 364 q-6 2 -4 6 h8 q-2 -3 2 -6Z M240 364 q6 2 4 6 h-8 q2 -3 -2 -6Z" fill="${c.rose}"/>`;
-  s += `<ellipse cx="195" cy="352" rx="72" ry="7" fill="${c.rose}"/><ellipse cx="195" cy="351" rx="72" ry="6.4" fill="none" stroke="${c.roseLit}" stroke-width="1.4"/><path d="M123 352 C123 356 128 358 134 358 H256 C262 358 267 356 267 352" fill="none" stroke="${c.gold}" stroke-width="0.9" opacity="0.7"/>`;
+  // A warm pool of light along the bench, where the front row stands.
+  s += '<ellipse cx="195" cy="366" rx="190" ry="16" fill="url(#gvPool)"/>';
+  return s;
+}
+
+/** A rosewood étagère behind the bench, two boards stepping back, on slim posts down to the bench. */
+function etagere(c) {
+  let s = '';
+  for (const [x0, x1, y] of TIERS) {
+    for (const x of [x0 + 4, x1 - 10]) s += `<rect x="${x}" y="${y}" width="6" height="${358 - y}" fill="url(#gvStand)"/><rect x="${x}" y="${y}" width="1.4" height="${358 - y}" fill="${c.roseLit}" opacity="0.6"/>`;
+    // A cloud bracket under each end of the board.
+    s += `<path d="M${x0 + 10} ${y + 7} q10 0 12 8 q-6 -3 -12 2Z M${x1 - 10} ${y + 7} q-10 0 -12 8 q6 -3 12 2Z" fill="${c.rose}"/>`;
+  }
+  for (const [x0, x1, y] of TIERS) {
+    s += `<rect x="${x0 + 3}" y="${y + 7}" width="${x1 - x0 - 6}" height="5" fill="#2A1408" opacity="0.25"/>`;
+    s += `<path d="M${x0 + 5} ${y - 6} H${x1 - 5} L${x1} ${y} H${x0}Z" fill="${c.roseLit}"/>`;
+    s += `<path d="M${x0 + 5} ${y - 6} H${x1 - 5}" stroke="${c.roseDark}" stroke-width="0.8" opacity="0.5"/>`;
+    s += `<rect x="${x0}" y="${y}" width="${x1 - x0}" height="8" rx="1.5" fill="url(#gvStand)"/>`;
+    s += `<path d="M${x0 + 2} ${y + 2} H${x1 - 2}" stroke="${c.gold}" stroke-width="0.8" opacity="0.7"/>`;
+  }
   return s;
 }
 
@@ -354,5 +423,5 @@ function bench(c) {
 export function greenhouseBackdrop(night) {
   const c = night ? NIGHT : DAY;
   const lamp = (x, y, dur, delay) => `<g class="sway-lantern" style="transform-origin:${x}px -200px;animation-duration:${dur}s;animation-delay:-${delay}s">${lantern(x, y, c)}</g>`;
-  return `<svg viewBox="${VIEWBOX}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${sky(c, night)}${hills(c, night)}${pond(c, night)}${edges(c)}${frame(c, night)}${lamp(70, 130, 6.4, 1.2)}${lamp(320, 122, 7.1, 3.4)}${bench(c)}</svg>`;
+  return `<svg viewBox="${VIEWBOX}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${sky(c, night)}${hills(c, night)}${pond(c, night)}${edges(c)}${frame(c, night)}${lamp(70, 130, 6.4, 1.2)}${lamp(320, 122, 7.1, 3.4)}${bench(c)}${etagere(c)}</svg>`;
 }
