@@ -1,10 +1,9 @@
-// A teapot of the player's own (js/core/kiln.js), built from parts (kilnparts.js) in its clay, with what was
-// done to it on the bench: carving (a pale groove with a shadowed edge), slip in light relief, gold with a
-// glint once fired, and stamps pressed into the clay (dark in the hollow, lit on the lower edge). The seal is
-// pressed into the base and shows only when the pot is turned over (`baseSVG`). Unfired it's raw clay, pale
-// and matte; fired, the clay is darker and may carry the kiln's own surprise.
-import { partsPotShapes, CLAY } from './kilnparts.js';
-import { SLIPS, ENAMELS } from '../core/kiln.js';
+// A teapot of the player's own (js/core/kiln.js), drawn by js/art/craftpot.js: a body the finger pulled, its
+// parts and colours, and what was painted on it, in the body's own units: brush strokes in any colour (glossy,
+// a thin highlight along each), carving (a pale groove with a shadowed edge), and stamps, in the brush's colour
+// or pressed into the clay (dark in the hollow, lit on the lower edge). The seal is pressed into the base and
+// shows only when the pot is turned over (`baseSVG`). Raw it's pale bare clay; fired, the clay is darker.
+import { craftPot, CLAYS as CLAY, COLOURS, rawGlaze } from './craftpot.js';
 
 const n1 = (v) => Math.round(v * 10) / 10;
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -39,37 +38,48 @@ export const stampShapes = (k, c) => (STAMP[k] || STAMP.cloud)(c);
 /** A stamp pressed into clay of colour `clay`: lit on its lower right edge, dark in the hollow. */
 export const pressed = (k, clay) => `<g transform="translate(0.45 0.5)" opacity="0.7">${stampShapes(k, mix(clay, '#ffffff', 0.35))}</g>${stampShapes(k, shade(clay, 0.6))}`;
 
-/** One mark of the bench: carving, slip or gold, as it looks raw or fired, on clay of colour `clay`. */
-export function markShapes(m, clay, raw) {
-  const d = strokePath(m.p), w = m.w || 1.6;
+const bodyColour = (pot, raw) => (pot.colours?.body ? (raw ? rawGlaze(pot.colours.body) : COLOURS[pot.colours.body]) : (CLAY[pot.clay] || CLAY.zhuni)[raw ? 'raw' : 'fired']);
+
+/** One stroke on the body: a brush in its colour, or carving into whatever the body is. */
+export function markShapes(m, base, raw = false) {
+  const d = strokePath(m.p), w = m.w || 2.6;
   if (!d) return '';
   const line = (col, width, o = 1, t = '') => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${n1(width)}" stroke-linecap="round" stroke-linejoin="round"${o < 1 ? ` opacity="${o}"` : ''}${t ? ` transform="${t}"` : ''}/>`;
-  if (m.t === 'carve') return line(shade(clay, 0.45), w, 0.7, 'translate(-0.3 -0.3)') + line(mix(clay, '#ffffff', raw ? 0.22 : 0.34), w * 0.8);
-  if (m.t === 'gold') return line('#7A5418', w, 0.4, 'translate(0.3 0.35)') + line(raw ? '#C9A060' : '#D9A441', w)
-    + (raw ? '' : line('#FFF0B8', w * 0.3, 0.75, 'translate(-0.25 -0.25)'));
-  if (m.t === 'enamel') {
-    // Enamel is chalky before firing and comes out bright and glassy, a little raised, with a dark edge.
-    const e = ENAMELS[m.c] || ENAMELS.blue;
-    if (raw) return line(mix(e, '#ECE6DE', 0.5), w, 0.9);
-    return line(shade(e, 0.55), w + 0.5, 0.6, 'translate(0.25 0.35)') + line(e, w) + line('#ffffff', w * 0.3, 0.55, 'translate(-0.3 -0.3)');
+  if (m.t === 'carve') return line(shade(base, 0.5), w, 0.75, 'translate(-0.4 -0.4)') + line(mix(base, '#ffffff', 0.32), w * 0.8);
+  if (raw && m.t !== 'carve') {
+    // raw glaze on the bench: soft and matte; the kiln brings out the colour and the shine
+    const c = rawGlaze(m.c in COLOURS ? m.c : 'milk');
+    return line(shade(c, 0.7), w + 0.4, 0.4, 'translate(0.25 0.3)') + line(c, w);
   }
-  const c = SLIPS[m.c] || SLIPS.cream;
-  return line('#000', w, 0.25, 'translate(0.35 0.45)') + line(raw ? mix(c, '#E8DCC8', 0.25) : c, w) + line('#fff', w * 0.32, raw ? 0.15 : 0.35, 'translate(-0.3 -0.3)');
+  if (m.c === 'gold') return line('#7A5418', w, 0.4, 'translate(0.35 0.45)') + line('#E2AE3E', w) + line('#FFF0B8', w * 0.32, 0.8, 'translate(-0.3 -0.35)');
+  const c = COLOURS[m.c] || COLOURS.milk;
+  return line(shade(c, 0.55), w + 0.6, 0.55, 'translate(0.3 0.4)') + line(c, w) + line('#ffffff', w * 0.28, 0.5, 'translate(-0.35 -0.4)');
+}
+/** A stamp: in a colour, raised a little; or with no colour, pressed into the body. */
+export function stampMark(m, base, raw = false) {
+  const inner = m.c && raw
+    ? `<g transform="translate(0.35 0.4)" opacity="0.35">${stampShapes(m.k, shade(rawGlaze(m.c), 0.6))}</g>${stampShapes(m.k, rawGlaze(m.c))}`
+    : m.c
+    ? `<g transform="translate(0.45 0.5)" opacity="0.45">${stampShapes(m.k, shade(COLOURS[m.c] || COLOURS.milk, 0.5))}</g>${stampShapes(m.k, m.c === 'gold' ? '#E2AE3E' : COLOURS[m.c] || COLOURS.milk)}`
+    : pressed(m.k, base);
+  return `<g transform="translate(${m.x} ${m.y}) scale(${m.s || 1})">${inner}</g>`;
 }
 
-/** Everything done on the bench, in the box's units. */
+/** Everything painted on the body, in its units. */
 export function paintShapes(pot, { raw = false } = {}) {
-  const clay = (CLAY[pot.clay] || CLAY.zhuni)[raw ? 'raw' : 'fired'];
+  const base = bodyColour(pot, raw);
   let g = '';
-  for (const m of pot.marks || []) g += markShapes(m, clay, raw);
-  for (const m of pot.stamps || []) g += `<g transform="translate(${m.x} ${m.y}) scale(${m.s || 1})">${pressed(m.k, clay)}</g>`;
+  for (const m of pot.marks || []) g += markShapes(m, base, raw);
+  for (const m of pot.stamps || []) g += stampMark(m, base, raw);
   return g;
 }
 
-/** A pot of one's own, in the 80×64 box (no <svg>). */
-export function kilnPotShapes(pot, { raw = false, lid = true } = {}) {
-  return partsPotShapes({ ...pot.parts, clay: pot.clay }, { raw, lid, paint: paintShapes(pot, { raw }), surprise: pot.surprise, seed: pot.seed });
+/** A pot of one's own: its numbers (where it lies in the 80×64 box) and shapes. */
+export function kilnPot(pot, { raw = false, lid = true, fit = 'tight', pick = null, live = '' } = {}) {
+  return craftPot({ ...pot.parts, body: pot.body, clay: pot.clay, colours: pot.colours },
+    { raw, lid, fit, pick, decor: paintShapes(pot, { raw }) + (live ? `<g class="kp-live">${live}</g>` : '<g class="kp-live"></g>'), surprise: raw ? null : pot.surprise, seed: pot.seed });
 }
+export const kilnPotShapes = (pot, opts = {}) => kilnPot(pot, opts).shapes;
 
 export const kilnPotSVG = (pot, size = 80, opts = {}) =>
   `<svg viewBox="0 0 80 64" width="${size}" height="${Math.round(size * 64 / 80)}" aria-hidden="true">${kilnPotShapes(pot, opts)}</svg>`;
@@ -91,17 +101,14 @@ export function sealShapes(seal, clay) {
 
 /** The pot turned over: its base seen from below, the foot ring or bead feet, and the seal in the middle. */
 export function baseShapes(pot, { raw = false, sealed = true } = {}) {
-  const clay = (CLAY[pot.clay] || CLAY.zhuni)[raw ? 'raw' : 'fired'];
+  const clay = bodyColour(pot, raw);
   const id = `kb${++uid}`;
   const hi = mix(clay, '#ffffff', 0.3), lo = shade(clay, 0.62), deep = shade(clay, 0.45);
   let g = `<defs><radialGradient id="${id}" cx="0.4" cy="0.35" r="0.75"><stop offset="0" stop-color="${hi}"/><stop offset="0.5" stop-color="${clay}"/><stop offset="1" stop-color="${lo}"/></radialGradient></defs>`;
   g += `<ellipse cx="40" cy="36" rx="34" ry="24" fill="${deep}"/><ellipse cx="40" cy="33" rx="33" ry="23" fill="url(#${id})"/>`;
-  const feet = pot.parts?.feet;
-  if (feet === 'ring') g += `<ellipse cx="40" cy="33" rx="25" ry="17.5" fill="none" stroke="${lo}" stroke-width="3"/><ellipse cx="40" cy="32.4" rx="25" ry="17.5" fill="none" stroke="${hi}" stroke-width="1" opacity="0.6"/>`;
-  if (feet === 'beads') for (const a of [-90, 30, 150]) { const r = a * Math.PI / 180; g += `<circle cx="${n1(40 + Math.cos(r) * 24)}" cy="${n1(33 + Math.sin(r) * 16)}" r="3.4" fill="${lo}"/><circle cx="${n1(39.2 + Math.cos(r) * 24)}" cy="${n1(32.2 + Math.sin(r) * 16)}" r="1.4" fill="${hi}" opacity="0.6"/>`; }
   let sand = '';
   for (let i = 0; i < 70; i++) { const a = (i * 137.5) * Math.PI / 180, r = Math.sqrt(i / 70) * 28; sand += `M${n1(40 + Math.cos(a) * r)} ${n1(33 + Math.sin(a) * r * 0.68)}h0.4`; }
-  g += `<path d="${sand}" stroke="${deep}" stroke-width="0.5" opacity="0.3"/>`;
+  if (!pot.colours?.body) g += `<path d="${sand}" stroke="${deep}" stroke-width="0.5" opacity="0.3"/>`;
   if (sealed) g += `<g transform="translate(40 33) scale(1.15)">${sealShapes(pot.seal, clay)}</g>`;
   return g;
 }
