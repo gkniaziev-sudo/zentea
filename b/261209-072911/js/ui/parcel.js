@@ -153,7 +153,7 @@ function cardInfo(kind, it, gift) {
   if (it.kind === 'tray') return { ...base, label: t('Teaware'), tags: [], effect: effectText('teaware', it) };
   if (it.kind === 'shelf') return { ...base, label: t('Teaware'), tags: [], effect: effectText('teaware', it) };
   const label = !it.art.teapot ? t('Gaiwan') : it.art.teapot === 'celadon' ? t('Teapot') : t('Yixing teapot');
-  return { ...base, label, tags: [t('Brewing vessel')], effect: t('{effect} while on the table', { effect: effectText('teaware', it) }) };
+  return { ...base, label, tags: [t('Brewing vessel')], effect: `${effectText('teaware', it)}<small>${t('In full on the table, half in the cabinet.')}</small>` };
 }
 
 export function deliver(ctx, kind, id, result = {}) {

@@ -207,9 +207,19 @@ export function activeEffects(s, now) {
 
 export const collectionMultiplier = (s) => 1 + COLLECTION_BONUS * s.teas.length;
 
+// Teapots and gaiwans off the table, in the cabinet, earn half their zen/sec (Dec 9, 2026, the user's call:
+// owned teapots should earn while away too; half, so the one on the table still matters in numbers).
+export const CABINET_SHARE = 0.5;
+/** What one vessel earns a second, at its level: in full on the table, half in the cabinet. */
+export function vesselZps(s, id) {
+  const v = BY_ID.teaware[id];
+  return v.zps * upgradeMultiplier(upgradeLevel(s, 'vessel', id)) * (id === s.vessel ? 1 : CABINET_SHARE);
+}
+
 export function zenPerSecond(s, now) {
-  const v = BY_ID.teaware[s.vessel];
-  let zps = v.zps * upgradeMultiplier(upgradeLevel(s, 'vessel', v.id));
+  let zps = 0;
+  for (const id of s.teaware) if (BY_ID.teaware[id]?.kind === 'vessel') zps += vesselZps(s, id);
+  if (!s.teaware.includes(s.vessel)) zps += vesselZps(s, s.vessel);
   for (const id of s.cups) zps += BY_ID.cup[id].zps * upgradeMultiplier(upgradeLevel(s, 'cup', id));
   if (s.teaware.includes('chaban')) zps += CHABAN.zps;
   for (const e of activeEffects(s, now)) if (e.zps) zps += e.zps;
