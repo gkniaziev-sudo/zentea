@@ -105,7 +105,7 @@ function otherArt(kind, it) {
   if (['plant', 'pot', 'cushion', 'rug'].includes(kind)) return A.decorIconSVG({ ...it, kind }, 90);
   if (kind === 'tea') return `<div class="pf-jar">${A.jarSVG(it, { size: 40 })}</div>`;
   if (it.kind === 'tray') return A.teaIconSVG('chaban', 60);
-  if (it.kind === 'shelf') return `<div class="pf-shelf"><svg viewBox="282 648 52 90">${A.shelfShapes()}</svg></div>`;
+  if (it.kind === 'shelf') return `<div class="pf-shelfart"><svg viewBox="294 646 60 90">${A.shelfShapes()}</svg></div>`;
   return A.vesselSVG(it, 0, it.art.teapot ? 80 : 60);
 }
 
@@ -153,7 +153,7 @@ function cardInfo(kind, it, gift) {
   if (it.kind === 'tray') return { ...base, label: t('Teaware'), tags: [], effect: effectText('teaware', it) };
   if (it.kind === 'shelf') return { ...base, label: t('Teaware'), tags: [], effect: effectText('teaware', it) };
   const label = !it.art.teapot ? t('Gaiwan') : it.art.teapot === 'celadon' ? t('Teapot') : t('Yixing teapot');
-  return { ...base, label, tags: [t('Brewing vessel')], effect: t('{effect} while on the table', { effect: effectText('teaware', it) }) };
+  return { ...base, label, tags: [t('Brewing vessel')], effect: `${effectText('teaware', it)}<small>${t('In full on the table, half in the cabinet.')}</small>` };
 }
 
 export function deliver(ctx, kind, id, result = {}) {

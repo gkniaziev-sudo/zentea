@@ -45,7 +45,7 @@ export function artFor(kind, it, size = 52, ms = 0) {
   if (kind === 'cup') return A.cupSVG(it, { liquor: null, ms }, size);
   if (kind === 'tea') return A.jarSVG(it, { size: size * 0.8 });
   if (it.kind === 'tray') return A.teaIconSVG('chaban', size);
-  if (it.kind === 'shelf') return `<svg viewBox="282 648 52 90" width="${size}" height="${size}">${A.shelfShapes()}</svg>`;
+  if (it.kind === 'shelf') return `<svg viewBox="294 646 60 90" width="${size}" height="${size}">${A.shelfShapes()}</svg>`;
   return A.vesselSVG(it, 0, it.art.teapot ? size * 1.25 : size);
 }
 
@@ -176,7 +176,9 @@ export function shopSheet(el, ctx, arg = {}) {
     const owned = kind === 'vessel' ? s.teaware.includes(id) : s.cups.includes(id);
     const lvl = G.upgradeLevel(s, kind, id);
     const big = kind === 'cup' ? A.cupSVG(it, { liquor: A.LIQUOR.oolong, steam: true, ms: G.milestonesReached(lvl) }, 170) : A.vesselSVG(it, G.patina(lvl), it.art.teapot ? 200 : 170);
-    const out = (l) => it.zps * G.upgradeMultiplier(l);
+    // What it earns now: a teapot off the table earns half (G.CABINET_SHARE), so its upgrade shows that.
+    const share = kind === 'vessel' && id !== s.vessel ? G.CABINET_SHARE : 1;
+    const out = (l) => it.zps * G.upgradeMultiplier(l) * share;
     let up = '';
     if (owned) {
       const cost = G.upgradeCost(s, kind, id);
@@ -208,7 +210,7 @@ export function shopSheet(el, ctx, arg = {}) {
       ${SUITS[id] ? `<div class="card-sub">${t(SUITS[id])}</div>` : ''}
       <p class="card-story">${tc(it.story || it.fact)}</p>
       <div class="card-effect">${effectText(k, it, lvl)}</div>
-      <div class="card-small">${kind === 'vessel' ? t('Earns while on the table. Darker with each level.') : t('Earns all the time, on the table or not.')}</div>
+      <div class="card-small">${kind === 'vessel' ? t('Earns in full on the table, half in the cabinet. Darker with each level.') : t('Earns all the time, on the table or not.')}</div>
       ${up}
       <div class="card-buy">${button(s, k, it, new Set(), null)}</div>
     </div>`;

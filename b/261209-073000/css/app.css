@@ -65,7 +65,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .trying .guest-hit, .delivering .guest-hit { pointer-events: none; }
 .table-hit { position: absolute; left: 86px; top: 664px; width: 216px; height: 110px; border: 0; background: none; padding: 0; }
 .trying .table-hit, .delivering .table-hit { pointer-events: none; }
-.altar-hit { position: absolute; left: 8px; top: 548px; width: 118px; height: 100px; border: 0; background: none; padding: 0; }
+.altar-hit { position: absolute; left: 10px; top: 552px; width: 100px; height: 92px; border: 0; background: none; padding: 0; }
 .altar-label { position: absolute; left: 50%; top: 92px; transform: translateX(-50%); white-space: nowrap; font-size: 9.5px; font-weight: 600; padding: 2px 7px; border-radius: 8px; background: rgba(36, 26, 20, 0.7); color: var(--cream); }
 .altar-opened .altar-label { display: none; }
 
@@ -428,9 +428,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pf-cat svg { display: block; width: 100px; height: 120px; }
 .pf-parcel svg { display: block; }
 .pf-item { pointer-events: none; }
-.pf-item > svg, .pf-item .pf-jar svg, .pf-item .pf-shelf svg, .pf-card-art > svg, .pf-card-art .pf-jar svg, .pf-card-art .pf-shelf svg { display: block; width: 100%; height: auto; }
+.pf-item > svg, .pf-item .pf-jar svg, .pf-card-art > svg, .pf-card-art .pf-jar svg { display: block; width: 100%; height: auto; }
 .pf-jar { width: 80%; margin: 0 auto; }
-.pf-shelf { width: 60%; margin: 0 auto; }
+/* The tea shelf in the parcel and on its card: tall, so sized by height to stay inside the round (it ran out over the name,
+   and its box still showed where the shelf stood before it moved 16 to the right, Dec 9, 2026). */
+.pf-shelfart { width: auto !important; height: 118px; display: grid; place-items: center; }
+.pf-shelfart svg { display: block; height: 100%; width: auto; }
+/* Lifted out and flying to its place it keeps its width, as before, so it lands at the shelf's size. */
+.pf-item .pf-shelfart { width: 100% !important; height: auto; display: block; }
+.pf-item .pf-shelfart svg { width: 100%; height: auto; }
 .pf-unwrap, .pf-head, .pf-steps { opacity: 0; transition: opacity 0.4s ease-in-out; pointer-events: none; }
 .pf[data-stage=paperClosed] :is(.pf-unwrap, .pf-head, .pf-steps), .pf[data-stage=paperOpen] :is(.pf-unwrap, .pf-head, .pf-steps), .pf[data-stage=lifting] :is(.pf-unwrap, .pf-head) { opacity: 1; }
 .pf-bubble, .pf-hint-deliver { opacity: 0; transition: opacity 0.4s; pointer-events: none; }
@@ -1205,30 +1211,12 @@ button.gu-row { width: 100%; background: none; border: 0; border-top: 1px solid 
   @keyframes znblades { from { filter: brightness(1); } to { filter: brightness(1.2); } }
 }
 
-/* ---------- Home-screen step 5: buttons and plates (Dec 8, 2026, toward the ChatGPT picture) ----------
-   Same sizes as before; only the dress: warm dark wood with a thin gold rim and a soft lit top edge for the
-   HUD's plates, the round icons, the place pill and Shop / Style; the tea of the day in a jade glaze with
-   cloud scrolls at its foot; the pot in teak with a gold rim. The rim is an inset shadow, so nothing moves. */
+/* ---------- The tea of the day's cloud scrolls (Dec 8, 2026) ----------
+   What's left of home-screen step 5: the HUD's plates, the round icons, the place pill and the dock went back
+   to how they were (the user's call); only the two cloud scrolls at the foot of the tea of the day stay. */
 :root {
-  --wood-plate: linear-gradient(180deg, rgba(84, 50, 30, 0.94), rgba(44, 26, 15, 0.94));
-  --gold-rim: inset 0 0 0 1px rgba(217, 160, 74, 0.72), inset 0 2px 0 rgba(255, 214, 150, 0.16), inset 0 -2px 0 rgba(0, 0, 0, 0.22);
+  --tea-clouds: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='22' viewBox='0 0 46 22'%3E%3Cpath d='M2 20 C2 14 9 12 12 16 C12 10 21 9 22 15 C25 11 32 13 30 18 M14 20 c0-3 4-4 5-1.5 M34 21 c1-4 7-5 9-1' fill='none' stroke='%23F3FFF8' stroke-opacity='0.28' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E") left 8px bottom 4px / 46px 22px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='22' viewBox='0 0 46 22'%3E%3Cg transform='translate(46 0) scale(-1 1)'%3E%3Cpath d='M2 20 C2 14 9 12 12 16 C12 10 21 9 22 15 C25 11 32 13 30 18 M14 20 c0-3 4-4 5-1.5 M34 21 c1-4 7-5 9-1' fill='none' stroke='%23F3FFF8' stroke-opacity='0.28' stroke-width='1.4' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E") right 8px bottom 4px / 46px 22px no-repeat;
 }
-.level-card, .zen-card, .place-pill, .round, .dock-btn {
-  background: var(--wood-plate);
-  box-shadow: var(--gold-rim), 0 3px 10px rgba(0, 0, 0, 0.35);
-}
-.level-card, .zen-card { border-radius: 14px; }
-.dock-btn { border-radius: 18px; background: var(--panel); }  /* Shop and Style keep their see-through panel, the user's call; the gold rim stays */
-.qi-bar { background: rgba(0, 0, 0, 0.35); box-shadow: inset 0 0 0 0.5px rgba(217, 160, 74, 0.45); }
-.dock-main {
-  border-radius: 20px;
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='22' viewBox='0 0 46 22'%3E%3Cpath d='M2 20 C2 14 9 12 12 16 C12 10 21 9 22 15 C25 11 32 13 30 18 M14 20 c0-3 4-4 5-1.5 M34 21 c1-4 7-5 9-1' fill='none' stroke='%23F3FFF8' stroke-opacity='0.28' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E") left 8px bottom 4px / 46px 22px no-repeat,
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='22' viewBox='0 0 46 22'%3E%3Cg transform='translate(46 0) scale(-1 1)'%3E%3Cpath d='M2 20 C2 14 9 12 12 16 C12 10 21 9 22 15 C25 11 32 13 30 18 M14 20 c0-3 4-4 5-1.5 M34 21 c1-4 7-5 9-1' fill='none' stroke='%23F3FFF8' stroke-opacity='0.28' stroke-width='1.4' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E") right 8px bottom 4px / 46px 22px no-repeat,
-    linear-gradient(180deg, #78B699, #4E8A70);
-  box-shadow: inset 0 0 0 1.5px rgba(232, 190, 110, 0.85), inset 0 2px 0 rgba(255, 255, 255, 0.22), inset 0 -3px 0 rgba(0, 40, 24, 0.25), 0 6px 18px rgba(0, 0, 0, 0.35);
-  text-shadow: 0 1px 1px rgba(0, 40, 24, 0.35);
-}
-.dock-main.done { background: linear-gradient(180deg, #5A7E6E, #42645A); }
-.pot-btn { background: linear-gradient(180deg, #9C6A46, #74482C); }
-.pot-btn.ready { background: linear-gradient(180deg, #F6C76A, #E0A040); }
+#brewBtn { background: var(--tea-clouds), var(--jade); }
+#brewBtn.done { background: var(--tea-clouds), #4A6E5E; }
