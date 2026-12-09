@@ -36,6 +36,7 @@ export function buildStage(stage) {
     <div class="prop plant" id="plantSpot"></div>
     <svg class="layer cat-layer" id="guardLayer" viewBox="0 0 390 844" aria-hidden="true"></svg>
     <button class="plant-hit" id="plantHit" data-label="Plant"></button>
+    <button class="water-drop" id="waterDrop" hidden><svg viewBox="0 0 24 30" aria-hidden="true"><path d="M12 2 C15 8 20 13 20 19 A8 8 0 0 1 4 19 C4 13 9 8 12 2Z" fill="#7CC3E6" stroke="#2F6F95" stroke-width="1.6"/><path d="M8.5 17.5 C8.5 15 9.6 13.2 11 11.6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity="0.85"/><circle cx="9" cy="21" r="1.2" fill="#fff" opacity="0.7"/></svg></button>
     <button class="altar-hit" id="altarHit"><span class="altar-label" id="altarLabel"></span></button>
     <div class="bun-spot" id="bunSpot">
       <div class="bun-shadow" id="bunShadow"></div>

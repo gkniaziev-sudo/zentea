@@ -5,7 +5,7 @@ import { TapMotion, PEAK, RUSH } from './core/tapmotion.js';
 import { LINES, CAT, pick } from './core/lines.js';
 import * as A from './art/art.js';
 import * as SC from './scene.js';
-import { t, tc, lang, apply as applyI18n, zen as fmtZen, rate as fmtRate } from './i18n.js';
+import { t, tc, lang, plural, apply as applyI18n, zen as fmtZen, rate as fmtRate } from './i18n.js';
 import { store } from './storage.js';
 import { BUILD } from './build.js';
 import * as P from './platform.js';
@@ -28,6 +28,7 @@ import { potSheet, potTime } from './ui/pot.js';
 import { collectionSheet } from './ui/collection.js';
 import { placesSheet } from './ui/places.js';
 import * as DE from './ui/decor.js';
+import { greenhouseSheet } from './ui/greenhouse.js';
 import * as TD from './ui/teaday.js';
 import { brewHeading } from './ui/brew.js';
 import * as PL from './places.js';
@@ -45,6 +46,7 @@ registerSheet('pot', potSheet);
 registerSheet('settings', settingsSheet);
 registerSheet('places', placesSheet);
 registerSheet('plant', DE.plantSheet);
+registerSheet('greenhouse', greenhouseSheet);
 registerSheet('table', DE.tableSheet);
 registerSheet('teaHouse', DE.teaHouseSheet);
 registerSheet('collection', collectionSheet);
@@ -322,6 +324,7 @@ export function renderScene() {
   AM.setAltarDay(state.days.length);
   const d = DE.deck(state);
   SC.drawPlant(stage, d.plant, d.pot, night);
+  dropCheck();
   SC.drawSeat(stage, d.cushion, d.rug, night);
   PL.setTeaHouseStyle(DE.roomStyle(state));
   if (d.cushion !== seatOn) { seatOn = d.cushion; placeBun(false); }
@@ -666,8 +669,43 @@ function showAway(gain) {
 
 // ---------------------------------------------------------------- time
 
+/** The drop over the plant, while there's watering to do today. */
+function dropCheck() { $('waterDrop').hidden = !G.canWater(state, now()); }
+
+/** One tap waters every plant not in bloom yet: drops fall, the plant brightens, and a line says how long to bloom. */
+/** Returns the plants that came into bloom (maybe none), or null if nothing was watered. */
+function waterPlants() {
+  const bloomed = G.water(state, now());
+  if (!bloomed) return null;
+  dropCheck();
+  S.pour(1.1); P.haptic('light');
+  const spot = $('plantSpot');
+  spot.classList.remove('plant-watered'); void spot.offsetWidth; spot.classList.add('plant-watered');
+  for (let i = 0; i < 7; i++) {
+    const d = document.createElement('div');
+    d.className = 'water-fall';
+    d.style.left = `${306 + Math.random() * 42}px`; d.style.top = `${528 + Math.random() * 16}px`; d.style.animationDelay = `${i * 0.09}s`;
+    stage.append(d);
+    setTimeout(() => d.remove(), 1700);
+  }
+  if (bloomed.length) {
+    setTimeout(() => {
+      S.chime(0.6); P.haptic('success');
+      const names = bloomed.map((id) => tc(BY_ID.plant[id].name)).join(', ');
+      toast(t(bloomed.length > 1 ? '{x} are in bloom! Half their bonus, even off the deck.' : '{x} is in bloom! Half its bonus, even off the deck.', { x: names }), 4200, { top: true });
+    }, 900);
+  } else {
+    const left = Math.min(...G.thirsty(state).map((p) => G.bloomAt(p) - G.waterings(state, p.id)));
+    toast(t('Watered! {n} more {u} to bloom.', { n: left, u: plural(left, ['watering', 'waterings'], ['полив', 'полива', 'поливов']) }));
+  }
+  renderHUD();
+  saveSoon();
+  return bloomed;
+}
+
 function everySecond() {
   const r = G.tick(state, now());
+  dropCheck();
   if (r.away) { showAway(r.gain); renderScene(); }
   refillCups();
   renderHUD();
@@ -798,7 +836,9 @@ async function boot() {
   // Like the plant: a tap within 0.9 s of tapping Bun is meant for Bun (the user kept opening the altar).
   $('altarHit').addEventListener('click', () => { if (Date.now() - lastBunTap > 900) openSheet('altar', ctx); });
   // While tapping Bun, a finger that slips onto the plant doesn't open its card.
-  $('plantHit').addEventListener('click', () => { if (!DE.isTrying() && Date.now() - lastBunTap > 900) openSheet('plant', ctx); });
+  $('waterDrop').addEventListener('click', waterPlants);
+  $('waterDrop').setAttribute('aria-label', t('Water the plants'));
+  $('plantHit').addEventListener('click', () => { if (!DE.isTrying() && Date.now() - lastBunTap > 900) openSheet(state.deco.plant === 'none' ? 'plant' : 'greenhouse', ctx); });
   // Not for a second after a delivery: its "Place it on the table" button lies over the table (iOS tableTapsFrom).
   $('potBtn').addEventListener('click', () => { if (PT.potState(state, now()) === 'ready') pourPot(); else openSheet('pot', ctx); });
   $('guestHit').addEventListener('click', () => { if (!DE.isTrying() && !app.classList.contains('delivering') && guestHere()) { P.haptic('light'); openSheet('guest', ctx); } });
@@ -829,7 +869,7 @@ async function boot() {
 /** What the sheets need from the app. */
 export const ctx = {
   get state() { return state; },
-  render, renderScene, renderHUD, save, say, guestSay, hush, toast, line, $, app, stage, reset, goTo, isNight, sip, pourPot, afterDelivery,
+  render, renderScene, renderHUD, save, water: () => waterPlants(), say, guestSay, hush, toast, line, $, app, stage, reset, goTo, isNight, sip, pourPot, afterDelivery,
   close: () => closeSheet(ctx),
   openShop(tab) { closeSheet(ctx); openSheet('shop', ctx, { tab }); },
   openSheet(name, arg) { closeSheet(ctx); openSheet(name, ctx, arg); },

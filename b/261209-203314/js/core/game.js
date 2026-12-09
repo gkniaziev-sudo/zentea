@@ -4,7 +4,7 @@
 // Functions change the state they are given and return what happened.
 
 import {
-  VESSELS, CHABAN, SHELF, CUPS, TEAS, ROBES, ACCESSORIES, LEVELS, BY_ID, TEA_PETS, DECOR, ALL_DECOR_KINDS, DECOR_START, COLLECTION_BONUS, CUP_PLACES, MAX_TEA_SLOTS,
+  VESSELS, CHABAN, SHELF, CUPS, TEAS, PLANTS, ROBES, ACCESSORIES, LEVELS, BY_ID, TEA_PETS, DECOR, ALL_DECOR_KINDS, DECOR_START, COLLECTION_BONUS, CUP_PLACES, MAX_TEA_SLOTS,
 } from './catalog.js';
 
 export const VERSION = 2;
@@ -82,10 +82,12 @@ export function newState(now) {
     // Decor: what stands on the deck, kind by kind, and what's been bought ('plant:maple', 'rug:ink')
     deco: { ...DECOR_START },
     decor: [],
+    bloom: {},          // plant id -> days watered, toward bloom
+    watered: null,      // the day key the plants were last watered
     // Where Bun sits: 'terrace', 'hongKong' (7 days), 'teaHouse' (14), 'bangkok' (21)
     place: 'terrace',
     // Story flags
-    flags: { codeLegendary: true },   // a new game never had the old rare Code
+    flags: { codeLegendary: true, plantsForSale: true },   // a new game never had the old rare Code, nor a free pine
   };
 }
 
@@ -108,6 +110,15 @@ export function migrate(s, now) {
     if (out.robes.includes('code')) { out.zen = (out.zen || 0) + 60000 * RULES.priceScale; out.robes = out.robes.filter((id) => id !== 'code'); }
     out.flags.codeLegendary = true;
   }
+  // The pine was the free starting plant until the first plant had to be bought (Dec 9, 2026): saves from
+  // before keep it, bought.
+  const hadFreePine = !out.flags.plantsForSale;
+  if (hadFreePine) {
+    out.decor = Array.isArray(out.decor) ? out.decor : [];
+    if (!out.decor.includes('plant:pine')) out.decor.push('plant:pine');
+    if (!out.decor.includes('pot:cobalt')) out.decor.push('pot:cobalt');
+    out.flags.plantsForSale = true;
+  }
   if (!out.robes.includes('saffron')) out.robes.unshift('saffron');
   // The dark shades are part of the Code skin now, never sold alone: a save that bought them gets the zen back.
   if ((out.accessories || []).includes('shades')) { out.zen = (out.zen || 0) + 700 * RULES.priceScale; out.accessories = out.accessories.filter((id) => id !== 'shades'); }
@@ -120,9 +131,12 @@ export function migrate(s, now) {
   // The first web saves with decor kept the plant and pot at the top.
   out.deco = { ...base.deco, ...(s.deco || {}), ...(s.plant && !s.deco ? { plant: s.plant } : {}), ...(typeof s.pot === 'string' && !s.deco ? { pot: s.pot } : {}) };
   delete out.plant;
+  if (hadFreePine && !(s.deco && s.deco.plant) && !s.plant) out.deco.plant = 'pine';
+  if (hadFreePine && !(s.deco && s.deco.pot) && typeof s.pot !== 'string') out.deco.pot = 'cobalt';
   if (typeof out.pot === 'string') delete out.pot; // the decor pot's old place; s.pot is now the timer pot
   if (out.pot && !(Number.isFinite(out.pot.end) && Number.isFinite(out.pot.zen))) delete out.pot;
   for (const kind of ALL_DECOR_KINDS) if (!owns(out, kind, out.deco[kind])) out.deco[kind] = base.deco[kind];
+  potForPlant(out);
   const need = { terrace: 0, hongKong: 7, teaHouse: 14, bangkok: 21 };
   if (!(out.place in need) || (out.days || []).length < need[out.place]) out.place = 'terrace';
   for (const k of ['zen', 'earned', 'qi', 'taps', 'toadPours']) if (!Number.isFinite(out[k]) || out[k] < 0) out[k] = 0;
@@ -178,7 +192,15 @@ function ownsDecor(s, kind, id) {
   if (!it) return false;
   if (it.earnedLevel != null) return level(s.qi) >= it.earnedLevel;
   if (it.earnedGuest) return friendLevel(s, it.earnedGuest[0]) >= it.earnedGuest[1];
+  if (it.withFirstPlant) return s.decor.includes(`${kind}:${id}`);
   return it.price === 0 || s.decor.includes(`${kind}:${id}`);
+}
+
+/** A plant needs a pot: with none in use, the first plant brings the cobalt one (and it stays owned). */
+function potForPlant(s) {
+  if (s.deco.plant === 'none' || s.deco.pot !== 'none') return;
+  if (!s.decor.includes('pot:cobalt')) s.decor.push('pot:cobalt');
+  s.deco.pot = 'cobalt';
 }
 
 export const teaSlots = (s) => 1 + (s.teaware.includes('chaban') ? 1 : 0) + (s.teaware.includes('shelf') ? 1 : 0);
@@ -248,10 +270,45 @@ export const SETS = [
   { id: 'vessels', name: 'All teapots and gaiwans', have: (s) => s.teaware.filter((id) => BY_ID.teaware[id]?.kind === 'vessel').length, of: VESSELS.length },
 ];
 export const setsDone = (s) => SETS.filter((x) => x.have(s) >= x.of).length;
-/** The plant in the room's bonus of one kind, as a fraction (catalog.js PLANTS `bonus`), 0 for any other. */
+// Watering and bloom (Dec 9, 2026, with the greenhouse; the experts' plan the user left to them): once a day
+// one tap waters every plant owned that isn't in bloom yet. Plants bloom after 3 waterings (common), 5 (rare)
+// or 7 (legendary and friends' gifts), counted in days watered, so a missed day only waits: nothing wilts,
+// and a plant in bloom stays in bloom. A plant in bloom gives half its bonus from the greenhouse's stands,
+// the way a teapot in the cabinet earns half; the one in Bun's room gives it in full, in bloom or not.
+export const BLOOM_AT = { common: 3, rare: 5, legendary: 7 };
+export const BLOOM_SHARE = 0.5;
+export const bloomAt = (p) => (p.earnedGuest ? 7 : BLOOM_AT[p.tier]);
+/** Every plant owned, in catalogue order (never the "No plant"). */
+export const plantsOwned = (s) => PLANTS.filter((p) => p.id !== 'none' && ownsDecor(s, 'plant', p.id));
+export const waterings = (s, id) => (s.bloom && s.bloom[id]) || 0;
+export const blooming = (s, id) => waterings(s, id) >= bloomAt(BY_ID.plant[id]);
+/** Plants owned still growing toward bloom. */
+export const thirsty = (s) => plantsOwned(s).filter((p) => !blooming(s, p.id));
+export const canWater = (s, now) => s.watered !== dayKey(now) && thirsty(s).length > 0;
+/** Waters every plant that isn't in bloom. Returns the ids that came into bloom, or null if there was nothing to do. */
+export function water(s, now) {
+  if (!canWater(s, now)) return null;
+  s.bloom = s.bloom || {};
+  const bloomed = [];
+  for (const p of thirsty(s)) {
+    s.bloom[p.id] = waterings(s, p.id) + 1;
+    if (blooming(s, p.id)) bloomed.push(p.id);
+  }
+  s.watered = dayKey(now);
+  s.count = s.count || {};
+  s.count.waters = (s.count.waters || 0) + 1;
+  return bloomed;
+}
+
+/** The plants' bonus of one kind, as a fraction (catalog.js PLANTS `bonus`): the one in the room in full, every other in bloom at half. */
 export function plantBonus(s, what) {
-  const p = BY_ID.plant[s.deco?.plant];
-  return p && p.bonus && p.bonus[0] === what && ownsDecor(s, 'plant', p.id) ? p.bonus[1] / 100 : 0;
+  let b = 0;
+  for (const p of PLANTS) {
+    if (!p.bonus || p.bonus[0] !== what || !ownsDecor(s, 'plant', p.id)) continue;
+    if (p.id === s.deco?.plant) b += p.bonus[1] / 100;
+    else if (blooming(s, p.id)) b += BLOOM_SHARE * p.bonus[1] / 100;
+  }
+  return b;
 }
 /** Everything that multiplies all zen: teas owned, comfort, whole collections and the lotus. */
 export const zenMultiplier = (s) => collectionMultiplier(s) * (1 + comfort(s).bonus + SET_BONUS * setsDone(s) + plantBonus(s, 'all'));
@@ -383,6 +440,7 @@ export function cantBuy(s, kind, id) {
   if (owns(s, kind, id)) return 'owned';
   if (isEarned(it)) return 'earned';
   if (kind === 'cup' && id === 'clay') return 'gift';
+  if (it.withFirstPlant) return 'withPlant';
   // Tray and shelf looks are for the chaban and the shelf bought in Teaware.
   if (kind === 'tray' && !s.teaware.includes('chaban')) return 'chaban';
   if (kind === 'shelf' && !s.teaware.includes('shelf')) return 'shelf';
@@ -416,7 +474,7 @@ export function buy(s, kind, id, now, { slot = null } = {}) {
     return { ok: true, slot: at };
   }
   if (kind === 'robe') { s.robes.push(id); s.outfit.robe = id; return { ok: true }; }
-  if (DECOR[kind]) { s.decor.push(`${kind}:${id}`); s.deco[kind] = id; return { ok: true }; }
+  if (DECOR[kind]) { s.decor.push(`${kind}:${id}`); s.deco[kind] = id; potForPlant(s); return { ok: true }; }
   s.accessories.push(id);
   s.outfit[it.slot] = id;
   return { ok: true };
@@ -441,7 +499,9 @@ export function useVessel(s, id) {
 /** Puts an owned piece of decor on the deck. */
 export function useDecor(s, kind, id) {
   if (!DECOR[kind] || !owns(s, kind, id)) return false;
+  if (kind === 'pot' && id === 'none' && s.deco.plant !== 'none') return false;   // a plant never stands without its pot
   s.deco[kind] = id;
+  potForPlant(s);
   return true;
 }
 

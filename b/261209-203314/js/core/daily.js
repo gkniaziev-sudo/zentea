@@ -10,7 +10,7 @@
 // taste in its tags satisfies him, for a reward; a wrong one gets a kind "not that one". When no tea
 // owned fits, the card names the cheapest one in the shop that does, so the whim is also a goal.
 import { TEAS, BY_ID } from './catalog.js';
-import { dayKey, zenPerSecond } from './game.js';
+import { dayKey, zenPerSecond, canWater } from './game.js';
 
 /** Bun's cravings: a short line and the tea tags that answer it. */
 export const WHIMS = [
@@ -51,6 +51,7 @@ function counters(s) {
     whims: c.whims || 0,
     guests: c.guests || 0,
     pots: c.pots || 0,
+    waters: c.waters || 0,
     days: s.days.length,
     bought: s.teaware.length + s.cups.length + s.teas.length + s.robes.length + s.accessories.length + s.decor.length,
     upgrades: Object.values(s.levels).reduce((a, b) => a + b, 0),
@@ -75,6 +76,7 @@ export const TASKS = {
   whim: { counter: 'whims', line: 'Give Bun the tea he wants', goal: () => 1, when: (s, c) => c.whimFits },
   pot: { counter: 'pots', line: 'Start infusions on a timer', goal: () => 1 },
   guest: { counter: 'guests', line: 'Treat the guest to tea', goal: () => 1, when: (s, c) => c.guestFits },
+  water: { counter: 'waters', line: 'Water the plants', goal: () => 1, when: (s, c) => c.canWater },
 };
 
 /** A small seeded random for the day, so the same day always gives the same picks. */
@@ -120,7 +122,7 @@ export function today(s, now, ctx = {}) {
   const r = rng(`zentea/${day}`);
   const brewed = s.days.includes(day);
   const whim = chooseWhim(s, r);
-  const c = { places: ctx.places || 1, brewed, guestFits: !!ctx.guestFits, whimFits: !!whim && s.teas.some((id) => fits(WHIM[whim], id)) };
+  const c = { places: ctx.places || 1, brewed, guestFits: !!ctx.guestFits, whimFits: !!whim && s.teas.some((id) => fits(WHIM[whim], id)), canWater: canWater(s, now) };
   const able = Object.keys(TASKS).filter((k) => !TASKS[k].when || TASKS[k].when(s, c));
   // One about tapping Bun, then two others.
   const first = pick(r, able.filter((k) => k === 'tap' || k === 'peak'));

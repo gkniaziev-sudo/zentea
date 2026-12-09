@@ -309,7 +309,9 @@ const plant = (id, name, tier, price, board, fact, bonus) => ({ id, name, kind: 
 // (income while away), pot (infusions on a timer), guest (tea with guests), daily (the tea of the day), all.
 // Prices about ten times iOS's for commons and rares, like the robes; the lotus as it was.
 export const PLANTS = [
-  plant('pine', 'Pine bonsai', 'common', 0, 'cobalt', 'Pines are the classic bonsai: evergreen, patient and a little stubborn.', ['away', 5]),
+  // The game starts with an empty pot (Dec 9, 2026, the user's call: the first plant is bought, not given).
+  plant('none', 'No plant', 'common', 0, 'cobalt', 'Nothing grows here yet.', null),
+  plant('pine', 'Pine bonsai', 'common', 2000, 'cobalt', 'Pines are the classic bonsai: evergreen, patient and a little stubborn.', ['away', 5]),
   plant('maple', 'Red maple', 'common', 3000, 'stone', 'Its leaves turn red every autumn, even in a pot this small.', ['tap', 10]),
   plant('money', 'Money tree', 'common', 4000, 'celadon', 'Its braided trunk is said to keep good fortune from slipping away.', ['zps', 10]),
   plant('jade', 'Jade plant', 'common', 5000, 'yixing', 'Thick round leaves like little coins. It forgives a missed watering.', ['away', 15]),
@@ -326,7 +328,9 @@ export const PLANTS = [
 
 const decorPot = (id, name, tier, price, fact) => ({ id, name, kind: 'pot', tier, price, fact });
 export const POTS = [
-  decorPot('cobalt', 'Cobalt glaze', 'common', 0, 'Cobalt blue glaze with waves running round the side.'),
+  // No pot to start with (the user's call, Dec 9, 2026): the cobalt pot comes with the first plant, never sold alone.
+  decorPot('none', 'No pot', 'common', 0, 'The first plant comes with a cobalt pot.'),
+  { ...decorPot('cobalt', 'Cobalt glaze', 'common', 0, 'Cobalt blue glaze with waves running round the side.'), withFirstPlant: true },
   decorPot('stone', 'Mountain stone', 'common', 250, 'Rough mountain stone, cool and heavy.'),
   decorPot('yixing', 'Yixing clay', 'common', 450, 'The same clay as the best teapots, left unglazed.'),
   decorPot('celadon', 'Celadon', 'rare', 10000, 'A soft green glaze from the old kilns, made to look like jade.'),

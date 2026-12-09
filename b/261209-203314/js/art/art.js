@@ -694,9 +694,9 @@ export function altarSVG(day, opts = {}) {
 // ------------------------------------------------------------------ plants and pots (iOS PlantArt)
 
 /** The pot with its shadow and soil (water under the lotus), in the plant's 100×120 box. */
-export const potShapes = (potId, plantId = 'pine') =>
-  DC.PLANT_SHADOW + (DC.POTS[potId] || DC.POTS.cobalt) + (plantId === 'lotus' ? '' : DC.SOIL);
-export const plantShapes = (plantId) => PLANTS_DETAILED[plantId] || FRIEND_PLANTS[plantId] || DC.PLANTS[plantId] || DC.PLANTS.pine;
+export const potShapes = (potId, plantId = 'pine') => (potId === 'none' ? ''
+  : DC.PLANT_SHADOW + (DC.POTS[potId] || DC.POTS.cobalt) + (plantId === 'lotus' ? '' : DC.SOIL));
+export const plantShapes = (plantId) => plantId === 'none' ? '' : PLANTS_DETAILED[plantId] || FRIEND_PLANTS[plantId] || DC.PLANTS[plantId] || DC.PLANTS.pine;
 
 /** At night it dims like the tea table's things, and to 90% (iOS PlantArt). */
 const PLANT_NIGHT = '<filter id="plantNight" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.68 0 0 0 0  0 0.66 0 0 0  0 0 0.66 0 0  0 0 0 0.9 0"/></filter>';
@@ -760,7 +760,7 @@ const NO_RUG = '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="tru
 
 /** A card's art, as on the board (iOS DecorThumbnail). `size` is the plant's width; flat things are wider. */
 export function decorIconSVG(item, size = 64) {
-  if (item.kind === 'plant') return plantSVG(item.id, item.board, { size, viewBox: '-6 -8 112 130' });
+  if (item.kind === 'plant') return item.id === 'none' ? NO_RUG : plantSVG(item.id, item.board, { size, viewBox: '-6 -8 112 130' });
   const wide = Math.round(size * 1.1);
   if (item.kind === 'cushion') return `<svg viewBox="0 0 140 56" width="${wide}" height="${Math.round(wide * 56 / 140)}" aria-hidden="true" style="display:block;overflow:visible">${cushionShapes(item.id)}</svg>`;
   if (item.kind === 'rug') return item.id === 'none' ? NO_RUG : `<svg viewBox="25 626 340 124" width="${wide}" height="${Math.round(wide * 124 / 340)}" aria-hidden="true" style="display:block">${rugShapes(item.id)}</svg>`;
