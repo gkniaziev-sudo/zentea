@@ -7,8 +7,8 @@
 // In a 390×420 box, kept at the bottom (xMidYMax slice), back to front: the garden through the glass (sky, sun
 // or moon, far peaks in mist, a hill with a waterfall and a pagoda, a pond with lotuses and a moon bridge, closed
 // at the edges by an old pine on the left, a flowering cherry and bamboo on the right, rocks and ferns at the
-// foot), then the glass house's arch and ribs, two paper lanterns, ivy from the roof, and a long teak bench with
-// a round rosewood stand in the middle where the plant stands (its foot at STAND).
+// foot), then the glass house's arch and ribs, two paper lanterns, ivy from the roof, a long teak bench and a
+// two-board rosewood étagère behind it, where the plants stand (SPOTS).
 
 const f1 = (v) => (Math.round(v * 10) / 10).toString();
 const rnd = (i, salt = 0) => { const x = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453; return x - Math.floor(x); };
@@ -16,8 +16,18 @@ const rnd = (i, salt = 0) => { const x = Math.sin(i * 12.9898 + salt * 78.233) *
 /** The box: 390 wide, from y -90 (more glass and sky over the arch) to 420. */
 export const BOX = [390, 510];
 export const VIEWBOX = '0 -90 390 510';
-/** Where the plant's 100×120 box goes: its foot (x 50, y 118 in the box) on the stand, scaled. */
-export const STAND = { x: 195, y: 352, k: 2.15 };
+/**
+ * Where the plants stand (the user's call: all of them at once, not one at a time): five along the bench, four on
+ * the étagère's low board, three on its top one, each row smaller with distance and set between the row in front,
+ * so every pot shows. In the order they're filled: the middle of the front row first, so one plant sits centre.
+ * x, y: the foot of the plant's 100×120 box (x 50, y 118 in it); k: its scale.
+ */
+export const SPOTS = [
+  [195, 366, 0.8], [117, 366, 0.8], [273, 366, 0.8], [39, 366, 0.8], [351, 366, 0.8],
+  [156, 288, 0.7], [234, 288, 0.7], [78, 288, 0.7], [312, 288, 0.7],
+  [195, 222, 0.6], [117, 222, 0.6], [273, 222, 0.6],
+].map(([x, y, k]) => ({ x, y, k }));
+const TIERS = [[38, 352, 288], [80, 310, 222]];   // the étagère's boards: from x, to x, top at y
 
 const DAY = {
   sky: ['#A9CFCB', '#E6E2C0', '#F7D3A4'], sun: '#FFF4D4', sunGlow: '#FFE7B0', cloud: '#FFFFFF', cloudO: 0.75,
@@ -386,13 +396,26 @@ function bench(c) {
     const cx = x + w / 2;
     s += `<path d="M${cx - 32} 395 H${cx - 12} C${cx - 12} 387 ${cx - 4} 385 ${cx} 389 C${cx + 4} 385 ${cx + 12} 387 ${cx + 12} 395 H${cx + 32} M${cx - 12} 395 C${cx - 12} 403 ${cx - 4} 405 ${cx} 401 C${cx + 4} 405 ${cx + 12} 403 ${cx + 12} 395" fill="none" stroke="${c.gold}" stroke-width="1.2" opacity="0.85"/>`;
   }
-  // A warm pool of light round the stand, then the stand: a round top, an apron and cloud feet.
-  s += '<ellipse cx="195" cy="364" rx="150" ry="18" fill="url(#gvPool)"/>';
-  s += '<ellipse cx="195" cy="366" rx="84" ry="6" fill="#2A1408" opacity="0.35"/>';
-  s += '<path d="M126 354 C126 362 136 366 142 366 L248 366 C254 366 264 362 264 354Z" fill="url(#gvStand)"/>';
-  s += `<path d="M134 356 C140 362 150 364 156 364 M256 356 C250 362 240 364 234 364" stroke="${c.roseDark}" stroke-width="1.2" fill="none"/>`;
-  s += `<path d="M150 364 q-6 2 -4 6 h8 q-2 -3 2 -6Z M240 364 q6 2 4 6 h-8 q2 -3 -2 -6Z" fill="${c.rose}"/>`;
-  s += `<ellipse cx="195" cy="352" rx="72" ry="7" fill="${c.rose}"/><ellipse cx="195" cy="351" rx="72" ry="6.4" fill="none" stroke="${c.roseLit}" stroke-width="1.4"/><path d="M123 352 C123 356 128 358 134 358 H256 C262 358 267 356 267 352" fill="none" stroke="${c.gold}" stroke-width="0.9" opacity="0.7"/>`;
+  // A warm pool of light along the bench, where the front row stands.
+  s += '<ellipse cx="195" cy="366" rx="190" ry="16" fill="url(#gvPool)"/>';
+  return s;
+}
+
+/** A rosewood étagère behind the bench, two boards stepping back, on slim posts down to the bench. */
+function etagere(c) {
+  let s = '';
+  for (const [x0, x1, y] of TIERS) {
+    for (const x of [x0 + 4, x1 - 10]) s += `<rect x="${x}" y="${y}" width="6" height="${358 - y}" fill="url(#gvStand)"/><rect x="${x}" y="${y}" width="1.4" height="${358 - y}" fill="${c.roseLit}" opacity="0.6"/>`;
+    // A cloud bracket under each end of the board.
+    s += `<path d="M${x0 + 10} ${y + 7} q10 0 12 8 q-6 -3 -12 2Z M${x1 - 10} ${y + 7} q-10 0 -12 8 q6 -3 12 2Z" fill="${c.rose}"/>`;
+  }
+  for (const [x0, x1, y] of TIERS) {
+    s += `<rect x="${x0 + 3}" y="${y + 7}" width="${x1 - x0 - 6}" height="5" fill="#2A1408" opacity="0.25"/>`;
+    s += `<path d="M${x0 + 5} ${y - 6} H${x1 - 5} L${x1} ${y} H${x0}Z" fill="${c.roseLit}"/>`;
+    s += `<path d="M${x0 + 5} ${y - 6} H${x1 - 5}" stroke="${c.roseDark}" stroke-width="0.8" opacity="0.5"/>`;
+    s += `<rect x="${x0}" y="${y}" width="${x1 - x0}" height="8" rx="1.5" fill="url(#gvStand)"/>`;
+    s += `<path d="M${x0 + 2} ${y + 2} H${x1 - 2}" stroke="${c.gold}" stroke-width="0.8" opacity="0.7"/>`;
+  }
   return s;
 }
 
@@ -400,5 +423,5 @@ function bench(c) {
 export function greenhouseBackdrop(night) {
   const c = night ? NIGHT : DAY;
   const lamp = (x, y, dur, delay) => `<g class="sway-lantern" style="transform-origin:${x}px -200px;animation-duration:${dur}s;animation-delay:-${delay}s">${lantern(x, y, c)}</g>`;
-  return `<svg viewBox="${VIEWBOX}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${sky(c, night)}${hills(c, night)}${pond(c, night)}${edges(c)}${frame(c, night)}${lamp(70, 130, 6.4, 1.2)}${lamp(320, 122, 7.1, 3.4)}${bench(c)}</svg>`;
+  return `<svg viewBox="${VIEWBOX}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${sky(c, night)}${hills(c, night)}${pond(c, night)}${edges(c)}${frame(c, night)}${lamp(70, 130, 6.4, 1.2)}${lamp(320, 122, 7.1, 3.4)}${bench(c)}${etagere(c)}</svg>`;
 }

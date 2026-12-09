@@ -309,17 +309,19 @@ const plant = (id, name, tier, price, board, fact, bonus) => ({ id, name, kind: 
 // (income while away), pot (infusions on a timer), guest (tea with guests), daily (the tea of the day), all.
 // Prices about ten times iOS's for commons and rares, like the robes; the lotus as it was.
 export const PLANTS = [
+  // Prices raised again on Dec 9, 2026 (the user's call: "plants give bonuses, so they should cost more"): a
+  // percentage grows with everything else, so a common at a few thousand paid back within the hour.
   // The game starts with an empty pot (Dec 9, 2026, the user's call: the first plant is bought, not given).
   plant('none', 'No plant', 'common', 0, 'cobalt', 'Nothing grows here yet.', null),
-  plant('pine', 'Pine bonsai', 'common', 2000, 'cobalt', 'Pines are the classic bonsai: evergreen, patient and a little stubborn.', ['away', 5]),
-  plant('maple', 'Red maple', 'common', 3000, 'stone', 'Its leaves turn red every autumn, even in a pot this small.', ['tap', 10]),
-  plant('money', 'Money tree', 'common', 4000, 'celadon', 'Its braided trunk is said to keep good fortune from slipping away.', ['zps', 10]),
-  plant('jade', 'Jade plant', 'common', 5000, 'yixing', 'Thick round leaves like little coins. It forgives a missed watering.', ['away', 15]),
-  plant('ficus', 'Ficus ginseng', 'common', 6000, 'terracotta', 'Its fat roots sit above the soil, like a small old man resting.', ['pot', 15]),
-  plant('bamboo', 'Lucky bamboo', 'rare', 120000, 'porcelain', 'Not a true bamboo at all, but it grows happily for years in a pot.', ['zps', 20]),
-  plant('orchid', 'Moth orchid', 'rare', 250000, 'celadon', 'A moth orchid can stay in flower for months.', ['guest', 30]),
-  plant('plum', 'Plum blossom', 'rare', 400000, 'stone', 'Plum blossom opens in late winter, the first flower of the year.', ['daily', 40]),
-  plant('lotus', 'Lotus bowl', 'legendary', 1500000, 'copper', 'The lotus rises from the mud and opens clean. Monks have loved it for that.', ['all', 15]),
+  plant('pine', 'Pine bonsai', 'common', 10000, 'cobalt', 'Pines are the classic bonsai: evergreen, patient and a little stubborn.', ['away', 5]),
+  plant('maple', 'Red maple', 'common', 20000, 'stone', 'Its leaves turn red every autumn, even in a pot this small.', ['tap', 10]),
+  plant('money', 'Money tree', 'common', 30000, 'celadon', 'Its braided trunk is said to keep good fortune from slipping away.', ['zps', 10]),
+  plant('jade', 'Jade plant', 'common', 40000, 'yixing', 'Thick round leaves like little coins. It forgives a missed watering.', ['away', 15]),
+  plant('ficus', 'Ficus ginseng', 'common', 50000, 'terracotta', 'Its fat roots sit above the soil, like a small old man resting.', ['pot', 15]),
+  plant('bamboo', 'Lucky bamboo', 'rare', 500000, 'porcelain', 'Not a true bamboo at all, but it grows happily for years in a pot.', ['zps', 20]),
+  plant('orchid', 'Moth orchid', 'rare', 800000, 'celadon', 'A moth orchid can stay in flower for months.', ['guest', 30]),
+  plant('plum', 'Plum blossom', 'rare', 1200000, 'stone', 'Plum blossom opens in late winter, the first flower of the year.', ['daily', 40]),
+  plant('lotus', 'Lotus bowl', 'legendary', 3000000, 'copper', 'The lotus rises from the mud and opens clean. Monks have loved it for that.', ['all', 15]),
   // A close friend's gift (`earnedGuest`: the guest and the friendship level). Never sold.
   { ...plant('grove', 'Panda’s bamboo', 'rare', 0, 'stone', 'Real bamboo, the kind pandas eat. A new shoot comes up every spring.', ['tap', 25]), earnedGuest: ['panda', 2] },
   { ...plant('iris', 'Frog’s iris', 'rare', 0, 'celadon', 'Irises grow at the edge of ponds, where frogs sit and sing.', ['pot', 30]), earnedGuest: ['frog', 2] },

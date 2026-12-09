@@ -43,6 +43,8 @@ const label = (s, it) => {
   if (it.withFirstPlant) return t('With the first plant');
   if (it.earnedLevel != null) return t('At {level}', { level: t(LEVELS[it.earnedLevel].name) });
   if (it.earnedGuest) return t('From {name}', { name: tc(GU.GUEST[it.earnedGuest[0]].name) });
+  const lock = G.opensOnDay(s, it);
+  if (lock) return t('{a} / {b} days', { a: s.days.length, b: lock });
   return t('{n} zen', { n: zen(G.priceOf(it)) });
 };
 // Flat things get a wider card picture (iOS DecorShopList).
@@ -89,11 +91,16 @@ export function comfortHead(s) {
 
 /** The cards of a kind: 'No pot' is only the starting state, never a card. */
 const shown = (kind) => DECOR[kind].filter((it) => !(kind === 'pot' && it.id === 'none'));
+/** Plants the player has come first, then the rest, each in catalogue order (the user's call). */
+const ordered = (s, kind) => {
+  const all = shown(kind);
+  return kind === 'plant' ? [...all.filter((it) => G.owns(s, kind, it.id)), ...all.filter((it) => !G.owns(s, kind, it.id))] : all;
+};
 
 /** The shop's Decor tab: a section per kind (plants, pots, cushions, rugs, tables, trays, shelves), three cards to a row. */
 export function decorList(s, kinds = DECOR_KINDS) {
   return comfortHead(s) + kinds.map((kind) => `<div class="dc-head"><span>${t(DECOR_NAMES[kind])}</span><small>${t(DECOR_NOTES[kind])}</small>${kind === 'plant' ? `<button class="dc-link" data-greenhouse>${t('Greenhouse')} ›</button>` : ''}</div>
-    <div class="dc-grid">${shown(kind).map((it) => decorCard(s, it)).join('')}</div>`).join('');
+    <div class="dc-grid">${ordered(s, kind).map((it) => decorCard(s, it)).join('')}</div>`).join('');
 }
 
 // ---------------------------------------------------------------- trying it on the terrace
@@ -134,6 +141,9 @@ function drawBar(ctx, scrollToPick = false) {
     action = `<span class="tryon-label">${t('Unlocks when Bun reaches {level}', { level: t(LEVELS[it.earnedLevel].name) })}</span>`;
   } else if (it.earnedGuest) {
     action = `<span class="tryon-label">${friendGift(s, it.earnedGuest)}</span>`;
+  } else if (G.opensOnDay(s, it)) {
+    const lock = G.opensOnDay(s, it);
+    action = `<span class="tryon-label">${LOCK} ${t('Legendary: after {n} days of tea · {a} / {n}', { n: lock, a: s.days.length })}</span>`;
   } else if (G.priceOf(it) <= s.zen) {
     action = `<button class="tryon-buy" data-buy>${t('Buy {name} for {n} zen', { name: tc(it.name), n: zen(G.priceOf(it)) })}</button>`;
   } else action = `<span class="tryon-label">${t('Not enough zen yet')}</span>`;
@@ -141,7 +151,7 @@ function drawBar(ctx, scrollToPick = false) {
   const keep = strip ? strip.scrollLeft : 0;
   bar.innerHTML = `<div class="tryon-zen">${COIN}<span class="zen-n">${zen(s.zen)}</span></div>
     <div class="tryon-panel">
-      <div class="tryon-strip">${shown(trying.kind).map((x) => decorCard(s, x, { small: true, selected: x.id === trying.id })).join('')}</div>
+      <div class="tryon-strip">${ordered(s, trying.kind).map((x) => decorCard(s, x, { small: true, selected: x.id === trying.id })).join('')}</div>
       ${it.kind === 'plant' ? `<div class="tryon-effect">${t('In the room: {x}', { x: plantEffect(it) })}</div>` : ''}
       <div class="tryon-row"><button class="tryon-back" data-back aria-label="${t('Back to the shop')}">‹</button>${action}${G.comfortOf(it) ? `<span class="tryon-comfort">${HEART}+${G.comfortOf(it)}</span>` : ''}</div>
     </div>`;
@@ -250,28 +260,23 @@ export function roomStyle(s) {
 // ---------------------------------------------------------------- the plant's card
 
 /** Tapping the plant on the deck: the plant in its pot, large, what each is, and ways to change them. */
-/** Where a plant stands on its way to bloom: "In bloom" in gold, or "Watered 2 / 5 · bloom gives half the bonus off the deck". */
-function bloomLine(s, it) {
-  if (!G.owns(s, 'plant', it.id)) return '';
-  if (G.blooming(s, it.id)) return `<div class="pc-bloom on">${t('In bloom')}</div>`;
-  return `<div class="pc-bloom">${t('Watered {n} / {m}', { n: G.waterings(s, it.id), m: G.bloomAt(it) })} · ${t('in bloom it helps off the deck too')}</div>`;
-}
-
 export function plantSheet(el, ctx) {
   const s = ctx.state;
   const plant = BY_ID.plant[s.deco.plant], pot = BY_ID.pot[s.deco.pot];
-  const part = (it, what) => `<div class="pc-part"><div class="pc-kind ${it.tier}">${t(what)}</div><div class="pc-name">${tc(it.name)}</div>${it.kind === 'plant' && it.bonus ? `<div class="pc-effect">${plantEffect(it)}</div>${bloomLine(s, it)}` : ''}<p>${tc(it.fact)}</p></div>`;
+  const part = (it, what) => `<div class="pc-part"><div class="pc-kind ${it.tier}">${t(what)}</div><div class="pc-name">${tc(it.name)}</div>${it.kind === 'plant' && it.bonus ? `<div class="pc-effect">${plantEffect(it)}</div>` : ''}<p>${tc(it.fact)}</p></div>`;
   // Nothing here yet: the pine in its cobalt pot, faint, as a promise; only "Choose a plant".
   const bare = s.deco.pot === 'none';
   el.innerHTML = `<div class="pc-top"><div class="pc-art${bare ? ' pc-ghost' : ''}">${bare ? A.plantSVG('pine', 'cobalt', { size: 112 }) : A.plantSVG(s.deco.plant, s.deco.pot, { size: 112 })}</div>
       <div class="pc-text">${part(plant, 'Plant')}${part(pot, 'Pot')}</div></div>
     <div class="pc-buttons"><button class="pc-change filled" data-change="plant">${t(s.deco.plant === 'none' ? 'Choose a plant' : 'Change plant')}</button>${bare ? '' : `<button class="pc-change" data-change="pot">${t('Change pot')}</button>`}</div>
+    ${G.plantsOwned(s).length ? `<button class="pc-change pc-wide" data-greenhouse>${t('Greenhouse · {n}', { n: G.plantsOwned(s).length })} ›</button>` : ''}
     <button class="pc-shop" data-shop>${t('All decor in the shop')}</button>`;
   el.onclick = (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     // With nothing in the pot, choosing starts on the pine, the cheapest.
     if (b.dataset.change) tryOn(ctx, b.dataset.change, b.dataset.change === 'plant' && s.deco.plant === 'none' ? 'pine' : s.deco[b.dataset.change]);
+    else if (b.dataset.greenhouse != null) ctx.openSheet('greenhouse');
     else if (b.dataset.shop != null) ctx.openShop('decor');
   };
   return () => { el.onclick = null; };
