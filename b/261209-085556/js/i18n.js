@@ -526,7 +526,8 @@ const RU = {
   "Day {d}. The grand shrine is complete.": "День {d}. Большое святилище готово.",
   "Day {d}. {m} more {days} until {what}.": "День {d}. Ещё {m} {days} до {what}.",
   "Earns all the time, on the table or not.": "Приносит дзен всегда, на столе или нет.",
-  "Earns while on the table. Darker with each level.": "Приносит дзен, пока на столе. С каждым уровнем темнее.",
+  "Earns in full on the table, half in the cabinet. Darker with each level.": "На столе приносит дзен полностью, в шкафу половину. С каждым уровнем темнее.",
+  "In full on the table, half in the cabinet.": "На столе полностью, в шкафу половина.",
   
   "Every tea you own adds 2% to all zen.": "Каждый чай в коллекции добавляет 2% ко всему дзен.",
   "Face": "Лицо",
