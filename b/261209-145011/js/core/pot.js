@@ -7,7 +7,7 @@
 // 15-minute pots must not beat one hour), so waiting always pays a little more than coming back often.
 // One pot at a time, no cancelling.
 // When it's ready the button glows; a tap pours it out and pays.
-import { zenPerSecond, potBonus } from './game.js';
+import { zenPerSecond, potBonus, plantBonus } from './game.js';
 
 const MIN = 60e3;
 
@@ -23,7 +23,7 @@ export const POTS = [
 export function potZen(s, min, now) {
   const p = POTS.find((x) => x.min === min) || POTS[0];
   // The teas on the table for the pot (Bai Mu Dan and the like) add their % on top.
-  return Math.round((min * 4 * (1 + p.share) + zenPerSecond(s, now) * min * 60 * p.share) * (1 + potBonus(s, now)));
+  return Math.round((min * 4 * (1 + p.share) + zenPerSecond(s, now) * min * 60 * p.share) * (1 + potBonus(s, now) + plantBonus(s, 'pot')));
 }
 
 /** Puts the kettle on. Returns false if a pot is already brewing or waiting. */

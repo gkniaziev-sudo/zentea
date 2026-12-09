@@ -47,9 +47,9 @@ function shelves(s) {
     owned: (kind === 'table' || chaban) && G.owns(s, kind, it.id),
   }));
   return [
-    { title: t('Cups'), columns: 3, pieces: cups },
-    { title: t('Teapots and gaiwans'), columns: 3, pieces: vessels },
-    { title: t('Teas'), columns: 3, pieces: teas },
+    { title: t('Cups'), columns: 3, pieces: cups, set: true },
+    { title: t('Teapots and gaiwans'), columns: 3, pieces: vessels, set: true },
+    { title: t('Teas'), columns: 3, pieces: teas, set: true },
     { title: t('Chaban trays'), columns: 2, pieces: flat('tray', TRAYS, 'Chaban tray', 'On the tea table') },
     { title: t('Tea tables'), columns: 2, pieces: flat('table', TABLES, 'Tea table', 'In front of Bun') },
   ];
@@ -83,7 +83,9 @@ export function collectionSheet(el, ctx) {
         <button class="cl-close" data-close aria-label="${t('Close')}">${X}</button></div>
       <div class="cl-scroll">${all.map((sh) => {
         const got = sh.pieces.filter((p) => p.owned).length;
-        return `<section class="cl-shelf"><div class="cl-shelf-head"><span>${sh.title}</span><span class="cl-shelf-n" aria-label="${t('{a} of {b} collected', { a: got, b: sh.pieces.length })}">${got} / ${sh.pieces.length}</span></div>
+        // A whole collection adds 5% to all zen (game.js SETS): said under the shelf's name, gold once done.
+        const whole = sh.set ? `<div class="cl-set${got === sh.pieces.length ? ' done' : ''}">${got === sh.pieces.length ? t('Whole collection: all zen +{n}%', { n: Math.round(G.SET_BONUS * 100) }) : t('Collect them all: all zen +{n}%', { n: Math.round(G.SET_BONUS * 100) })}</div>` : '';
+        return `<section class="cl-shelf"><div class="cl-shelf-head"><span>${sh.title}</span><span class="cl-shelf-n" aria-label="${t('{a} of {b} collected', { a: got, b: sh.pieces.length })}">${got} / ${sh.pieces.length}</span></div>${whole}
           <div class="cl-grid c${sh.columns}">${sh.pieces.map((p) => niche(p, sh.columns === 2)).join('')}</div></section>`;
       }).join('')}</div>
       <div class="cl-dust" aria-hidden="true">${dust}</div>

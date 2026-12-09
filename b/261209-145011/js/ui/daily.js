@@ -154,7 +154,9 @@ export function daySheet(el, ctx) {
     // Whole numbers with a word that agrees: "40 000 тапов", "14 дней", "20 раз".
     const whole = (v) => String(Math.floor(v)).replace(/\B(?=(\d{3})+(?!\d))/g, lang === 'ru' ? '\u00A0' : ',');
     const UNIT = { taps: [['tap', 'taps'], ['тап', 'тапа', 'тапов']], days: [['day', 'days'], ['день', 'дня', 'дней']],
-      sips: [['cup', 'cups'], ['чашку', 'чашки', 'чашек']], teas: [['tea', 'teas'], ['чай', 'чая', 'чаёв']] };
+      sips: [['cup', 'cups'], ['чашку', 'чашки', 'чашек']], teas: [['tea', 'teas'], ['чай', 'чая', 'чаёв']],
+      decor: [['piece', 'pieces'], ['предмет', 'предмета', 'предметов']], wardrobe: [['thing', 'things'], ['вещь', 'вещи', 'вещей']],
+      friends: [['level', 'levels'], ['уровень', 'уровня', 'уровней']], sets: [['collection', 'collections'], ['коллекцию', 'коллекции', 'коллекций']] };
     const unit = (id, v) => { const u = UNIT[id] || [['time', 'times'], ['раз', 'раза', 'раз']]; return plural(v, u[0], u[1]); };
     const ladders = live.map((tr) => {
       const z2 = GL.goalZen(s, now, tr.step), n = Math.min(tr.have, tr.target);
@@ -272,7 +274,8 @@ export function daySheet(el, ctx) {
 function goalOpen(s, now, id) {
   if (id === 'guests') return Object.keys(GU.book(s)).length > 0 || RD.progress(s, now, RD.ROAD[0]).left === 0;
   if (id === 'pots') return !!(s.count && s.count.pots) || !!s.pot;
-  if (id === 'upgrades') return s.cups.length > 0;
+  if (id === 'upgrades' || id === 'level') return s.cups.length > 0;
+  if (id === 'friends') return goalOpen(s, now, 'guests');
   return true;
 }
 
@@ -287,6 +290,13 @@ const GOAL_ICON = {
   upgrades: ic('<path d="M10 3 L12 8 L17 8.4 L13 11.6 L14.4 16.6 L10 13.8 L5.6 16.6 L7 11.6 L3 8.4 L8 8Z"/>'),
   guests: ic('<path d="M10 16.5 C4 12.5 3 9.5 3 7.5 a3.5 3.5 0 0 1 7 -1 a3.5 3.5 0 0 1 7 1 c0 2 -1 5 -7 9Z"/>'),
   pots: ic('<path d="M5 9 H14 V12 a4.5 4.5 0 0 1 -9 0Z M14 10 l3 -2 M8 9 V7.5 h3 V9 M9.5 7.5 V6"/>'),
+  decor: ic('<path d="M6 17 H14 L13 12 H7Z M10 12 V7 M10 9 C7 9 5 7 5 4 C8 4 10 6 10 9 C10 6 12 4 15 4 C15 7 13 9 10 9"/>'),
+  comfort: ic('<path d="M3 10 L10 4 L17 10 M5 8.5 V16 H15 V8.5 M10 15 C7.5 13 7 12 7 11 a1.5 1.5 0 0 1 3 -0.5 a1.5 1.5 0 0 1 3 0.5 c0 1 -0.5 2 -3 4Z"/>'),
+  wardrobe: ic('<path d="M10 5 a1.6 1.6 0 1 1 1.6 1.6 C10.6 6.6 10 7.3 10 8 L3.5 13 C2.8 13.6 3.2 14.5 4 14.5 H16 C16.8 14.5 17.2 13.6 16.5 13 L10 8"/>'),
+  level: ic('<path d="M10 3 V12 M6 7 L10 3 L14 7 M5 16 H15"/>'),
+  friends: ic('<circle cx="7" cy="8" r="2.6"/><circle cx="13" cy="8" r="2.6"/><path d="M2.5 16 c0 -3 2 -4.5 4.5 -4.5 s4.5 1.5 4.5 4.5 M10.5 12 c0.8 -0.4 1.6 -0.5 2.5 -0.5 c2.5 0 4.5 1.5 4.5 4.5"/>'),
+  earned: ic('<circle cx="10" cy="10" r="6.5"/><rect x="8" y="8" width="4" height="4" transform="rotate(45 10 10)"/>'),
+  sets: ic('<path d="M3 16 H17 M4 16 V9 H8 V16 M8.5 16 V6 H12 V16 M12.5 16 V11 H16 V16"/>'),
 };
 
 /** The road card's picture, as markup; places get an <img> filled in by fillRoad (their views load). */
