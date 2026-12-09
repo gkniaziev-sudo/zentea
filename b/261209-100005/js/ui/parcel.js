@@ -105,7 +105,7 @@ function otherArt(kind, it) {
   if (['plant', 'pot', 'cushion', 'rug'].includes(kind)) return A.decorIconSVG({ ...it, kind }, 90);
   if (kind === 'tea') return `<div class="pf-jar">${A.jarSVG(it, { size: 40 })}</div>`;
   if (it.kind === 'tray') return A.teaIconSVG('chaban', 60);
-  if (it.kind === 'shelf') return `<div class="pf-shelf"><svg viewBox="282 648 52 90">${A.shelfShapes()}</svg></div>`;
+  if (it.kind === 'shelf') return `<div class="pf-shelfart"><svg viewBox="294 646 60 90">${A.shelfShapes()}</svg></div>`;
   return A.vesselSVG(it, 0, it.art.teapot ? 80 : 60);
 }
 
@@ -125,7 +125,7 @@ function landing(s, kind, it, result) {
     return { x: sp.x, y: sp.base - 25 * sp.scale, w: 40 * sp.scale / 0.8 };
   }
   if (it.kind === 'tray') return { x: 195, y: 697, w: 138 };
-  if (it.kind === 'shelf') return { x: 308, y: 690, w: 70 };
+  if (it.kind === 'shelf') return { x: 324, y: 691, w: 60 };   // the art's viewBox: 294–354 × 646–736
   if (it.art.teapot) return { x: A.TABLE.vesselX, y: A.TABLE.teapotBase - lift, w: 80 * A.TABLE.teapotScale };
   return { x: A.TABLE.vesselX, y: A.TABLE.top - lift - 22, w: 60 * A.TABLE.gaiwanScale };
 }
@@ -206,6 +206,7 @@ export function deliver(ctx, kind, id, result = {}) {
   const $ = (sel) => box.querySelector(sel);
   const catEl = $('.pf-cat'), parcelEl = $('.pf-parcel'), parcelSvg = $('.pf-parcel svg');
   const flapsEl = $('.pf-flaps'), sealEl = $('.pf-seal'), itemEl = $('.pf-item');
+  const tall = it.kind === 'shelf', aspect = tall ? 1.5 : 1;   // the shelf is 60 × 90, everything else about square
   let catHappy = null;
   let stage = 'arriving', start = performance.now(), raf = 0;
 
@@ -262,17 +263,18 @@ export function deliver(ctx, kind, id, result = {}) {
       const tw = $('.pf-twinkles');
       tw.style.display = open > 0.5 ? '' : 'none';
       tw.querySelectorAll('path').forEach((p, i) => p.setAttribute('opacity', rm ? 1 : 0.6 + 0.4 * Math.sin(el * 3 + i * 2)));
-      itemEl.style.width = '130px';
-      itemEl.style.transform = `translate(${195 - 65}px, ${410 - 40 * lift - 65}px) scale(${1 + 0.1 * lift})`;
+      const iw = tall ? 86 : 130;
+      itemEl.style.width = `${iw}px`;
+      itemEl.style.transform = `translate(${195 - iw / 2}px, ${410 - 40 * lift - iw * aspect / 2}px) scale(${1 + 0.1 * lift})`;
       itemEl.style.opacity = open * (1 - lift * 0.2);
     } else if (stage === 'placing') {
       // 4. The item flies from the card to its place on the table.
       const k = ease(el / PLACE);
       const to = land || { x: 195, y: 257, w: 105 };
-      const w = lerp(105, to.w, k);
+      const w = lerp(tall ? 79 : 105, to.w, k);
       const ix = lerp(195, to.x, k), iy = lerp(257, to.y, k) - (rm ? 0 : 60 * Math.sin(Math.PI * k));
       itemEl.style.width = `${w}px`;
-      itemEl.style.transform = `translate(${ix - w / 2}px, ${iy - w / 2}px)`;
+      itemEl.style.transform = `translate(${ix - w / 2}px, ${iy - w * aspect / 2}px)`;
       itemEl.style.opacity = rm || !land ? 1 - k : 1;
     } else {
       itemEl.style.opacity = '0';

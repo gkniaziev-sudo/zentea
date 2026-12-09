@@ -241,19 +241,20 @@ const robe = (id, name, tier, c, d, t, price, extra = {}) => ({ id, name, tier, 
 
 export const ROBES = [
   robe('saffron', 'Saffron', 'common', '#EBA640', '#B8701F', '#7E2A1A', 0),
-  robe('jade', 'Jade', 'common', '#5E9C82', '#3F7563', '#F2D58A', 150),
-  robe('midnight', 'Midnight', 'common', '#4A5A8C', '#2F3B63', '#D9A04A', 400),
-  robe('lantern', 'Lantern', 'common', '#C8452E', '#8E2C1C', '#F2B652', 600),
-  robe('peach', 'Peach', 'common', '#F4A6BE', '#D9728F', '#FFF4F7', 600),
-  robe('cloud', 'Cloud', 'common', '#EEF1F5', '#B9C3D2', '#7B9CC4', 700),
-  robe('emerald', 'Deep Emerald', 'rare', '#1F6B4A', '#0B3524', '#E8C46A', 25000, { p: 'waves', b: true, bc: '#8A4B33', bs: '#5A2E1E', pc: '#E8C46A' }),
-  robe('violet', 'Royal Violet', 'rare', '#7A3FC4', '#43207A', '#F2D58A', 40000, { p: 'clouds', b: true, bc: '#5E9C82', bs: '#3F7563', pc: '#F2D58A' }),
-  // A long black coat with green code down the hem (web version only, the user's idea; worn with the dark shades).
-  robe('code', 'Code', 'rare', '#232624', '#070807', '#2E4436', 60000, { p: 'code' }),
-  robe('celestial', 'Celestial', 'rare', '#F2C94C', '#B8861E', '#C8452E', 80000, { p: 'chars', b: true, bc: '#F7F2E8', bs: '#B9AE9A', pc: '#C8452E', c1: '天', c2: '光' }),
+  robe('jade', 'Jade', 'common', '#5E9C82', '#3F7563', '#F2D58A', 1500),
+  robe('midnight', 'Midnight', 'common', '#4A5A8C', '#2F3B63', '#D9A04A', 3000),
+  robe('lantern', 'Lantern', 'common', '#C8452E', '#8E2C1C', '#F2B652', 4500),
+  robe('peach', 'Peach', 'common', '#F4A6BE', '#D9728F', '#FFF4F7', 6000),
+  robe('cloud', 'Cloud', 'common', '#EEF1F5', '#B9C3D2', '#7B9CC4', 7500),
+  robe('emerald', 'Deep Emerald', 'rare', '#1F6B4A', '#0B3524', '#E8C46A', 200000, { p: 'waves', b: true, bc: '#8A4B33', bs: '#5A2E1E', pc: '#E8C46A' }),
+  robe('violet', 'Royal Violet', 'rare', '#7A3FC4', '#43207A', '#F2D58A', 400000, { p: 'clouds', b: true, bc: '#5E9C82', bs: '#3F7563', pc: '#F2D58A' }),
+  robe('celestial', 'Celestial', 'rare', '#F2C94C', '#B8861E', '#C8452E', 700000, { p: 'chars', b: true, bc: '#F7F2E8', bs: '#B9AE9A', pc: '#C8452E', c1: '天', c2: '光' }),
   robe('dragon', 'Dragon', 'legendary', '#4A3170', '#1E1430', '#C99A2E', 1000000, { p: 'dragon', b: true, bc: '#A3161A', bs: '#4E080A', pc: '#F4EFE6', c1: '龍', c2: '禪' }),
   robe('phoenix', 'Phoenix', 'legendary', '#A3161A', '#4E080A', '#F2C94C', 1200000, { p: 'phoenix', b: true, bc: '#E2B347', bs: '#9A7420', pc: '#4FA37A', c1: '鳳', c2: '福' }),
   robe('ink', 'Ink', 'legendary', '#2B2826', '#0C0B0A', '#D8402F', 1300000, { p: 'inkl', b: true, bc: '#2E2E30', bc2: '#6E7378', bc3: '#A3A6A8', bs: '#1A1A1C', pc: '#C9CDD0', glint: true, c1: '墨' }),
+  // A long black coat with its dark shades, green code falling behind him and now and then down the hem
+  // (web version only, the user's idea; a legendary skin with the shades built in since Dec 9, 2026: 3M shown).
+  robe('code', 'Code', 'legendary', '#1C1F1D', '#050605', '#151816', 1500000, { p: 'code', b: true, bc: '#141715', bc2: '#24352B', bc3: '#3BE07A', bs: '#050605', pc: '#3BE07A', glint: true }),
   robe('zenith', 'Zenith', 'legendary', '#F4F6FA', '#B9C2D3', '#9B6BFF', 0, { p: 'neon', b: true, bc: '#EAF7FF', bc2: '#9B6BFF', bc3: '#4FE3F0', bs: '#6A4FD0', pc: '#4FE3F0', glint: true, c1: '禪', earnedDays: 90, rarest: true }),
 ];
 
@@ -276,7 +277,6 @@ export const ACCESSORIES = [
   { id: 'goatee', slot: 'face', name: 'Goatee', price: 400 },
   { id: 'monocle', slot: 'face', name: 'Gold monocle', price: 500 },
   { id: 'butterfly', slot: 'face', name: 'Butterfly', price: 600 },
-  { id: 'shades', slot: 'face', name: 'Dark shades', price: 700 },
   { id: 'master', slot: 'face', name: 'Old master', price: 0, earnedDays: 30 },
   { id: 'cup', slot: 'hand', name: 'Teacup', price: 150 },
   { id: 'fan', slot: 'hand', name: 'Fan', price: 350 },

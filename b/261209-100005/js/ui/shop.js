@@ -45,7 +45,7 @@ export function artFor(kind, it, size = 52, ms = 0) {
   if (kind === 'cup') return A.cupSVG(it, { liquor: null, ms }, size);
   if (kind === 'tea') return A.jarSVG(it, { size: size * 0.8 });
   if (it.kind === 'tray') return A.teaIconSVG('chaban', size);
-  if (it.kind === 'shelf') return `<svg viewBox="282 648 52 90" width="${size}" height="${size}">${A.shelfShapes()}</svg>`;
+  if (it.kind === 'shelf') return `<svg viewBox="294 646 60 90" width="${size}" height="${size}">${A.shelfShapes()}</svg>`;
   return A.vesselSVG(it, 0, it.art.teapot ? size * 1.25 : size);
 }
 

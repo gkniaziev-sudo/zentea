@@ -85,7 +85,7 @@ export function newState(now) {
     // Where Bun sits: 'terrace', 'hongKong' (7 days), 'teaHouse' (14), 'bangkok' (21)
     place: 'terrace',
     // Story flags
-    flags: {},
+    flags: { codeLegendary: true },   // a new game never had the old rare Code
   };
 }
 
@@ -102,7 +102,15 @@ export function migrate(s, now) {
   out.teas = (out.teas || []).filter((id) => BY_ID.tea[id]);
   out.slots = [0, 1, 2].map((i) => (out.teas.includes(out.slots?.[i]) && i < teaSlots(out) ? out.slots[i] : null));
   out.robes = (out.robes || []).filter((id) => BY_ID.robe[id]);
+  // The old rare Code (60,000 in the catalogue) is gone: the legendary skin took its id (Dec 9, 2026, the user's
+  // call). A save from before that owns it gets what it paid back and loses it, once.
+  if (!out.flags.codeLegendary) {
+    if (out.robes.includes('code')) { out.zen = (out.zen || 0) + 60000 * RULES.priceScale; out.robes = out.robes.filter((id) => id !== 'code'); }
+    out.flags.codeLegendary = true;
+  }
   if (!out.robes.includes('saffron')) out.robes.unshift('saffron');
+  // The dark shades are part of the Code skin now, never sold alone: a save that bought them gets the zen back.
+  if ((out.accessories || []).includes('shades')) { out.zen = (out.zen || 0) + 700 * RULES.priceScale; out.accessories = out.accessories.filter((id) => id !== 'shades'); }
   out.accessories = (out.accessories || []).filter((id) => BY_ID.accessory[id]);
   grantGiftItems(out);
   if (!ownsPet(out, out.teaPet)) out.teaPet = 'toad';
