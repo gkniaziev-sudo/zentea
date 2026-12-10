@@ -783,6 +783,17 @@ async function boot() {
   render();
   requestAnimationFrame(() => stage.classList.add('ready'));
   checkForUpdate();
+  // ?kiln=decor opens the potter's kiln on that step (to look at it while building).
+  if (params.has('kiln')) {
+    state.flags.introSeen = true;
+    const k = KL.kilnOf(state);
+    if (!k.draft) k.draft = KL.newDraft();
+    // &kpot=1 a sample pot: parts on, two colours, a few strokes and stamps
+    if (params.get('kpot') === '1') Object.assign(k.draft, { parts: { spout: 'swan', handle: 'ear', lid: 'flower', knob: 'flower' }, colours: { body: 'sky', spout: 'butter', handle: 'butter', lid: 'coral', knob: 'milk' },
+      marks: [{ t: 'paint', c: 'milk', w: 1.6, p: [-18, -8, -10, -12, -2, -9, 6, -13, 14, -9] }], stamps: [{ k: 'plum', x: -6, y: -20, s: 0.9, c: 'rose' }, { k: 'cloud', x: 10, y: -21, s: 0.7, c: 'milk' }] });
+    if (params.get('kiln')) k.draft.step = params.get('kiln');
+    setTimeout(() => openSheet('kiln', ctx), 50);
+  }
 
   if (!state.flags.introSeen) showWelcome();
   else {
