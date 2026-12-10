@@ -6,7 +6,11 @@
 import * as GU from '../core/guests.js';
 import * as DY from '../core/daily.js';
 import { BY_ID } from '../core/catalog.js';
-import { FRIEND_LEVELS, friendLevel, giftsOf, ownsPet } from '../core/game.js';
+import { FRIEND_LEVELS, friendLevel, friendPoints, giftsOf, ownsPet } from '../core/game.js';
+import * as PR from '../core/presents.js';
+import * as K from '../core/kiln.js';
+import { kilnPotSVG } from '../art/kiln.js';
+import { potName } from './kiln.js';
 import { TEA_PETS } from '../core/catalog.js';
 import * as A from '../art/art.js';
 import { t, tc, zen, lang, plural } from '../i18n.js';
@@ -23,6 +27,7 @@ export function friendLine(s, id) {
 
 const CHECK = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4 10.5 L8.2 14.5 L16 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const LOCK_S = '<svg viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><rect x="1.5" y="6" width="9" height="7" rx="1.6" fill="currentColor"/><path d="M3.5 6 V4.2 a2.5 2.5 0 0 1 5 0 V6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+const GIFT = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3.5" y="9" width="17" height="11.5" rx="1.6" fill="#E9B53A"/><rect x="2.5" y="6.5" width="19" height="4" rx="1.2" fill="#F3C878"/><rect x="10.8" y="6.5" width="2.4" height="14" fill="#C8452E"/><path d="M12 6.5 C9 2 5 3.5 7 6.5 Z M12 6.5 C15 2 19 3.5 17 6.5 Z" fill="none" stroke="#C8452E" stroke-width="1.8" stroke-linejoin="round"/></svg>';
 const HEART = '<svg viewBox="0 0 20 18" width="13" height="12" aria-hidden="true"><path d="M10 17 C2 11 0 7 3 3.5 C5.5 1 8.5 2 10 4.5 C11.5 2 14.5 1 17 3.5 C20 7 18 11 10 17Z" fill="#E86A7A"/></svg>';
 
 /**
@@ -74,6 +79,8 @@ export function guestSheet(el, ctx) {
   let wrongs = 0;      // how many, so the guest's answer changes
   let open = null;     // the guest whose card is open
   let more = null;     // the guest's word after another cup
+  let giving = false;  // the shelf of pots open to pick a present
+  let said = null;     // what the guest said to the present
 
   function today(s) {
     const now = Date.now(), g = GU.present(s, now);
@@ -116,13 +123,39 @@ export function guestSheet(el, ctx) {
           <div class="gu-hello">${t(GU.lineOf(who.hello, GU.entry(s, g.id).visits))}</div>
           ${GU.toNextLevel(s, g.id) ? `<div class="gu-to-friend">${HEART} ${friendLine(s, g.id)}</div>` : ''}
           ${g.served ? '' : `<div class="dy-say">${t(who.wish[g.wish])}</div><div class="dy-prize"><span class="gu-together">${t('Tea together')}</span>${COIN}<span>+${zen(GU.guestZen(s, g.id, Date.now()))}</span></div>`}</div></div>
-      ${body}</section>`;
+      ${body}${present(s, g)}</section>`;
+  }
+
+  /**
+   * A present from Bun's kiln (js/core/presents.js): once a visit, a teapot or bowl from the shelf. The guest's
+   * taste in pottery is the hint; after it, the pot given and what the guest said.
+   */
+  function present(s, g) {
+    const T = PR.TASTES[g.id];
+    if (g.present) {
+      const pot = PR.homeOf(s, g.id).find((p) => p.id === g.present);
+      return `<div class="gu-present given">${pot ? `<span class="gu-present-pot">${kilnPotSVG(pot, 44)}</span>` : ''}<span>${said || t('Bun gave a present: {name}.', { name: pot ? potName(pot) : '' })}</span></div>`;
+    }
+    const pots = K.kilnOf(s).pots;
+    const head = `<div class="dy-label">${t('A present from the kiln')}</div><div class="gu-present-taste">${t(T.taste)}</div>`;
+    if (!pots.length) return `<div class="gu-present">${head}<div class="dy-cat">${t('Make a teapot or a bowl in the kiln to give it.')} <button class="dy-shop" data-kiln>${t('To the kiln')} ›</button></div></div>`;
+    if (!giving) return `<div class="gu-present">${head}<button class="btn-wide gu-give" data-giving>${GIFT}<span>${t('Give a present')}</span></button></div>`;
+    return `<div class="gu-present">${head}<div class="gu-pots">${pots.slice().reverse().map((p) => `<button class="gu-pot" data-give="${p.id}" aria-label="${potName(p)}"><span>${kilnPotSVG(p, 64)}</span><span class="gu-pot-name">${potName(p)}</span></button>`).join('')}</div>
+      <div class="gu-present-note">${t('The pot goes to the guest’s home. A present they like brings more friendship.')}</div></div>`;
+  }
+
+  /** The presents a guest keeps at home, on their own card. */
+  function home(s, id) {
+    const pots = PR.homeOf(s, id);
+    if (!pots.length) return '';
+    return `<div class="dy-kicker gu-gifts-head">${t('Presents from Bun')}</div>
+      <div class="gu-home">${pots.map((p) => `<div class="gu-home-pot"><span class="gu-home-art">${kilnPotSVG(p, 64)}</span><span>${potName(p)}</span></div>`).join('')}</div>`;
   }
 
   /** What a guest's friendship gives, as picture tiles: the cushion, the plant, the clay figure and the
    *  thing made from ten gifts. Not yet earned: dimmed, with a lock and how far along it is. */
   function rewards(s, id) {
-    const R = GU.REWARDS[id], lvl = friendLevel(s, id), served = GU.book(s)[id]?.served || 0;
+    const R = GU.REWARDS[id], lvl = friendLevel(s, id), served = friendPoints(s, id);
     const teas = (lv) => `${Math.min(served, FRIEND_LEVELS[lv - 1])} / ${FRIEND_LEVELS[lv - 1]}`;
     const cushion = BY_ID.cushion[R.cushion], plant = BY_ID.plant[R.plant], wear = BY_ID.accessory[R.wear];
     const pet = TEA_PETS.find((p) => p.id === R.pet), gifts = giftsOf(s, id);
@@ -162,13 +195,14 @@ export function guestSheet(el, ctx) {
       <div class="gu-name">${tc(who.name)}</div>
       ${level ? `<div class="gu-friend">${HEART} ${t(GU.FRIEND_NAMES[level])}</div>` : ''}
       <div class="gu-about">${t(who.about)}</div>
-      <div class="gu-row-likes">${t(who.likes)}</div>
+      <div class="gu-row-likes">${t(who.likes)} ${t(PR.TASTES[id].taste)}</div>
       <div class="gu-stats">${stat(t('visits'), e.visits || 0)}${stat(t('teas together'), e.served || 0)}${stat(t(who.gift), e.gifts || 0)}</div>
       ${fav ? `<div class="gu-row-stats">${t('Favourite: {tea}', { tea: tc(fav.name) })}</div>` : ''}
       ${left ? `<div class="gu-to-friend">${t('“{level}” after {n} more teas', { level: t(GU.FRIEND_NAMES[level + 1]), n: left })}</div>` : ''}
+      ${home(s, id)}
       <div class="dy-kicker gu-gifts-head">${t('Gifts of friendship')}</div>
       ${rewards(s, id)}
-      <div class="gu-note">${t('The closer the friend, the more zen tea together brings. Friends bring gifts, and ten gifts make something for Bun.')}</div></section>`;
+      <div class="gu-note">${t('The closer the friend, the more zen tea together brings. Friends bring gifts, and ten gifts make something for Bun.')} ${t('Presents from the kiln bring friendship too.')}</div></section>`;
   }
 
   function draw() {
@@ -189,6 +223,29 @@ export function guestSheet(el, ctx) {
     const who = e.target.closest('[data-who]');
     if (who) { open = who.dataset.who; P.haptic('light'); draw(); el.querySelector('.dy-scroll').scrollTop = 0; return; }
     if (e.target.closest('[data-back]')) { open = null; draw(); return; }
+    if (e.target.closest('[data-kiln]')) { ctx.openSheet('kiln'); return; }
+    if (e.target.closest('[data-giving]')) { giving = true; P.haptic('light'); draw(); return; }
+    const give = e.target.closest('[data-give]');
+    if (give) {
+      const g = GU.present(s, now), name = g && tc(GU.GUEST[g.id].name);
+      const r = PR.give(s, g, give.dataset.give);
+      if (!r.ok) { draw(); return; }
+      giving = false; said = t(r.line);
+      S.chime(); P.haptic(r.score === 2 ? 'success' : 'medium');
+      ctx.toast(r.score === 2 ? t('{name} loves it! Friendship +{n}', { name, n: r.warmth }) : t('Friendship +{n}', { n: r.warmth }), 3600, { top: true });
+      ctx.save(); ctx.render(); draw();
+      setTimeout(() => {
+        ctx.guestSay(said, 3800);
+        if (r.level) {
+          const R = GU.REWARDS[g.id];
+          const gave = r.level === 1 ? tc(BY_ID.cushion[R.cushion].name) : r.level === 2 ? tc(BY_ID.plant[R.plant].name) : tc(TEA_PETS.find((p) => p.id === R.pet).name);
+          S.arpeggio(); P.haptic('success');
+          setTimeout(() => ctx.say(t('{name} is our “{level}” now!', { name, level: t(GU.FRIEND_NAMES[r.level]) }), 4200), 1200);
+          setTimeout(() => ctx.toast(t('{name} gave Bun: {thing}', { name, thing: gave }), 4200, { top: true }), 3800);
+        }
+      }, 900);
+      return;
+    }
     if (e.target.closest('[data-more]')) {
       const z = GU.pourZen(s, now), n = GU.pourMore(s, now);
       if (!n) { draw(); return; }

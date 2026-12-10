@@ -13,7 +13,7 @@
 // ten gifts make something for Bun to wear (bamboo shoots a sprig, lotus seeds a leaf hat, blue
 // feathers a feather). Like the day's tasks, everything is picked from the date, so reloads change nothing.
 import { BY_ID, TEAS } from './catalog.js';
-import { dayKey, teaDay, zenPerSecond, rewardIncome, FRIEND_LEVELS, FRIEND_PAY, friendLevel, grantGiftItems, plantBonus } from './game.js';
+import { dayKey, teaDay, zenPerSecond, rewardIncome, FRIEND_LEVELS, FRIEND_PAY, friendLevel, friendPoints, grantGiftItems, plantBonus } from './game.js';
 import { WHIM, fits, count } from './daily.js';
 
 // Each guest speaks in a voice of their own (VOICE.md, Dec 8, 2026): the panda slow and sleepy, all
@@ -85,7 +85,7 @@ export const book = (s) => (s.guestBook = s.guestBook || {});
 export const entry = (s, id) => (book(s)[id] = book(s)[id] || { visits: 0, served: 0, teas: {}, gifts: 0 });
 export const isFriend = (s, id) => friendLevel(s, id) >= 1;
 /** Teas still to serve for the next level, or 0 at best friend. */
-export const toNextLevel = (s, id) => { const n = FRIEND_LEVELS[friendLevel(s, id)]; return n ? n - (book(s)[id]?.served || 0) : 0; };
+export const toNextLevel = (s, id) => { const n = FRIEND_LEVELS[friendLevel(s, id)]; return n ? n - friendPoints(s, id) : 0; };
 
 /** What a guest pays: a little more than Bun's whim, more from a friend (×1.5, ×1.75, ×2). */
 export function guestZen(s, id, now) {
