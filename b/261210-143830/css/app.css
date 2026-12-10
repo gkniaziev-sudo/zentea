@@ -1359,6 +1359,9 @@ button.gu-row { width: 100%; background: none; border: 0; border-top: 1px solid 
 .kl-back { position: absolute; inset: 0; width: 100%; height: 100%; }
 .kl-warm { animation: kl-warm 3.2s ease-in-out infinite; }
 @keyframes kl-warm { 0%, 100% { opacity: 1; } 30% { opacity: 0.82; } 60% { opacity: 0.94; } 80% { opacity: 0.78; } }
+.kl-mote { animation: kl-mote var(--d) ease-in-out var(--dl) infinite alternate; }
+@keyframes kl-mote { from { transform: translate(0, 0); } to { transform: translate(var(--dx), var(--dy)); } }
+@media (prefers-reduced-motion: reduce) { .kl-mote, .kl-warm { animation: none; } }
 .kl-box { position: relative; width: min(100%, calc(48vh * 390 / 320)); aspect-ratio: 390 / 320; margin: 0 auto; }
 .kl-table { position: absolute; inset: 0; width: 100%; height: 100%; }
 .kl-cat { position: absolute; right: 1%; top: 56%; width: 17%; z-index: 2; }
@@ -1430,9 +1433,9 @@ button.gu-row { width: 100%; background: none; border: 0; border-top: 1px solid 
 .kl-tool { width: 46px; height: 46px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 13px; background: rgba(36, 26, 20, 0.7); color: var(--cream); }
 .kl-tool svg { border-radius: 8px; }
 .kl-tool.on { background: rgba(242, 182, 82, 0.18); box-shadow: inset 0 0 0 2px #F3C878; }
-.kl-sw { width: 32px; height: 32px; border-radius: 8px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22), 0 2px 4px rgba(0, 0, 0, 0.35); }
-.kl-sw.gloss { background: linear-gradient(150deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 45%), var(--c); }
-.kl-sw.gold { background: linear-gradient(150deg, #FFF0B8, #E8B850 40%, #A8741E); }
+/* Colour squares are matte, one flat tone each (the user: the glossy gradient stood out from the scene). */
+.kl-sw { width: 32px; height: 32px; border-radius: 8px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18), 0 1px 2px rgba(0, 0, 0, 0.3); }
+.kl-sw.gold { background: #D9A441; }
 .kl-locked { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 13px; background: rgba(36, 26, 20, 0.6); color: var(--muted); font-size: 13px; line-height: 1.3; }
 .kl-locked > svg { flex: none; width: 14px; height: 14px; }
 .kl-locked span { flex: 1; }
@@ -1496,7 +1499,7 @@ button.gu-row { width: 100%; background: none; border: 0; border-top: 1px solid 
 .kl-chip.on { background: rgba(242, 182, 82, 0.18); box-shadow: inset 0 0 0 2px #F3C878; color: #F3C878; }
 .kl-grid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; margin-top: 8px; }
 .kl-grid .kl-tool { width: auto; height: auto; aspect-ratio: 1; min-width: 0; }
-.kl-sw.clay { background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--c) 75%, #fff), var(--c) 60%, color-mix(in srgb, var(--c) 80%, #000)); border-radius: 50% 46% 44% 50% / 58% 56% 44% 42%; }
+.kl-sw.clay { background: var(--c); border-radius: 50% 46% 44% 50% / 58% 56% 44% 42%; }
 .kl-dot { display: block; border-radius: 50%; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
 .kl-size { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 13px; color: var(--muted); }
 .kl-size input { flex: 1; accent-color: #F2B652; }

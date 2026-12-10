@@ -157,6 +157,8 @@ const RU = {
   "Draw with a finger. Spread two fingers or tap ＋ to zoom in.": "Рисуй пальцем. Разведи два пальца или нажми ＋, чтобы приблизить.",
   "Tap the pot to press it.": "Тапни по чайнику, чтобы поставить штамп.",
   "Tap the bowl to press it.": "Тапни по пиале, чтобы поставить штамп.",
+  "Pick a stamp. Drag it on the pot, pull its gold corner to turn or resize it.": "Выбери штамп. Двигай его по чайнику, тяни за золотой уголок, чтобы повернуть или поменять размер.",
+  "Pick a stamp. Drag it on the bowl, pull its gold corner to turn or resize it.": "Выбери штамп. Двигай его по пиале, тяни за золотой уголок, чтобы повернуть или поменять размер.",
   "Tap the pot where the band goes round.": "Тапни по чайнику там, где пройдёт поясок.",
   "Tap the bowl where the band goes round.": "Тапни по пиале там, где пройдёт поясок.",
   "What to paint: tap outside or inside, here or on the bowl": "Что красим: тапни «снаружи» или «внутри», здесь или на пиале",
