@@ -83,7 +83,8 @@ export const HANDLES = {
   bamboo: { name: 'Bamboo', at: [0.78, 0.28], w: 3.4, nodes: true },
 };
 
-/** Cups of one's own (Dec 10, 2026, the user's idea: "then cups can be made too"): the same lump of clay with
+/** Cups of one's own (Dec 10, 2026, the user's idea: "then cups can be made too"): Chinese tea bowls, so no
+ *  handles (the user's call; a loop, a ring and two ears were drawn and dropped). The same lump of clay with
  *  six radii, the last one the rim, open at the top with the tea inside. Smaller than a teapot, and a rim as
  *  wide as the cup's widest. After the real shapes of Chinese tea cups. */
 export const CUP_LIMITS = { r: [4, 26], h: [10, 32], rim: [8, 26] };
@@ -97,13 +98,6 @@ export const CUP_BODIES = {
   tall: { name: 'Aroma cup', r: [8.4, 9.6, 10.4, 10.8, 11.2, 11.8], h: 27 },
   lotus: { name: 'Lotus', r: [9, 14.6, 17.6, 19.2, 20.2, 21.2], h: 16.5, tex: 'petals' },
   barrel: { name: 'Barrel', r: [12.4, 15.4, 16.4, 16.4, 15.4, 13.4], h: 20, tex: 'bamboo' },
-};
-/** Cup handles, all small: none (as most Chinese cups), a loop, a finger ring, two ears like a jade cup's.
- *  (A flat tab at the rim was drawn and dropped: it read as a crumb.) */
-export const CUP_HANDLES = {
-  loop: { name: 'Loop', at: [0.78, 0.3], w: 2.4 },
-  ring: { name: 'Ring', at: [0.6], w: 1.9 },
-  ears: { name: 'Two ears', at: [0.8], w: 1.8 },
 };
 export function cleanCupBody(b) {
   const base = CUP_BODIES[b?.preset] || CUP_BODIES.tulip;
@@ -327,12 +321,12 @@ export const rawGlaze = (c) => (c === 'gold' ? '#A88A5C' : mix(mix(hex(c), '#9A9
 function paint(c, clayHex, raw = false) {
   if (c && raw) {
     const base = rawGlaze(c);
-    return { c: base, gold: false, matte: true, glaze: true, g: 0.3,
-      out: mix(shade(base, 0.55), '#2B2420', 0.4), hi: mix(base, '#ffffff', 0.25), lo: shade(base, 0.88), deep: shade(base, 0.76) };
+    return { c: base, gold: false, matte: true, glaze: true, g: 0,
+      out: mix(shade(base, 0.55), '#2B2420', 0.4), hi: mix(base, '#ffffff', 0.12), lo: shade(base, 0.88), deep: shade(base, 0.76) };
   }
   if (!c) {
-    return { c: clayHex, gold: false, matte: true, g: 0.22,
-      out: mix(shade(clayHex, 0.5), '#2B2420', 0.4), hi: mix(clayHex, '#ffffff', 0.2), lo: shade(clayHex, 0.86), deep: shade(clayHex, 0.72) };
+    return { c: clayHex, gold: false, matte: true, g: raw ? 0 : 0.3,
+      out: mix(shade(clayHex, 0.5), '#2B2420', 0.4), hi: mix(clayHex, '#ffffff', raw ? 0.1 : 0.2), lo: shade(clayHex, 0.86), deep: shade(clayHex, 0.72) };
   }
   const base = hex(c);
   const gold = c === 'gold';
@@ -404,7 +398,7 @@ function knobArt(kind, y, p, fill) {
 function figure(kind, p, fill) {
   const o = p.out, w = 0.55, ink = '#2B2420';
   const f = (d, c = fill) => `<path d="${d}" fill="${c}" stroke="${o}" stroke-width="${w}" stroke-linejoin="round"/>`;
-  const shine = (x, y, rx, ry) => E(x, y, rx, ry, '#fff', 0.6 * Math.max(0.5, p.g));
+  const shine = (x, y, rx, ry) => (p.g ? E(x, y, rx, ry, '#fff', 0.6 * Math.max(0.5, p.g)) : '');
   const eye = (x, y, r = 0.42) => C(x, y, r, ink) + C(x - r * 0.35, y - r * 0.35, r * 0.35, '#fff', 0.9);
   const shut = (x, y) => S(`M${num(x - 0.7)} ${num(y)} Q${num(x)} ${num(y + 0.55)} ${num(x + 0.7)} ${num(y)}`, ink, 0.4);
   switch (kind) {
@@ -496,44 +490,12 @@ export function craftPot(pot, { fit = 'tight', decor = '', shadow = true, raw = 
   bx.minY = Math.min(bx.minY, knobTop - 0.6);
 
   // the handle, behind the body: its ends go into the body, with a soft pad where it joins
-  const hd = (cup ? CUP_HANDLES : HANDLES)[pot.handle];
-  if (hd && cup) {
-    // a cup's handles: small, thin, finished like the teapots'
-    defs += tubeFill(id('h'), pH);
-    const stroke = (d, w) => `${S(d, pH.out, w + 1.3)}${S(d, pH.gold ? `url(#${id('h')})` : pH.c, w)}<g transform="translate(-0.3 -0.35)">${S(d, pH.hi, w * 0.34, pH.matte ? 0.45 : 0.85)}</g>`;
-    const pad = (y) => E(-(rAt(y) - 0.3), y, 1.7, 1.3, pH.lo);
-    let art = '', pts = [];
-    if (pot.handle === 'loop') {
-      const yt = at(hd.at[0]), yb = at(hd.at[1]);
-      const t = [-(rAt(yt) - 1.4), yt], b = [-(rAt(yb) - 1.4), yb], ox = Math.min(t[0], b[0]);
-      const c1 = [ox - 10, yt - 2.4], c2 = [ox - 9, yb + 2.4];
-      art = stroke(`M${pt(t)} C${pt(c1)} ${pt(c2)} ${pt(b)}`, hd.w) + pad(yt) + pad(yb);
-      pts = cubic(t, c1, c2, b);
-    } else if (pot.handle === 'ring') {
-      const y = at(hd.at[0]), x0 = -(rAt(y) - 0.8), R = 4.4, cx = x0 - R + 0.4;
-      art = stroke(`M${num(cx + R)} ${num(y)} a${R} ${R} 0 1 0 ${-2 * R} 0 a${R} ${R} 0 1 0 ${2 * R} 0`, hd.w) + pad(y);
-      pts = [[cx - R, y - R], [cx - R, y + R]];
-    } else {
-      // two little ears (a jade cup's) or one flat tab at the rim, each a lobe with a curl
-      const y = at(hd.at[0]), x = rAt(y) - 0.6;
-      const ear = pot.handle === 'tab'
-        ? `M${num(-x)} ${num(y - 1.6)} C${num(-x - 4)} ${num(y - 3)} ${num(-x - 7.4)} ${num(y - 1.6)} ${num(-x - 7)} ${num(y + 0.4)} C${num(-x - 6.6)} ${num(y + 1.8)} ${num(-x - 3)} ${num(y + 1.4)} ${num(-x)} ${num(y + 1.6)}Z`
-        : `M${num(-x)} ${num(y - 2.6)} C${num(-x - 3)} ${num(y - 4.6)} ${num(-x - 6.4)} ${num(y - 3.4)} ${num(-x - 6)} ${num(y - 0.4)} C${num(-x - 5.6)} ${num(y + 2.6)} ${num(-x - 2.4)} ${num(y + 3)} ${num(-x)} ${num(y + 2.4)}Z`;
-      const curl = pot.handle === 'tab' ? `M${num(-x - 4.6)} ${num(y - 0.2)} q-0.8 -1 0.4 -1.2` : `M${num(-x - 3.6)} ${num(y - 1)} q-1.2 0.6 -0.4 1.8 q1 0.6 1.4 -0.6`;
-      const one = `<path d="${ear}" fill="url(#${id('h')})" stroke="${pH.out}" stroke-width="0.7"/>` + S(curl, pH.out, 0.5, 0.7) + E(-x - 4.2, y - 1.8, 1.2, 0.5, '#fff', 0.6 * pH.g, -20);
-      const big = `<g transform="translate(${num(-x)} ${num(y)}) scale(1.4) translate(${num(x)} ${num(-y)})">${one}</g>`;
-      art = big + (pot.handle === 'ears' ? `<g transform="scale(-1 1)">${big}</g>` : '');
-      pts = [[-x - 10.4, y - 6.4], [-x, y + 4.2]];
-      if (pot.handle === 'ears') bx.maxX = Math.max(bx.maxX, x + 10.4);
-    }
-    back += `<g class="kp-handle">${art}</g>`;
-    for (const q of pts) { bx.minX = Math.min(bx.minX, q[0] - hd.w); bx.minY = Math.min(bx.minY, q[1] - hd.w); }
-    parts.handle = pts;
-  } else if (hd) {
+  const hd = cup ? null : HANDLES[pot.handle];
+  if (hd) {
     defs += tubeFill(id('h'), pH);
     const pad = (y) => E(-(rAt(y) - 0.4), y, 2.3, 1.7, pH.lo) + S(`M${num(-(rAt(y) + 1.8))} ${num(y - 1.2)} Q${num(-(rAt(y) + 2.4))} ${num(y)} ${num(-(rAt(y) + 1.8))} ${num(y + 1.2)}`, pH.out, 0.6, 0.6);
     const ball = (x, y, rr) => `<circle cx="${num(x)}" cy="${num(y)}" r="${num(rr)}" fill="url(#${id('h')})" stroke="${pH.out}" stroke-width="0.75"/>` + C(x - rr * 0.35, y - rr * 0.35, rr * 0.32, '#fff', 0.7 * pH.g);
-    const stroke = (d, w) => `${S(d, pH.out, w + 1.5)}${S(d, pH.gold ? `url(#${id('h')})` : pH.c, w)}<g transform="translate(-0.35 -0.45)">${S(d, pH.hi, w * 0.34, pH.matte ? 0.45 : 0.85)}</g>`;
+    const stroke = (d, w) => `${S(d, pH.out, w + 1.5)}${S(d, pH.gold ? `url(#${id('h')})` : pH.c, w)}<g transform="translate(-0.35 -0.45)">${S(d, pH.hi, w * 0.34, Math.min(0.85, pH.g * 1.6))}</g>`;
     let art = '', pts = [];
     if (pot.handle === 'stick') {
       const y = at(hd.at[0]), x = -(rAt(y) - 3.4);
@@ -640,7 +602,7 @@ export function craftPot(pot, { fit = 'tight', decor = '', shadow = true, raw = 
   inside += decor;
   if (surprise) inside += surpriseArt(surprise, seed, maxR, h);
   inside += P(`M${num(maxR * 0.2)} 2 C${num(maxR * 1.05)} 1 ${num(maxR * 1.25)} ${num(-h * 0.5)} ${num(maxR * 0.9)} ${num(-h * 1.05)} L${num(maxR * 1.6)} ${num(-h * 1.2)} L${num(maxR * 1.6)} 4Z`, pb.deep, pb.gold ? 0 : 0.22);
-  inside += E(-maxR * 0.42, -h * 0.66, maxR * 0.26, h * 0.13, '#fff', (pb.gold ? 0.35 : 0.42) * (pb.matte ? 0.6 : 1), -24) + E(-maxR * 0.52, -h * 0.72, maxR * 0.09, h * 0.045, '#fff', 0.85 * pb.g, -24);
+  inside += E(-maxR * 0.42, -h * 0.66, maxR * 0.26, h * 0.13, '#fff', (pb.gold ? 0.35 : 0.42) * Math.min(1, pb.g * 2), -24) + E(-maxR * 0.52, -h * 0.72, maxR * 0.09, h * 0.045, '#fff', 0.85 * pb.g, -24);
   inside += S(`M${num(maxR * 0.62)} ${num(-h * 0.2)} Q${num(maxR * 0.86)} ${num(-h * 0.42)} ${num(maxR * 0.74)} ${num(-h * 0.66)}`, '#fff', 0.9, 0.28 * pb.g);
   if (glazed) {
     inside += E(0, 0.5, maxR * 1.05, h * 0.14, pb.deep, 0.4) + E(0, -h * 0.1, maxR, h * 0.06, pb.deep, 0.18);
@@ -655,13 +617,15 @@ export function craftPot(pot, { fit = 'tight', decor = '', shadow = true, raw = 
   const cr = neck.rx + 0.9, cy0 = neck.y + 0.4, cy1 = neck.y - COL;
   const gallery = `<path d="M${num(-cr)} ${num(cy1)} L${num(-cr)} ${num(cy0)} A${num(cr)} ${num(neck.ry + 0.5)} 0 0 0 ${num(cr)} ${num(cy0)} L${num(cr)} ${num(cy1)}Z" fill="${pb.c}" stroke="${pb.out}" stroke-width="0.8"/>`
     + `<ellipse cx="0" cy="${num(cy1)}" rx="${num(cr)}" ry="${num(neck.ry + 0.5)}" fill="${pb.hi}" stroke="${pb.out}" stroke-width="0.8"/>`
-    + S(`M${num(-cr + 0.8)} ${num(cy0 - 0.2)} L${num(-cr + 0.8)} ${num(cy1 + 0.6)}`, '#fff', 0.6, 0.5 * Math.max(0.4, pb.g));
+    + S(`M${num(-cr + 0.8)} ${num(cy0 - 0.2)} L${num(-cr + 0.8)} ${num(cy1 + 0.6)}`, '#fff', 0.6, 0.5 * pb.g);
   if (!cup) bx.minY = Math.min(bx.minY, cy1 - 2);
-  if (cup) {
+  if (cup && !withLid) {
+    // turned over for its base: the rim lies on the table, nothing of the inside shows
+  } else if (cup) {
     // an open cup: the rim's thickness, the glazed inside, the tea (or the empty well) and a lit back edge
     const mr = neck.rx, mry = neck.ry, my = neck.y;
     defs += `<clipPath id="${id('m')}"><ellipse cx="0" cy="${num(my)}" rx="${num(mr - 0.7)}" ry="${num(mry - 0.5)}"/></clipPath>`;
-    let well = E(0, my, mr - 0.7, mry - 0.5, pI.lo) + E(0, my + mry * 0.7, mr * 0.9, mry * 1.1, pI.c) + E(-mr * 0.3, my - mry * 0.1, mr * 0.4, mry * 0.4, '#fff', 0.25 * Math.max(0.5, pI.g));
+    let well = E(0, my, mr - 0.7, mry - 0.5, pI.lo) + E(0, my + mry * 0.7, mr * 0.9, mry * 1.1, pI.c) + E(-mr * 0.3, my - mry * 0.1, mr * 0.4, mry * 0.4, '#fff', 0.25 * pI.g);
     if (tea) {
       const tc = CUP_TEA[tea] || tea, ty = my + mry * 0.42;
       well += E(0, ty, mr * 0.9, mry * 0.78, shade(tc, 0.82)) + E(0, ty + 0.3, mr * 0.84, mry * 0.66, tc)
@@ -670,7 +634,7 @@ export function craftPot(pot, { fit = 'tight', decor = '', shadow = true, raw = 
     front += `<g class="kp-mouth"><ellipse cx="0" cy="${num(my)}" rx="${num(mr)}" ry="${num(mry)}" fill="${pb.hi}" stroke="${pb.out}" stroke-width="0.9"/>`
       + `<g clip-path="url(#${id('m')})">${well}</g>`
       + `<ellipse cx="0" cy="${num(my)}" rx="${num(mr - 0.7)}" ry="${num(mry - 0.5)}" fill="none" stroke="${pb.out}" stroke-width="0.5" opacity="0.6"/>`
-      + S(`M${num(-mr + 1.6)} ${num(my - mry * 0.45)} Q${num(-mr * 0.5)} ${num(my - mry * 1.05)} ${num(mr * 0.1)} ${num(my - mry + 0.2)}`, '#fff', 0.6, 0.7 * Math.max(0.4, pb.g)) + '</g>';
+      + '</g>';   // (a white glint along the back of the rim was drawn and dropped: it read as a stray line)
     bx.minY = Math.min(bx.minY, my - mry - 1);
   } else if (!ld) {
     front += gallery + E(0, cy1, neck.rx - 0.4, neck.ry - 0.2, '#2A1C18', 0.92);
@@ -755,10 +719,10 @@ export const craftPotSVG = (pot, size = 80, opts = {}) =>
  * Pulls the body with a finger: at height `y` (body units, negative up) the side moves out by `dx` (or in),
  * most at that ring and less at its neighbours; pulling the top up (`dy` < 0 near the neck) makes it taller.
  */
-export function pullBody(b, y, dx, dy = 0) {
-  const body = cleanBody(b);
+export function pullBody(b, y, dx, dy = 0, clean = cleanBody) {
+  const body = clean(b);
   const share = Math.max(0, Math.min(1, -y / body.h));
   const r = body.r.map((v, i) => v + dx * Math.exp(-(((RING_AT[i] - share) / 0.2) ** 2)));
   const h = share > 0.75 ? body.h - dy * (share - 0.75) * 4 : body.h;
-  return cleanBody({ r, h });
+  return clean({ r, h });
 }

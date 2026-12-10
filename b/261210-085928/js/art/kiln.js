@@ -111,9 +111,9 @@ export function paintShapes(pot, { raw = false } = {}) {
 }
 
 /** A pot of one's own: its numbers (where it lies in the 80×64 box) and shapes. */
-export function kilnPot(pot, { raw = false, lid = true, fit = 'tight', pick = null, live = '' } = {}) {
-  return craftPot({ ...pot.parts, shape: pot.shape, texture: pot.texture, body: pot.body, clay: pot.clay, colours: pot.colours },
-    { raw, lid, fit, pick, decor: paintShapes(pot, { raw }) + (live ? `<g class="kp-live">${live}</g>` : '<g class="kp-live"></g>'), surprise: raw ? null : pot.surprise, seed: pot.seed });
+export function kilnPot(pot, { raw = false, lid = true, fit = 'tight', pick = null, live = '', tea = null, shadow = true } = {}) {
+  return craftPot({ ...pot.parts, kind: pot.kind, shape: pot.shape, texture: pot.texture, body: pot.body, clay: pot.clay, colours: pot.colours },
+    { raw, lid, fit, pick, tea, shadow, decor: paintShapes(pot, { raw }) + (live ? `<g class="kp-live">${live}</g>` : '<g class="kp-live"></g>'), surprise: raw ? null : pot.surprise, seed: pot.seed });
 }
 export const kilnPotShapes = (pot, opts = {}) => kilnPot(pot, opts).shapes;
 
