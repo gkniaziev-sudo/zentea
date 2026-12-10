@@ -5,8 +5,9 @@ import * as A from './art/art.js';
 import { VINE_DAY, VINE_NIGHT } from './art/designs.js';
 import * as G from './core/game.js';
 import { BY_ID } from './core/catalog.js';
-import { lookPot } from './core/kiln.js';
-import { kilnPotSVG } from './art/kiln.js';
+import { lookPot, cupLookAt } from './core/kiln.js';
+import { kilnPotSVG, kilnPot } from './art/kiln.js';
+const n2 = (v) => Math.round(v * 100) / 100;
 import { t } from './i18n.js';
 
 /**
@@ -145,6 +146,15 @@ export function tableSVG(s, now, { night = false, empty = [], look = null } = {}
   s.table.forEach((id, i) => {
     if (!id) return;
     const x = T.cupCenters[i], y = T.top - (i < 2 ? lift : 0) - 48 * k;
+    // a cup of one's own from the kiln, in place of this one's looks: on the kiln bench's scale, its base on the table
+    const own = cupLookAt(s, i);
+    if (own) {
+      // no wider than a bought cup (the first two stand 24 apart), and no taller than 22
+      const r = kilnPot(own, { fit: 'fixed', shadow: false, line: 0.5, tea: empty[i] ? null : liquor });
+      const q = Math.min(0.62, 11 / r.maxR, 22 / r.h) / r.k, base = T.top - (i < 2 ? lift : 0);
+      g += `<g class="cup-on-table own" data-place="${i}" transform="translate(${n2(x - r.ox * q)} ${n2(base - r.oy * q + 0.6)}) scale(${n2(q)})">${r.shapes}</g>`;
+      return;
+    }
     g += `<g class="cup-on-table" data-place="${i}" transform="translate(${x - 30 * k} ${y}) scale(${k})">${A.cupShapes(BY_ID.cup[id], { liquor, empty: !!empty[i], ms: G.cupMilestones(s, id) })}</g>`;
   });
   const slots = G.teaSlots(s);
@@ -168,7 +178,7 @@ export function tableSVG(s, now, { night = false, empty = [], look = null } = {}
   const own = lookPot(s);
   if (own) {
     const kk = T.teapotScale;
-    g += A.place(kilnPotSVG(own, 80), T.vesselX - 38 * kk, T.teapotBase - lift - 40 * kk, 80 * kk, 64 * kk);
+    g += A.place(kilnPotSVG(own, 80, { line: 0.55 }), T.vesselX - 38 * kk, T.teapotBase - lift - 40 * kk, 80 * kk, 64 * kk);
   } else if (v.art.teapot) {
     const kk = T.teapotScale;
     g += A.place(A.vesselSVG(v, p, 80), T.vesselX - 38 * kk, T.teapotBase - lift - 40 * kk, 80 * kk, 64 * kk);

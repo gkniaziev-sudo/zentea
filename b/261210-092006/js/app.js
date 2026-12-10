@@ -768,6 +768,7 @@ async function boot() {
   if (params.has('zen')) state.zen = Number(params.get('zen')) || 0;
   // Testing: ?teas=milk,lapsang adds teas to the collection, ?daily=new makes today's tasks and whim again.
   if (params.has('teas')) for (const id of params.get('teas').split(',')) if (BY_ID.tea[id] && !state.teas.includes(id)) state.teas.push(id);
+  if (params.has('cups')) params.get('cups').split(',').filter((id) => BY_ID.cup[id]).slice(0, 3).forEach((id, i) => { if (!state.cups.includes(id)) state.cups.push(id); state.table[i] = id; });
   if (params.get('daily') === 'new') { state.daily = null; state.guest = null; state.guestDay = null; }
   if (params.has('days')) { const n = Number(params.get('days')) || 0; state.days = Array.from({ length: n }, (_, i) => G.dayKey(now() - (n - i) * 86400e3)); state.qi = Math.max(state.qi, 20 + 10 * n); }
   // ?guestLeaves=10: the guest on the deck leaves in that many seconds (to try a leaving).

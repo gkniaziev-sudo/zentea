@@ -111,9 +111,9 @@ export function paintShapes(pot, { raw = false } = {}) {
 }
 
 /** A pot of one's own: its numbers (where it lies in the 80×64 box) and shapes. */
-export function kilnPot(pot, { raw = false, lid = true, fit = 'tight', pick = null, live = '' } = {}) {
-  return craftPot({ ...pot.parts, shape: pot.shape, texture: pot.texture, body: pot.body, clay: pot.clay, colours: pot.colours },
-    { raw, lid, fit, pick, decor: paintShapes(pot, { raw }) + (live ? `<g class="kp-live">${live}</g>` : '<g class="kp-live"></g>'), surprise: raw ? null : pot.surprise, seed: pot.seed });
+export function kilnPot(pot, { raw = false, lid = true, fit = 'tight', pick = null, live = '', tea = null, shadow = true, line = 1 } = {}) {
+  return craftPot({ ...pot.parts, kind: pot.kind, shape: pot.shape, texture: pot.texture, body: pot.body, clay: pot.clay, colours: pot.colours },
+    { raw, lid, fit, pick, tea, shadow, line, decor: paintShapes(pot, { raw }) + (live ? `<g class="kp-live">${live}</g>` : '<g class="kp-live"></g>'), surprise: raw ? null : pot.surprise, seed: pot.seed });
 }
 export const kilnPotShapes = (pot, opts = {}) => kilnPot(pot, opts).shapes;
 
@@ -132,33 +132,34 @@ export function sealShapes(seal, clay) {
   const big = ch.length > 1 ? 7 : 10.5;
   const one = (c) => `<path d="${sealOutline(seal?.shape)}" fill="${c}" fill-rule="evenodd"/>`
     + (ch ? `<text y="${n1(big * 0.36)}" font-size="${big}" text-anchor="middle" font-family="${BRUSH_FONT}, system-ui" font-weight="600" fill="${c}">${ch}</text>` : '');
-  return `<g transform="translate(0.5 0.55)" opacity="0.65">${one(mix(clay, '#ffffff', 0.32))}</g>${one(shade(clay, 0.48))}`;
+  return `<g transform="translate(0.45 0.5)" opacity="0.7">${one(mix(clay, '#ffffff', 0.34))}</g>${one(shade(clay, 0.4))}`;
 }
 
-/** The pot turned over: its base seen from below, the foot ring or bead feet, and the seal in the middle. */
+/** The base, large, seen from below: always bare clay (glaze is wiped off the foot, or it would stick to the
+ *  kiln shelf), a thin line where the glaze stops, a foot ring, sand, and the seal pressed in. Nothing else of the
+ *  pot shows: turning the whole pot over read as broken (the experts' review, Dec 10, 2026). */
 export function baseShapes(pot, { raw = false, sealed = true } = {}) {
-  // the pot turned over, mouth down, seen a little from above: its base an oval with the seal pressed in
-  const clay = bodyColour(pot, raw);
-  const r = kilnPot(pot, { raw, lid: false, fit: 'tight' });
-  const k = r.k, h = (pot.body?.h || 31) * k, R = ((pot.body?.r?.[0] || 15) * 0.86 + 1.4) * k;
-  const rx = Math.max(10, R), ry = rx * 0.6;
-  const T = ry + 5, cy = 4.5 + T, ax = r.ox;
-  const sc = Math.min(1, 60 / (T + 4.5 + h + 3));
+  const c = CLAY[pot.clay] || CLAY.zhuni, clay = raw ? c.raw : c.fired;
+  const glaze = pot.colours?.body ? (raw ? rawGlaze(pot.colours.body) : COLOURS[pot.colours.body]) : null;
+  const cx = 40, cy = 32, R = 27, ry = R * 0.86;
   const id = `kb${++uid}`;
-  const hi = mix(clay, '#ffffff', 0.32), lo = shade(clay, 0.7), deep = shade(clay, 0.48);
-  let g = `<defs><radialGradient id="${id}" cx="0.38" cy="0.32" r="0.8"><stop offset="0" stop-color="${hi}"/><stop offset="0.55" stop-color="${clay}"/><stop offset="1" stop-color="${lo}"/></radialGradient></defs>`;
-  g += `<g transform="translate(0 ${n1(64 + T)}) scale(1 -1)">${r.shapes}</g>`;
-  // the base: a low foot ring round a flat oval
-  g += `<ellipse cx="${n1(ax)}" cy="${n1(cy + 1.4)}" rx="${n1(rx + 0.6)}" ry="${n1(ry + 0.8)}" fill="${deep}" stroke="#2B2420" stroke-width="0.8"/>`
-    + `<ellipse cx="${n1(ax)}" cy="${n1(cy)}" rx="${n1(rx)}" ry="${n1(ry)}" fill="url(#${id})" stroke="#2B2420" stroke-width="0.8"/>`
-    + `<ellipse cx="${n1(ax)}" cy="${n1(cy + 0.4)}" rx="${n1(rx * 0.86)}" ry="${n1(ry * 0.84)}" fill="none" stroke="${deep}" stroke-width="0.7" opacity="0.6"/>`;
+  const hi = mix(clay, '#ffffff', 0.3), lo = shade(clay, 0.72), deep = shade(clay, 0.5);
+  let g = `<defs><radialGradient id="${id}" cx="0.4" cy="0.36" r="0.75"><stop offset="0" stop-color="${hi}"/><stop offset="0.6" stop-color="${clay}"/><stop offset="1" stop-color="${lo}"/></radialGradient></defs>`;
+  g += `<ellipse cx="${cx}" cy="${cy + 3}" rx="${R + 3}" ry="${n1(ry + 2.4)}" fill="#000" opacity="0.28"/>`;
+  // the lowest bit of the body round the foot: its glaze, ending in a line, or the same clay a shade darker
+  g += `<ellipse cx="${cx}" cy="${cy}" rx="${R + 2.6}" ry="${n1(ry + 2.4)}" fill="${glaze || lo}" stroke="#2B2420" stroke-width="0.9"/>`;
+  if (glaze) g += `<ellipse cx="${cx}" cy="${cy}" rx="${R + 0.9}" ry="${n1(ry + 0.8)}" fill="none" stroke="${shade(glaze, 0.7)}" stroke-width="0.6"/>`;
+  // the foot ring and the flat inside it
+  g += `<ellipse cx="${cx}" cy="${cy}" rx="${R}" ry="${n1(ry)}" fill="url(#${id})" stroke="${deep}" stroke-width="0.8"/>`
+    + `<ellipse cx="${cx}" cy="${n1(cy + 0.5)}" rx="${R - 3.2}" ry="${n1(ry - 2.8)}" fill="none" stroke="${deep}" stroke-width="0.9" opacity="0.55"/>`
+    + `<ellipse cx="${cx}" cy="${n1(cy - 0.6)}" rx="${R - 3.6}" ry="${n1(ry - 3.3)}" fill="none" stroke="${hi}" stroke-width="0.6" opacity="0.5"/>`;
   let sand = '';
-  for (let i = 0; i < 40; i++) { const a = (i * 137.5) * Math.PI / 180, q = Math.sqrt(i / 40) * rx * 0.8; sand += `M${n1(ax + Math.cos(a) * q)} ${n1(cy + Math.sin(a) * q * 0.6)}h0.4`; }
-  if (!pot.colours?.body) g += `<path d="${sand}" stroke="${deep}" stroke-width="0.5" opacity="0.3"/>`;
-  const ss = Math.min(1.1, rx / 13);
-  if (sealed) g += `<g transform="translate(${n1(ax)} ${n1(cy)}) scale(${n2(ss)} ${n2(ss * 0.66)})">${sealShapes(pot.seal, clay)}</g>`;
-  else if (pot.seal) g += `<g opacity="0.3" transform="translate(${n1(ax)} ${n1(cy)}) scale(${n2(ss)} ${n2(ss * 0.66)})">${sealShapes(pot.seal, '#ffffff')}</g>`;
-  return `<g transform="translate(40 0) scale(${n2(sc)}) translate(-40 0)">${g}</g>`;
+  for (let i = 0; i < 70; i++) { const a = (i * 137.5) * Math.PI / 180, q = Math.sqrt((i + 0.5) / 70) * (R - 4.5); sand += `M${n1(cx + Math.cos(a) * q)} ${n1(cy + Math.sin(a) * q * 0.86)}h0.45`; }
+  g += `<path d="${sand}" stroke="${deep}" stroke-width="0.55" stroke-linecap="round" opacity="0.32"/>`;
+  const ss = 1.55;
+  if (sealed) g += `<g transform="translate(${cx} ${cy}) scale(${ss} ${n2(ss * 0.86)})">${sealShapes(pot.seal, clay)}</g>`;
+  else if (pot.seal) g += `<g opacity="0.3" transform="translate(${cx} ${cy}) scale(${ss} ${n2(ss * 0.86)})">${sealShapes(pot.seal, '#ffffff')}</g>`;
+  return g;
 }
 export const baseSVG = (pot, size = 80, opts = {}) =>
   `<svg viewBox="0 0 80 64" width="${size}" height="${Math.round(size * 64 / 80)}" aria-hidden="true">${baseShapes(pot, opts)}</svg>`;

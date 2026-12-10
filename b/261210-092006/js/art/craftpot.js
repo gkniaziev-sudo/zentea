@@ -21,10 +21,11 @@ let uid = 0;
 // ------------------------------------------------------------------ colours and parts
 
 /** The colours, bright glazes and two clays. Gold has a metal gradient of its own. */
+// a little calmer than the first bright set (Dec 10, 2026: the experts' review, and the user found them too cartoonish)
 export const COLOURS = {
-  milk: '#F7EEDD', butter: '#FFD35C', apricot: '#FFA55A', coral: '#FF7A6B', cherry: '#E0473F', rose: '#FF9EBB',
-  plum: '#B5679E', lilac: '#A994F0', sky: '#6EC6FF', cobalt: '#3A6FE0', teal: '#23B5A6', mint: '#8EE0B5',
-  leaf: '#58B04F', clay: '#C2643E', cocoa: '#7A4A33', ink: '#34303F', gold: '#E9B53A',
+  milk: '#F7EEDD', butter: '#F1CA5F', apricot: '#F1A15E', coral: '#F27A6D', cherry: '#D14C45', rose: '#F69AB6',
+  plum: '#AC6898', lilac: '#A592E7', sky: '#70BFF3', cobalt: '#406FD1', teal: '#2DA498', mint: '#8CD7B0',
+  leaf: '#5BA354', clay: '#B26546', cocoa: '#714A37', ink: '#34303F', gold: '#E9B53A',
 };
 const hex = (c) => COLOURS[c] || (/^#[0-9a-f]{6}$/i.test(c || '') ? c : COLOURS.clay);
 
@@ -58,12 +59,12 @@ export const BODIES = {
  *  neck, tip]; `bulb`, how far along the bulb runs (a share of the spout); `line` from the root R (on the
  *  body's outline) to the tip T. */
 export const SPOUTS = {
-  straight: { name: 'Straight', root: 0.46, reach: 11, w: [15, 6.8, 5.2], bulb: 0.55, line: (R, T) => [R, [R[0] + 5.4, R[1] - 3.4], T] },
-  curve: { name: 'Curve', root: 0.4, reach: 13, w: [15, 6.4, 4.8], bulb: 0.52, line: (R, T) => [R, [R[0] + 6.4, R[1] - 1.2], [T[0] - 3.4, T[1] + 4.6], T] },
-  swan: { name: 'Swan', root: 0.32, reach: 15, w: [14.5, 6, 4.5], bulb: 0.48, line: (R, T) => [R, [R[0] + 7, R[1] - 0.4], [R[0] + 10.4, (R[1] + T[1]) / 2 + 1.4], [T[0] - 3.6, T[1] + 2.2], T] },
-  long: { name: 'Long', root: 0.3, reach: 18, w: [14, 5.6, 4], bulb: 0.42, line: (R, T) => [R, [R[0] + 7.5, R[1] - 2.6], [T[0] - 5.4, T[1] + 3.6], T] },
+  straight: { name: 'Straight', root: 0.46, reach: 11, w: [15, 6.8, 5.8], bulb: 0.55, line: (R, T) => [R, [R[0] + 5.4, R[1] - 3.4], T] },
+  curve: { name: 'Curve', root: 0.4, reach: 12, w: [15, 6.4, 5.6], bulb: 0.52, line: (R, T) => [R, [R[0] + 6.4, R[1] - 1.2], [T[0] - 3.4, T[1] + 4.6], T] },
+  swan: { name: 'Swan', root: 0.32, reach: 12.5, w: [14.5, 6.2, 5.4], bulb: 0.48, line: (R, T) => [R, [R[0] + 7, R[1] - 0.4], [R[0] + 10.4, (R[1] + T[1]) / 2 + 1.4], [T[0] - 3.6, T[1] + 2.2], T] },
+  long: { name: 'Long', root: 0.3, reach: 14.5, w: [14, 6, 5], bulb: 0.42, line: (R, T) => [R, [R[0] + 7.5, R[1] - 2.6], [T[0] - 5.4, T[1] + 3.6], T] },
   stubby: { name: 'Stubby', root: 0.58, reach: 8.5, w: [16, 9.4, 7.8], bulb: 0.6, line: (R, T) => [R, [R[0] + 5, R[1] - 2], T] },
-  trumpet: { name: 'Trumpet', root: 0.4, reach: 13, w: [14.5, 6, 4.6], bulb: 0.5, flare: 2.4, line: (R, T) => [R, [R[0] + 7, R[1] - 1.4], [T[0] - 3.4, T[1] + 3.6], T] },
+  trumpet: { name: 'Trumpet', root: 0.4, reach: 12, w: [14.5, 6.2, 5.2], bulb: 0.5, flare: 2.4, line: (R, T) => [R, [R[0] + 7, R[1] - 1.4], [T[0] - 3.4, T[1] + 3.6], T] },
 };
 
 /** Handles, on the left, thin and finished at their ends like the ChatGPT sheet: a loop with a ball at its
@@ -458,7 +459,7 @@ function figure(kind, p, fill) {
  * (pale), else fired (darker); `lid: false` leaves the mouth open; `surprise` is the kiln's joke; `pick` marks
  * the part being coloured with a glow.
  */
-export function craftPot(pot, { fit = 'tight', decor = '', shadow = true, raw = true, lid: withLid = true, surprise = null, seed = 1, pick = null, tea = null } = {}) {
+export function craftPot(pot, { fit = 'tight', decor = '', shadow = true, raw = true, lid: withLid = true, surprise = null, seed = 1, pick = null, tea = null, line = 1 } = {}) {
   const cup = pot.kind === 'cup';
   const SHAPES = cup ? CUP_BODIES : BODIES;
   const body = cup ? cleanCupBody(pot.body) : cleanBody(pot.body);
@@ -575,7 +576,7 @@ export function craftPot(pot, { fit = 'tight', decor = '', shadow = true, raw = 
     defs += tubeFill(id('s'), pS);
     const ry = at(sp.root), rx = rAt(ry) - 0.6;
     const tipY = neck.y - 0.8;
-    const line = sp.line([rx, ry], [rx + 3 + sp.reach, tipY]);
+    const line = sp.line([rx, ry], [rx + 3 + Math.min(sp.reach, maxR * 0.7), tipY]);
     const tb = tube([[rx - 5, ry + 0.6], ...line], sp.w, sp.flare, sp.bulb, 5);
     const [tx, ty] = tb.tip, tw = tb.tipW / 2 + 0.3;
     back += `<g class="kp-spout">${P(tb.d, `url(#${id('s')})`)}${S(tb.d, pS.out, 0.8)}`
@@ -602,13 +603,13 @@ export function craftPot(pot, { fit = 'tight', decor = '', shadow = true, raw = 
   inside += decor;
   if (surprise) inside += surpriseArt(surprise, seed, maxR, h);
   inside += P(`M${num(maxR * 0.2)} 2 C${num(maxR * 1.05)} 1 ${num(maxR * 1.25)} ${num(-h * 0.5)} ${num(maxR * 0.9)} ${num(-h * 1.05)} L${num(maxR * 1.6)} ${num(-h * 1.2)} L${num(maxR * 1.6)} 4Z`, pb.deep, pb.gold ? 0 : 0.22);
-  inside += E(-maxR * 0.42, -h * 0.66, maxR * 0.26, h * 0.13, '#fff', (pb.gold ? 0.35 : 0.42) * Math.min(1, pb.g * 2), -24) + E(-maxR * 0.52, -h * 0.72, maxR * 0.09, h * 0.045, '#fff', 0.85 * pb.g, -24);
+  inside += E(-maxR * 0.44, -h * 0.68, maxR * 0.17, h * 0.085, '#fff', (pb.gold ? 0.3 : 0.3) * Math.min(1, pb.g * 2), -24) + E(-maxR * 0.52, -h * 0.72, maxR * 0.09, h * 0.045, '#fff', 0.85 * pb.g, -24);
   inside += S(`M${num(maxR * 0.62)} ${num(-h * 0.2)} Q${num(maxR * 0.86)} ${num(-h * 0.42)} ${num(maxR * 0.74)} ${num(-h * 0.66)}`, '#fff', 0.9, 0.28 * pb.g);
   if (glazed) {
     inside += E(0, 0.5, maxR * 1.05, h * 0.14, pb.deep, 0.4) + E(0, -h * 0.1, maxR, h * 0.06, pb.deep, 0.18);
     const wx = -maxR * 0.3, wy = -h * 0.8;
-    inside += `<rect x="${num(wx - 2.6)}" y="${num(wy - 2)}" width="2.3" height="3.6" rx="0.8" fill="#fff" opacity="0.7" transform="rotate(-14 ${num(wx)} ${num(wy)})"/>`
-      + `<rect x="${num(wx + 0.2)}" y="${num(wy - 2)}" width="1.5" height="3.6" rx="0.6" fill="#fff" opacity="0.55" transform="rotate(-14 ${num(wx)} ${num(wy)})"/>`;
+    inside += `<rect x="${num(wx - 2.6)}" y="${num(wy - 2)}" width="2.3" height="3.6" rx="0.8" fill="#fff" opacity="0.45" transform="rotate(-14 ${num(wx)} ${num(wy)})"/>`
+      + `<rect x="${num(wx + 0.2)}" y="${num(wy - 2)}" width="1.5" height="3.6" rx="0.6" fill="#fff" opacity="0.35" transform="rotate(-14 ${num(wx)} ${num(wy)})"/>`;
   }
   let bodyArt = P(bodyD, `url(#${id('b')})`) + `<g clip-path="url(#${id('c')})">${inside}</g>` + S(bodyD, pb.out, 1);
 
@@ -619,7 +620,9 @@ export function craftPot(pot, { fit = 'tight', decor = '', shadow = true, raw = 
     + `<ellipse cx="0" cy="${num(cy1)}" rx="${num(cr)}" ry="${num(neck.ry + 0.5)}" fill="${pb.hi}" stroke="${pb.out}" stroke-width="0.8"/>`
     + S(`M${num(-cr + 0.8)} ${num(cy0 - 0.2)} L${num(-cr + 0.8)} ${num(cy1 + 0.6)}`, '#fff', 0.6, 0.5 * pb.g);
   if (!cup) bx.minY = Math.min(bx.minY, cy1 - 2);
-  if (cup) {
+  if (cup && !withLid) {
+    // turned over for its base: the rim lies on the table, nothing of the inside shows
+  } else if (cup) {
     // an open cup: the rim's thickness, the glazed inside, the tea (or the empty well) and a lit back edge
     const mr = neck.rx, mry = neck.ry, my = neck.y;
     defs += `<clipPath id="${id('m')}"><ellipse cx="0" cy="${num(my)}" rx="${num(mr - 0.7)}" ry="${num(mry - 0.5)}"/></clipPath>`;
@@ -632,7 +635,7 @@ export function craftPot(pot, { fit = 'tight', decor = '', shadow = true, raw = 
     front += `<g class="kp-mouth"><ellipse cx="0" cy="${num(my)}" rx="${num(mr)}" ry="${num(mry)}" fill="${pb.hi}" stroke="${pb.out}" stroke-width="0.9"/>`
       + `<g clip-path="url(#${id('m')})">${well}</g>`
       + `<ellipse cx="0" cy="${num(my)}" rx="${num(mr - 0.7)}" ry="${num(mry - 0.5)}" fill="none" stroke="${pb.out}" stroke-width="0.5" opacity="0.6"/>`
-      + S(`M${num(-mr + 1.6)} ${num(my - mry * 0.45)} Q${num(-mr * 0.5)} ${num(my - mry * 1.05)} ${num(mr * 0.1)} ${num(my - mry + 0.2)}`, '#fff', 0.6, 0.7 * pb.g) + '</g>';
+      + '</g>';   // (a white glint along the back of the rim was drawn and dropped: it read as a stray line)
     bx.minY = Math.min(bx.minY, my - mry - 1);
   } else if (!ld) {
     front += gallery + E(0, cy1, neck.rx - 0.4, neck.ry - 0.2, '#2A1C18', 0.92);
@@ -675,7 +678,7 @@ export function craftPot(pot, { fit = 'tight', decor = '', shadow = true, raw = 
 
   // fit into the 80×64 box, base on y 59.5
   let k, ox;
-  if (fit === 'fixed') { k = FIXED.k; ox = FIXED.ox; }
+  if (fit === 'fixed') { k = FIXED.k * (cup ? 1.45 : 1); ox = cup ? 40 : FIXED.ox; }   // a bowl is small: the bench shows it larger
   else {
     k = Math.min(75 / (bx.maxX - bx.minX), 57 / (2 - bx.minY), 1.3);
     ox = 40 - k * (bx.minX + bx.maxX) / 2;
@@ -683,7 +686,11 @@ export function craftPot(pot, { fit = 'tight', decor = '', shadow = true, raw = 
   const T = `translate(${num(ox)} 59.5) scale(${num(k)})`;
   let all = `${back}<g class="kp-body">${bodyArt}</g>${front}`;
   if (pick) all = all.replace(`<g class="kp-${pick}">`, `<g class="kp-${pick} kp-pick">`);
-  const shapes = `<defs>${defs}</defs><g class="kp-pot"><g transform="${T}">${shadowArt}${all}</g></g>`;
+  let shapes = `<defs>${defs}</defs><g class="kp-pot"><g transform="${T}">${shadowArt}${all}</g></g>`;
+  if (line !== 1) {
+    const outs = new Set([pb.out, pS.out, pH.out, pL.out, pK.out, pI.out, '#2B2420']);
+    shapes = shapes.replace(/stroke="(#[0-9A-Fa-f]{6})" stroke-width="([\d.]+)"/g, (m, c, w) => (outs.has(c) ? `stroke="${c}" stroke-width="${num(+w * line)}"` : m));
+  }
   const boxOf = (pts) => {
     if (!pts) return null;
     const xs = pts.map((q) => ox + q[0] * k), ys = pts.map((q) => 59.5 + q[1] * k);
@@ -705,6 +712,33 @@ function surpriseArt(kind, seed, R, H) {
     for (let i = 0; i < 80; i++) d += `M${num(-R + r() * 2 * R)} ${num(-r() * H)}h${num(0.3 + r() * 0.4)}`;
     return S(d, '#1A0F0A', 0.7, 0.4);
   }
+  if (kind === 'crackle') {
+    // 开片: a fine net of cracks in the glaze, darker where tea will one day seep in
+    let d = '';
+    for (let i = 0; i < 22; i++) {
+      let x = -R * 0.9 + r() * R * 1.8, y = -H * (0.1 + r() * 0.8);
+      d += `M${num(x)} ${num(y)}`;
+      for (let j = 0; j < 3; j++) { x += (r() - 0.5) * 7; y += (r() - 0.5) * 6; d += `L${num(x)} ${num(y)}`; }
+    }
+    return S(d, '#2B1A10', 0.32, 0.42);
+  }
+  if (kind === 'tear') {
+    // 泪痕: the glaze ran and pooled in a drop or two just above the foot
+    let g = '';
+    for (let i = 0; i < 3; i++) {
+      const x = -R * 0.55 + r() * R * 1.1, len = 2.4 + r() * 3;
+      g += P(`M${num(x - 0.9)} ${num(-len - 2)} C${num(x - 1)} ${num(-2.6)} ${num(x - 1.5)} -1.2 ${num(x)} -1.2 C${num(x + 1.5)} -1.2 ${num(x + 1)} ${num(-2.6)} ${num(x + 0.9)} ${num(-len - 2)}Z`, '#1A0F0A', 0.2)
+        + E(x - 0.3, -2.2, 0.35, 0.7, '#fff', 0.45);
+    }
+    return g;
+  }
+  if (kind === 'change') {
+    // 窑变: the fire turned part of the glaze another colour, a sheen running into it
+    const side = r() < 0.5 ? -1 : 1;
+    return E(side * R * 0.35, -H * 0.55, R * 0.75, H * 0.42, '#6A3FA8', 0.34, side * 25)
+      + E(side * R * 0.15, -H * 0.4, R * 0.5, H * 0.26, '#2FA3A0', 0.3, side * -20)
+      + E(side * R * 0.42, -H * 0.66, R * 0.3, H * 0.14, '#F2C14E', 0.3, side * 25);
+  }
   if (kind === 'fire') return E((r() < 0.5 ? -1 : 1) * R * 0.45, -H * 0.72, R * 0.5, H * 0.3, '#5A1C08', 0.32, r() * 40 - 20);
   return E(R * 0.25, -H * 0.4, R * 0.3, H * 0.14, '#fff', 0.35, -15) + E(R * 0.22, -H * 0.42, 1.8, 0.7, '#fff', 0.6, -15);
 }
@@ -717,10 +751,10 @@ export const craftPotSVG = (pot, size = 80, opts = {}) =>
  * Pulls the body with a finger: at height `y` (body units, negative up) the side moves out by `dx` (or in),
  * most at that ring and less at its neighbours; pulling the top up (`dy` < 0 near the neck) makes it taller.
  */
-export function pullBody(b, y, dx, dy = 0) {
-  const body = cleanBody(b);
+export function pullBody(b, y, dx, dy = 0, clean = cleanBody) {
+  const body = clean(b);
   const share = Math.max(0, Math.min(1, -y / body.h));
   const r = body.r.map((v, i) => v + dx * Math.exp(-(((RING_AT[i] - share) / 0.2) ** 2)));
   const h = share > 0.75 ? body.h - dy * (share - 0.75) * 4 : body.h;
-  return cleanBody({ r, h });
+  return clean({ r, h });
 }
