@@ -46,7 +46,7 @@ const STEPS = [
 const PART_NAMES = {
   body: { round: 'Ball', squat: 'Squat', pear: 'Pear', drum: 'Drum', bell: 'Bell', tall: 'Tower', gourd: 'Gourd', egg: 'Egg', xishi: 'Xi Shi', shipiao: 'Shi Piao', fanggu: 'Fang Gu', panhu: 'Pan Hu', bamboo: 'Bamboo', lotus: 'Lotus', duoqiu: 'Three balls' },
   spout: { straight: 'Straight', curve: 'Curve', swan: 'Swan neck', long: 'Long', stubby: 'Stubby', trumpet: 'Trumpet' },
-  handle: { loop: 'Loop', ear: 'Ear', round: 'Hoop', square: 'Angular', stick: 'Stick', over: 'Over the top', crescent: 'Crescent', inverted: 'Inverted ear', triangle: 'Triangle', bamboo: 'Bamboo' },
+  handle: { loop: 'Loop', ear: 'Ear', round: 'Hoop', square: 'Angular', stick: 'Side handle', crescent: 'Crescent', inverted: 'Inverted ear', triangle: 'Triangle', bamboo: 'Bamboo' },
   cup: { tulip: 'Tulip', bowl: 'Wide bowl', bell: 'Bluebell', cylinder: 'Cylinder', cone: 'Hat', round: 'Round', tall: 'Aroma cup', lotus: 'Lotus', barrel: 'Barrel' },
   lid: { dome: 'Dome', flat: 'Flat', tall: 'High dome', hat: 'Hat', flower: 'Petals' },
   knob: { ball: 'Pearl', button: 'Button', bud: 'Lotus bud', flower: 'Daisy', ring: 'Ring', bun: 'Bun', frog: 'Little frog', cat: 'Sleepy cat', bird: 'Little bird', panda: 'Little panda', koi: 'Koi carp', mushroom: 'Mushroom' },
@@ -60,7 +60,8 @@ const COLOUR_NAMES = {
 const STAMP_NAMES = { cloud: 'Cloud', crane: 'Crane', bamboo: 'Bamboo', plum: 'Plum blossom', koi: 'Koi carp', wave: 'Wave', mountain: 'Mountain', moon: 'Moon and star', leaf: 'Tea leaf', lotus: 'Lotus', cat: 'Cat', bun: 'Bun', tea: 'Tea', zen: 'Zen' };
 const BAND_NAMES = { dots: 'Dots', zigzag: 'Zigzag', waves: 'Waves', scales: 'Scales', flowers: 'Flowers', stripes: 'Stripes' };
 const SEAL_NAMES = { square: 'Square', round: 'Round', gourd: 'Gourd' };
-const SURPRISE_NAMES = { pear: 'Pear skin: fine dark specks', fire: 'A fire mark on the shoulder', sweat: 'Kiln sweat: a glossy patch' };
+const SURPRISE_NAMES = { pear: 'Pear skin: fine dark specks', fire: 'A fire mark on the shoulder', sweat: 'Kiln sweat: a glossy patch',
+  crackle: 'Crackle: a fine net in the glaze', tear: 'A glaze tear by the foot', change: 'Kiln change: a sheen of another colour' };
 const RING_NAMES = { high: 'High and clear', mid: 'Bright', low: 'Soft and low' };
 
 /** Words the cat (c) and Bun (b) have for some picks; each is said once a visit (VOICE.md: a reaction first). */
@@ -73,8 +74,7 @@ const LINES = {
   'spout:long': ['c', 'Mrr, long. Pours to the neighbours.'],
   'spout:trumpet': ['b', 'A trumpet! Does it toot?'],
   'spout:straight': ['c', 'Straight, like my tail near coins.'],
-  'handle:over': ['c', 'A basket for coins. Approved.'],
-  'handle:stick': ['b', 'A stick! Like a little pan.'],
+  'handle:stick': ['b', 'A side handle! Pour with one hand.'],
   'knob:flower': ['b', 'A daisy on top! Pretty.'],
   'knob:bun': ['b', 'That’s me! A tiny me.'],
   'lid:flower': ['c', 'Mrr. Petals. Fancy work.'],
@@ -102,8 +102,8 @@ const COLOUR_ADJ = {
   milk: ['Milky', 'Молочный', 'Молочная'], butter: ['Butter', 'Сливочный', 'Сливочная'], apricot: ['Apricot', 'Абрикосовый', 'Абрикосовая'],
   coral: ['Coral', 'Коралловый', 'Коралловая'], cherry: ['Cherry', 'Вишнёвый', 'Вишнёвая'], rose: ['Rosy', 'Розовый', 'Розовая'],
   plum: ['Plum', 'Сливовый', 'Сливовая'], lilac: ['Lilac', 'Сиреневый', 'Сиреневая'], sky: ['Sky', 'Небесный', 'Небесная'],
-  cobalt: ['Cobalt', 'Кобальтовый', 'Кобальтовая'], teal: ['Lagoon', 'Лагунный', 'Лагунная'], mint: ['Mint', 'Мятный', 'Мятная'],
-  leaf: ['Leafy', 'Лиственный', 'Лиственная'], clay: ['Terracotta', 'Терракотовый', 'Терракотовая'], cocoa: ['Cocoa', 'Шоколадный', 'Шоколадная'],
+  cobalt: ['Cobalt', 'Кобальтовый', 'Кобальтовая'], teal: ['Turquoise', 'Бирюзовый', 'Бирюзовая'], mint: ['Mint', 'Мятный', 'Мятная'],
+  leaf: ['Grassy', 'Травяной', 'Травяная'], clay: ['Terracotta', 'Терракотовый', 'Терракотовая'], cocoa: ['Cocoa', 'Шоколадный', 'Шоколадная'],
   ink: ['Inky', 'Чернильный', 'Чернильная'], gold: ['Golden', 'Золотой', 'Золотая'],
 };
 const NOUN = { round: ['Moon', 'луна', 'f'], squat: ['Pumpkin', 'тыква', 'f'], pear: ['Pear', 'груша', 'f'], drum: ['Drum', 'барабан', 'm'], bell: ['Bell', 'колокол', 'm'], tall: ['Tower', 'башня', 'f'], gourd: ['Gourd', 'горлянка', 'f'], egg: ['Pebble', 'камушек', 'm'],
@@ -143,20 +143,21 @@ function backdrop() {
       const i = r * 20 + c + 40;
       const x = c * 30 + (r % 2) * 15, y = r * 14;
       const v = rnd(i, 1);
-      const col = v < 0.12 ? '#7A3220' : v < 0.3 ? '#9A4A2C' : v < 0.55 ? '#A8552F' : v < 0.8 ? '#B25E36' : '#A04E30';
+      // close tones, mortar only a little darker: the first wall was busy and fought the pale clay (the experts' review)
+      const col = v < 0.2 ? '#93533A' : v < 0.45 ? '#98563B' : v < 0.7 ? '#9C5A3E' : v < 0.88 ? '#A05D40' : '#955439';
       bricks += `<rect x="${x + 1}" y="${y + 1}" width="28" height="12" rx="1.6" fill="${col}"/>`;
-      if (rnd(i, 2) < 0.35) bricks += `<rect x="${x + 3 + rnd(i, 3) * 14}" y="${y + 3 + rnd(i, 4) * 6}" width="${3 + rnd(i, 5) * 6}" height="1.4" rx="0.7" fill="#000" opacity="0.12"/>`;
+      if (rnd(i, 2) < 0.35) bricks += `<rect x="${x + 3 + rnd(i, 3) * 14}" y="${y + 3 + rnd(i, 4) * 6}" width="${3 + rnd(i, 5) * 6}" height="1.4" rx="0.7" fill="#000" opacity="0.07"/>`;
     }
   }
   return `<svg class="kl-back" viewBox="0 0 390 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
     <defs>
       <radialGradient id="klWarm" cx="0.5" cy="0.62" r="0.62"><stop offset="0" stop-color="#FFB060" stop-opacity="0.55"/><stop offset="0.45" stop-color="#FF8A40" stop-opacity="0.22"/><stop offset="1" stop-color="#FF8A40" stop-opacity="0"/></radialGradient>
-      <radialGradient id="klVig" cx="0.5" cy="0.6" r="0.75"><stop offset="0.5" stop-color="#140804" stop-opacity="0"/><stop offset="1" stop-color="#140804" stop-opacity="0.75"/></radialGradient>
+      <radialGradient id="klVig" cx="0.5" cy="0.6" r="0.75"><stop offset="0.5" stop-color="#140804" stop-opacity="0"/><stop offset="1" stop-color="#140804" stop-opacity="0.85"/></radialGradient>
       <linearGradient id="klTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#140804" stop-opacity="0.8"/><stop offset="0.3" stop-color="#140804" stop-opacity="0"/></linearGradient>
-      <linearGradient id="klLit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.13"/><stop offset="0.25" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <linearGradient id="klLit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.07"/><stop offset="0.25" stop-color="#fff" stop-opacity="0"/></linearGradient>
       <pattern id="klLitP" width="30" height="14" patternUnits="userSpaceOnUse"><rect x="1" y="1" width="28" height="12" fill="url(#klLit)"/></pattern>
     </defs>
-    <rect width="390" height="420" fill="#4A2A1C"/>
+    <rect width="390" height="420" fill="#7A4430"/>
     ${bricks}
     <rect width="390" height="420" fill="url(#klLitP)"/>
     <rect class="kl-warm" width="390" height="420" fill="url(#klWarm)" style="mix-blend-mode:screen"/>
@@ -210,7 +211,7 @@ export function kilnSheet(el, ctx) {
     if (!stepsNow().some((x) => x.id === d.step)) d.step = 'shape';
   };
   tidy();
-  let brush = 1, ink = 'cherry', carve = false, stamp = null, band = null, stampSize = 0.8;
+  let brush = 1, ink = 'cherry', carve = false, stamp = null, band = null, stampSize = 0.8; let lastStamp = K.STAMPS[0], lastBand = K.BANDS[0];
   let part = 'body';          // the part the Colour step paints
   let zoom = { z: 1, x: 0, y: 0 };   // the Decorate step's view: zoom and the viewBox's corner
   let order = [];             // what was added while decorating, in turn ('m' a mark, 's' a stamp), so Undo takes the last
@@ -225,7 +226,7 @@ export function kilnSheet(el, ctx) {
 
   el.innerHTML = `<div class="kl-room">
     <div class="kl-head"><div class="cl-title">${t('Potter’s kiln')}</div>
-      <button class="kl-shelfb" data-shelf aria-label="${t('Your teapots')}">${SHELF}<span class="kl-shelfn"></span></button>
+      <button class="kl-shelfb" data-shelf aria-label="${t('Your teapots and bowls')}">${SHELF}</button>
       <div class="kl-zen">${COIN}<span class="zen-n"></span></div>
       <button class="cl-close" data-close aria-label="${t('Close')}">${X}</button></div>
     <div class="kl-main"></div>
@@ -272,11 +273,16 @@ export function kilnSheet(el, ctx) {
     return `<button role="tab" class="kl-stepb${d.step === x.id ? ' on' : ''}${need ? ' need' : ''}" data-step="${x.id}" aria-selected="${d.step === x.id}">${x.icon}<span>${t(x.name)}</span></button>`;
   }).join('')}</div>`;
 
-  /** A card: the pot as it would be with this choice. A part's card comes in close on that part, so six
-   *  spouts or lids can be told apart at a glance; a body's shows the whole pot. */
+  /** A card: the pot as it would be with this choice. A spout's or a handle's card shows the whole pot with
+   *  that part in full and the rest faded (coming in close cut arches and rings off, the experts' review);
+   *  a lid's and a knob's come in close on it, so they can be told apart; a body's shows the whole pot. */
   function card(attr, on, p, label, which) {
     const r = kilnPot({ ...draftPot(), marks: [], stamps: [], bands: [], ...p }, { raw: true, fit: 'tight' });
     let vb = '0 0 80 64';
+    if (which === 'spout' || which === 'handle') {
+      const shapes = r.shapes.replace(`<g class="kp-${which}">`, `<g class="kp-${which} kp-focus">`);
+      return `<button class="kl-opt${on ? ' on' : ''}" ${attr} aria-pressed="${on}"><svg class="fx" viewBox="${vb}" aria-hidden="true">${shapes}</svg><span>${t(label)}</span></button>`;
+    }
     const box = which && which !== 'body' ? r.partBox[which === 'knob' ? 'lid' : which] : null;
     if (box) {
       const [x0, y0, x1, y1] = box;
@@ -333,7 +339,7 @@ export function kilnSheet(el, ctx) {
     return `<div class="kl-label">${t(cupNow() ? 'What to paint: tap outside or inside, here or on the bowl' : 'What to paint: tap a part here or on the pot')}</div><div class="kl-chips">${chips}</div>
       <div class="kl-label">${t('Its colour')}</div><div class="kl-grid">${clay}${cols}</div>
       ${parts.length > 1 ? `<button class="kl-small wide" data-allcolour>${t(cupNow() ? 'This colour inside and out' : 'This colour on the whole pot')}</button>` : ''}
-      <p class="kl-note">${t('Raw glaze is soft and pale. The kiln makes it bright and glossy.')}</p>`;
+      <p class="kl-note">${cupNow() ? `${t('A light inside shows the tea’s colour.')} ` : ''}${t('Raw glaze is soft and pale. The kiln makes it bright and glossy.')}</p>`;
   }
 
   function decorTools() {
@@ -344,11 +350,19 @@ export function kilnSheet(el, ctx) {
     const stampC = carve ? null : ink;
     const bands = K.BANDS.map((id) => `<button class="kl-tool${band === id ? ' on' : ''}" data-band="${id}" aria-label="${t(BAND_NAMES[id])}"><svg viewBox="-9 -9 18 18" width="30" height="30"><defs><clipPath id="kbc${id}"><rect x="-9" y="-9" width="18" height="18" rx="4"/></clipPath></defs><rect x="-9" y="-9" width="18" height="18" rx="4" fill="${base}"/><g clip-path="url(#kbc${id})">${bandMark({ k: id, y: 0, s: 1.4, c: stampC }, base)}</g></svg></button>`).join('');
     const stamps = K.STAMPS.map((id) => `<button class="kl-tool${stamp === id ? ' on' : ''}" data-stamp="${id}" aria-label="${t(STAMP_NAMES[id])}"><svg viewBox="-9 -9 18 18" width="30" height="30"><rect x="-9" y="-9" width="18" height="18" rx="4" fill="${base}"/>${stampMark({ k: id, x: 0, y: 0, s: 1, c: stampC }, base)}</svg></button>`).join('');
-    return `<div class="kl-label">${t(cupNow() ? 'Brush: draw on the bowl. Pinch or ＋ to come closer.' : 'Brush: draw on the pot. Pinch or ＋ to come closer.')}</div><div class="kl-row">${sizes}${carveB}</div>
-      <div class="kl-grid">${cols}</div>
-      <div class="kl-label">${t(cupNow() ? 'Stamps: pick one, then tap the bowl' : 'Stamps: pick one, then tap the pot')}</div><div class="kl-stamps">${stamps}</div>
-      <div class="kl-label">${t(cupNow() ? 'Bands: pick one, then tap the bowl where it goes round' : 'Bands: pick one, then tap the pot where it goes round')}</div><div class="kl-stamps six">${bands}</div>
-      <div class="kl-size"><span>${t('Size')}</span><input type="range" min="${K.STAMP_SIZE[0]}" max="${K.STAMP_SIZE[1]}" step="0.1" value="${stampSize}" data-stampsize aria-label="${t('Stamp size')}"><svg class="kl-sizeprev" viewBox="-14 -14 28 28" width="44" height="44"><circle r="13" fill="${base}"/><g class="kl-sizeg">${band ? bandMark({ k: band, y: 0, s: stampSize, c: stampC }, base) : stampMark({ k: stamp || 'plum', x: 0, y: 0, s: stampSize, c: stampC }, base)}</g></svg></div>`;
+    // three tools, one at a time (all of them in one long list read as a wall, the experts' review);
+    // the colours (and carving) are shared above them
+    const tool = band ? 'band' : stamp ? 'stamp' : 'brush';
+    const tab = (id, label) => `<button class="${tool === id ? 'on' : ''}" data-tool="${id}" aria-selected="${tool === id}">${t(label)}</button>`;
+    const thing = cupNow() ? 'bowl' : 'pot';
+    const size = `<div class="kl-size"><span>${t('Size')}</span><input type="range" min="${K.STAMP_SIZE[0]}" max="${K.STAMP_SIZE[1]}" step="0.1" value="${stampSize}" data-stampsize aria-label="${t('Stamp size')}"><svg class="kl-sizeprev" viewBox="-14 -14 28 28" width="44" height="44"><circle r="13" fill="${base}"/><g class="kl-sizeg">${band ? bandMark({ k: band, y: 0, s: stampSize, c: stampC }, base) : stampMark({ k: stamp || 'plum', x: 0, y: 0, s: stampSize, c: stampC }, base)}</g></svg></div>`;
+    const body = tool === 'brush'
+      ? `<div class="kl-row">${sizes}</div><p class="kl-hint">${t('Draw with a finger. Spread two fingers or tap ＋ to zoom in.')}</p>`
+      : tool === 'stamp'
+        ? `<div class="kl-stamps">${stamps}</div>${size}<p class="kl-hint">${t(`Tap the ${thing} to press it.`)}</p>`
+        : `<div class="kl-stamps six">${bands}</div>${size}<p class="kl-hint">${t(`Tap the ${thing} where the band goes round.`)}</p>`;
+    return `<div class="kl-kind" role="tablist">${tab('brush', 'Brush')}${tab('stamp', 'Stamps')}${tab('band', 'Bands')}</div>
+      <div class="kl-grid">${cols}${carveB}</div>${body}`;
   }
 
   function sealTools() {
@@ -381,22 +395,7 @@ export function kilnSheet(el, ctx) {
   function potShapes() {
     const r = kilnPot(draftPot(), { raw: true, fit: 'fixed', pick: d.step === 'colour' ? part : null });
     geo = r;
-    return r.shapes + (d.step === 'shape' ? grabArt(r) : '');
-  }
-  /** On the Shape step: the shape it started as, faint and dashed, once pulled; and soft dots where a finger
-   *  can take hold (the sides at three heights, and the top). */
-  function grabArt(r) {
-    const T = `translate(${n2(r.ox)} ${n2(r.oy)}) scale(${n2(r.k)})`;
-    let out = '';
-    if (reshaped()) {
-      const g = kilnPot({ ...draftPot(), body: { ...SH()[d.shape], r: [...SH()[d.shape].r] }, marks: [], stamps: [], bands: [] }, { raw: true, fit: 'fixed' });
-      out += `<path d="${g.bodyD}" fill="none" stroke="#FFF3DC" stroke-width="${n2(0.8 / g.k)}" stroke-dasharray="${n2(1.8 / g.k)} ${n2(1.6 / g.k)}" opacity="0.6" transform="translate(${n2(g.ox)} ${n2(g.oy)}) scale(${n2(g.k)})"/>`;
-    }
-    const dot = (x, y) => `<circle cx="${n2(x)}" cy="${n2(y)}" r="2.6" fill="#FFF3DC" stroke="#2B2420" stroke-width="0.9" opacity="0.9"/>`;
-    let dots = '';
-    for (const i of [2, 3, 5]) { const [x, y] = r.side.ctrl[i]; dots += dot(-x - 1.5, y) + dot(x + 1.5, y); }
-    dots += dot(0, -r.h - 2.2);
-    return `${out}<g class="kl-grab" transform="${T}" pointer-events="none">${dots}</g>`;
+    return r.shapes;
   }
   const showBase = () => d.step === 'fire' && !d.sealed && !K.missing(d).length;
   const viewBox = () => (d.step === 'decor' && zoom.z > 1 ? `${n2(zoom.x)} ${n2(zoom.y)} ${n2(80 / zoom.z)} ${n2(64 / zoom.z)}` : '0 0 80 64');
@@ -480,7 +479,13 @@ export function kilnSheet(el, ctx) {
   }
   function pickPart(which, v, { quiet = false } = {}) {
     if (d.parts[which] === v) return;
+    const fresh = !d.parts[which];
     d.parts[which] = v;
+    // a new part on a coloured pot takes the body's colour, not bare clay (it read as unfinished)
+    if (fresh && d.colours.body) {
+      if (!d.colours[which] && which !== 'knob') d.colours[which] = d.colours.body;
+      if (which === 'lid' && !d.colours.knob) d.colours.knob = d.colours.body;
+    }
     setPot(which);
     if (!quiet) {
       S.play(which === 'lid' ? 'lidTok' : 'pop', 1);
@@ -698,9 +703,15 @@ export function kilnSheet(el, ctx) {
       say('shrank', true);
       if (p.surprise) setTimeout(() => say('surprise', true), 3000);
     }, 900);
-    main.querySelector('.kl-panel').innerHTML = `<p class="kl-big">${t(K.isCup(p) ? 'Tea bowl no. {n} is fired!' : 'Teapot no. {n} is fired!', { n: p.no })}</p>
+    // the moment out of the kiln: its name, what it is, and the next step at hand (half the panel stood empty)
+    const cup = K.isCup(p);
+    main.querySelector('.kl-panel').innerHTML = `<p class="kl-big">${t(cup ? 'Tea bowl no. {n} is fired!' : 'Teapot no. {n} is fired!', { n: p.no })}</p>
+      <p class="kl-outname">${esc(potName(p))}</p>
+      <p class="kl-outsub">${t(bodyName(p, p.shape))} · ${t(K.CLAYS[p.clay].name).toLowerCase()} · ${t('≈ {n} ml', { n: K.volume(p) })}</p>
       ${p.surprise ? `<p class="kl-surprise">${t(SURPRISE_NAMES[p.surprise])}</p>` : ''}
-      <button class="kl-firebtn jade" data-passport>${t('Its passport ›')}</button>`;
+      ${cup ? `<button class="kl-firebtn jade" data-passport>${t('Put it on the table ›')}</button>`
+        : `<button class="kl-firebtn jade" data-look="${p.id}">${t('Put it on the table')}</button>`}
+      <div class="kl-twin"><button class="kl-small" data-passport>${t('Its passport ›')}</button><button class="kl-small" data-back>${t(cup ? 'Make another bowl' : 'Make another')}</button></div>`;
   }
 
   // ---------------------------------------------------------- the passport and the shelf
@@ -721,10 +732,10 @@ export function kilnSheet(el, ctx) {
       <p class="kl-note">${flipped ? t('Tap to turn it back.') : t('Tap to turn it over and see the seal.')}</p>
       <div class="kl-rows">
         ${row(t('Shape'), `${t(bodyName(p, p.shape))} · ${t(K.CLAYS[p.clay].name).toLowerCase()}`)}
-        ${Object.keys(p.colours || {}).length ? row(t('Colours'), `<span class="kl-ppcols">${K.colourParts(p).filter((q) => p.colours[q]).map((q) => `<i title="${t(PART_TITLE[q])}" style="--c:${p.colours[q] === 'gold' ? '#E9B53A' : COLOURS[p.colours[q]]}"></i>`).join('')}</span> ${[...new Set(Object.values(p.colours))].map((c) => t(COLOUR_NAMES[c]).toLowerCase()).join(', ')}`) : ''}
+        ${Object.keys(p.colours || {}).length ? row(t('Colours'), `<span class="kl-pcols">${[...new Set(K.colourParts(p).map((q) => p.colours[q]).filter(Boolean))].map((c) => `<span><i style="--c:${c === 'gold' ? '#E9B53A' : COLOURS[c]}"></i>${t(COLOUR_NAMES[c]).toLowerCase()}</span>`).join('')}</span>`) : ''}
         ${row(t('Potter'), esc(displayName(s)))}
         ${row(t('Holds'), t('≈ {n} ml', { n: K.volume(p) }))}
-        ${cup ? '' : row(t('Three mountains in a row'), K.threeMountains(p) ? t('Yes. The cat checked.') : t('Not quite. Still pours.'))}
+        ${cup ? '' : row(t('Three tops level'), K.threeMountains(p) ? t('Yes: spout, mouth and handle stand level. The cat checked.') : t('Not quite level. It still pours.'))}
         ${row(t('Rings'), t(RING_NAMES[K.CLAYS[p.clay].ring]))}
         ${p.surprise ? row(t('The kiln’s joke'), t(SURPRISE_NAMES[p.surprise])) : ''}
         ${row(t('Fired'), date)}
@@ -763,13 +774,13 @@ export function kilnSheet(el, ctx) {
     view = 'shelf';
     main.innerHTML = `<div class="kl-passport"><button class="kl-return" data-back>‹ ${t('Back to the bench')}</button>
       <div class="kl-kicker">${t('Your teapots and bowls · {n}', { n: k.pots.length })}</div>
-      ${k.pots.length ? `<div class="kl-shelf">${k.pots.map((p) => `<button class="kl-mine${k.look === p.id || K.cupPlaceOf(s, p.id) >= 0 ? ' on' : ''}" data-pot="${p.id}">${kilnPotSVG(p, 90)}<i class="kl-plank"></i><span>${esc(potName(p))}</span></button>`).join('')}</div>`
-        : `<p class="kl-note">${t('Nothing fired yet. The bench is waiting.')}</p>`}</div>`;
+      <div class="kl-shelf">${k.pots.map((p) => `<button class="kl-mine${k.look === p.id || K.cupPlaceOf(s, p.id) >= 0 ? ' on' : ''}" data-pot="${p.id}">${kilnPotSVG(p, 90)}<span>${esc(potName(p))}</span></button>`).join('')}${
+        Array.from({ length: Math.max(9, Math.ceil((k.pots.length + 1) / 3) * 3) - k.pots.length }, () => '<div class="kl-mine empty"><i></i></div>').join('')}</div>
+      <p class="kl-note">${k.pots.length ? t('Room for {n} on the shelf. Tap one for its passport.', { n: K.MAX_POTS }) : t('Nothing fired yet. The bench is waiting.')}</p></div>`;
   }
 
   function head() {
     zenEl.textContent = zen(s.zen);
-    el.querySelector('.kl-shelfn').textContent = k.pots.length || '';
   }
 
   // ---------------------------------------------------------- buttons
@@ -841,10 +852,16 @@ export function kilnSheet(el, ctx) {
       b.classList.remove('on'); return;
     }
     if (ds.brush) { brush = +ds.brush; carve = false; stamp = null; band = null; refreshPanel(); return; }
+    if (ds.tool) {
+      if (ds.tool === 'brush') { stamp = null; band = null; }
+      if (ds.tool === 'stamp') { stamp = stamp || lastStamp; band = null; }
+      if (ds.tool === 'band') { band = band || lastBand; stamp = null; }
+      refreshPanel(); return;
+    }
     if (ds.carve != null) { carve = !carve; refreshPanel(); return; }
     if (ds.ink) { ink = ds.ink; carve = false; refreshPanel(); return; }
-    if (ds.stamp) { stamp = stamp === ds.stamp ? null : ds.stamp; band = null; refreshPanel(); return; }
-    if (ds.band) { band = band === ds.band ? null : ds.band; stamp = null; refreshPanel(); return; }
+    if (ds.stamp) { stamp = lastStamp = ds.stamp; band = null; refreshPanel(); return; }
+    if (ds.band) { band = lastBand = ds.band; stamp = null; refreshPanel(); return; }
     if (ds.zoom) { zoomBy(+ds.zoom); return; }
     if (ds.undo != null) {
       const last = order.pop() || (d.marks.length ? 'm' : d.stamps.length ? 's' : 'b');

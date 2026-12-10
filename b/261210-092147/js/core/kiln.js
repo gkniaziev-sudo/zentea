@@ -8,10 +8,11 @@
 // leaves a joke. The player names it. It can stand on the tea table in place of the vessel in use: looks
 // only, the zen still comes from the vessel bought in the shop. No materials, no levels.
 import { RULES } from './game.js';
-import { BODIES, CUP_BODIES, SPOUTS, HANDLES, LIDS, KNOBS, COLOURS, TEXTURES as TEX, cleanBody, cleanCupBody, bodyOf, cupBodyOf } from '../art/craftpot.js';
+import { BODIES, CUP_BODIES, SPOUTS, HANDLES, LIDS, KNOBS, COLOURS, TEXTURES as TEX, cleanBody, cleanCupBody, bodyOf, cupBodyOf, craftPot } from '../art/craftpot.js';
 
 /** The body shapes and every part's options, in the order the carousels show them. */
 export const SHAPES = Object.keys(BODIES);
+export const BODIES_OF = (shape) => BODIES[shape];
 /** Textures pressed into the body; a body shape may come with one of its own. */
 export const TEXTURES = Object.keys(TEX);
 export const textureOf = (pot) => (TEXTURES.includes(pot?.texture) ? pot.texture : (pot?.kind === 'cup' ? CUP_BODIES : BODIES)[pot?.shape]?.tex || 'none');
@@ -47,6 +48,8 @@ const colourOk = (c) => c == null || COLOURS[c] != null;
 export const SEAL_SHAPES = ['square', 'round', 'gourd'];
 export const SEAL_CHARS = ['茶', '禅', '福', '静', '月', '心'];
 export const SURPRISES = ['pear', 'fire', 'sweat'];
+/** A glazed pot's surprises are the glaze's own: crackle (开片), a tear by the foot (泪痕), a kiln change (窑变). */
+export const GLAZE_SURPRISES = ['crackle', 'tear', 'change'];
 
 /** A firing, in zen as shown (the catalogue price times RULES.priceScale, like everything else). */
 // 1,000 shown (the user's call, Dec 10, 2026: "a simple price, 1000 coins, not 200k").
@@ -66,7 +69,7 @@ const pickOrNull = (list, v) => (list.includes(v) ? v : null);
 
 export const newCupDraft = () => ({
   v: 2, kind: 'cup', step: 'shape', clay: 'duanni', shape: 'tulip', texture: 'none', body: cupBodyOf('tulip'),
-  parts: {}, colours: {}, marks: [], stamps: [], bands: [], seal: { shape: 'round', ch: null }, sealed: false,
+  parts: {}, colours: { inside: 'milk' }, marks: [], stamps: [], bands: [], seal: { shape: 'round', ch: null }, sealed: false,
 });
 export const newDraft = (kind) => (kind === 'cup' ? newCupDraft() : {
   v: 2, step: 'shape', clay: 'zhuni', shape: 'round', texture: 'none', body: bodyOf('round'),
@@ -79,6 +82,7 @@ export const missing = (d) => (isCup(d) ? [] : NEEDED.filter((p) => !d.parts?.[p
 
 /** Valid parts from whatever was saved (a part not chosen yet stays null; the knob defaults to a ball). */
 export function cleanParts(p = {}) {
+  if (p.handle === 'over') p = { ...p, handle: 'loop' };   // the arch over the top was taken out
   const out = Object.fromEntries(Object.entries(PARTS).map(([k, list]) => [k, pickOrNull(list, p[k])]));
   out.knob = out.knob || 'ball';
   return out;
@@ -87,12 +91,13 @@ export function cleanColours(c = {}, kind = 'pot') {
   return Object.fromEntries((kind === 'cup' ? CUP_COLOUR_PARTS : COLOUR_PARTS).filter((k) => c[k] && COLOURS[c[k]]).map((k) => [k, c[k]]));
 }
 
-/** About what the pot holds, in ml, from its body: 80 to 320 (a cup 20 to 150). */
+/** About what the pot holds, in ml, from its body: a teapot 100 to 300, a bowl 15 to 60 (the aroma cup about
+ *  25), so a teapot fills three or four bowls, as gongfu tea goes (the tea expert's review, Dec 10, 2026). */
 export function volume(pot) {
   const b = isCup(pot) ? cleanCupBody(pot.body) : cleanBody(pot.body);
   const v = b.r.reduce((a, r) => a + r * r, 0) / 6 * b.h;
-  if (isCup(pot)) return Math.round(Math.max(20, Math.min(150, v / 70)) / 5) * 5;
-  return Math.round(Math.max(80, Math.min(320, v / 95)) / 10) * 10;
+  if (isCup(pot)) return Math.round(Math.max(15, Math.min(60, v / 110)) / 5) * 5;
+  return Math.round(Math.max(100, Math.min(300, v / 55)) / 10) * 10;
 }
 
 // Older saves. The first kiln kept whole shop pots and painted strokes (v0); the second, Yixing parts with
@@ -107,7 +112,7 @@ const OLD_SHAPES = {
 const V1 = {
   body: { xishi: 'xishi', shipiao: 'shipiao', fanggu: 'fanggu', panhu: 'panhu', bamboo: 'bamboo', lotus: 'lotus', duoqiu: 'duoqiu', pear: 'pear' },
   spout: { straight: 'straight', curve: 'curve', swan: 'swan', three: 'long', duck: 'stubby', bamboo: 'straight' },
-  handle: { ear: 'ear', inverted: 'inverted', triangle: 'triangle', bamboo: 'bamboo', overhead: 'over' },
+  handle: { ear: 'ear', inverted: 'inverted', triangle: 'triangle', bamboo: 'bamboo', overhead: 'loop' },
   lid: { pressed: 'dome', inset: 'flat', cut: 'dome' },
   knob: { ball: 'ball', button: 'button', flat: 'button', bridge: 'ring', bud: 'bud', bamboo: 'bud', toad: 'ball', bun: 'bun' },
 };
@@ -141,6 +146,8 @@ function upgrade(o, draft = false) {
 export function kilnOf(s) {
   const k = (s.kiln = s.kiln || { pots: [], firing: null, look: null, made: 0 });
   if (!Array.isArray(k.cupLooks)) k.cupLooks = [null, null, null];
+  // the arch handle over the top was taken out (Dec 10, 2026): pots and drafts that had it get the loop
+  for (const p of [...k.pots, k.firing?.pot, k.draft].filter(Boolean)) if (p.parts?.handle === 'over') p.parts = { ...p.parts, handle: 'loop' };
   if (k.pots.some((p) => p.v !== 2) || (k.firing && k.firing.pot.v !== 2) || (k.draft && k.draft.v !== 2)) {
     k.pots = k.pots.map((p) => upgrade(p));
     if (k.firing) k.firing.pot = upgrade(k.firing.pot);
@@ -180,7 +187,8 @@ export function fire(s, draft, now, rand = Math.random) {
     seal: { shape: pick(SEAL_SHAPES, seal.shape), ch: String(seal.ch || '').slice(0, 2) || null },
     name: null, seed: Math.floor(rand() * 1e9), at: now,
   };
-  pot.surprise = rand() < SURPRISE ? SURPRISES[Math.floor(rand() * SURPRISES.length)] : null;
+  const jokes = pot.colours.body ? GLAZE_SURPRISES : SURPRISES;
+  pot.surprise = rand() < SURPRISE ? jokes[Math.floor(rand() * jokes.length)] : null;
   k.firing = { pot, readyAt: now + FIRE_MS };
   return { ok: true, pot };
 }
@@ -210,7 +218,18 @@ export function setName(s, id, name) {
 
 /** "Three mountains in a row" (三山齐): upside down, the spout's tip, the rim and the handle's top touch the
  *  table together. Spouts here are always level with the rim; a handle that rises to it is the third. */
-export const threeMountains = (pot) => !isCup(pot) && ['ear', 'loop'].includes(pot.parts?.handle);
+/** "Three mountains in a row" (三山齐), measured, not guessed from the handle's kind: the spout's tip, the mouth
+ *  and the top of the handle stand level, within about a sixth of the body's height. A handle over the top
+ *  never counts. */
+export function threeMountains(pot) {
+  if (isCup(pot) || !pot.parts?.spout || !pot.parts?.handle) return false;
+  const body = cleanBody(pot.body);
+  const r = craftPot({ ...pot.parts, shape: pot.shape, body, clay: pot.clay, colours: {} }, { fit: 'fixed', lid: false, shadow: false });
+  const sp = r.partBox.spout, hd = r.partBox.handle;
+  if (!sp || !hd) return false;
+  const rim = r.oy - body.h * r.k, tol = Math.max(2, body.h * r.k * 0.16);
+  return Math.abs(sp[1] - rim) <= tol && Math.abs(hd[1] - rim) <= tol;
+}
 
 /** Shows a pot of one's own on the tea table in place of the vessel (null: the vessel itself). */
 export function setLook(s, id) {

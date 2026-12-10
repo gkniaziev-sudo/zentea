@@ -150,7 +150,7 @@ export function tableSVG(s, now, { night = false, empty = [], look = null } = {}
     const own = cupLookAt(s, i);
     if (own) {
       // no wider than a bought cup (the first two stand 24 apart), and no taller than 22
-      const r = kilnPot(own, { fit: 'fixed', shadow: false, tea: empty[i] ? null : liquor });
+      const r = kilnPot(own, { fit: 'fixed', shadow: false, line: 0.5, tea: empty[i] ? null : liquor });
       const q = Math.min(0.62, 11 / r.maxR, 22 / r.h) / r.k, base = T.top - (i < 2 ? lift : 0);
       g += `<g class="cup-on-table own" data-place="${i}" transform="translate(${n2(x - r.ox * q)} ${n2(base - r.oy * q + 0.6)}) scale(${n2(q)})">${r.shapes}</g>`;
       return;
@@ -178,7 +178,7 @@ export function tableSVG(s, now, { night = false, empty = [], look = null } = {}
   const own = lookPot(s);
   if (own) {
     const kk = T.teapotScale;
-    g += A.place(kilnPotSVG(own, 80), T.vesselX - 38 * kk, T.teapotBase - lift - 40 * kk, 80 * kk, 64 * kk);
+    g += A.place(kilnPotSVG(own, 80, { line: 0.55 }), T.vesselX - 38 * kk, T.teapotBase - lift - 40 * kk, 80 * kk, 64 * kk);
   } else if (v.art.teapot) {
     const kk = T.teapotScale;
     g += A.place(A.vesselSVG(v, p, 80), T.vesselX - 38 * kk, T.teapotBase - lift - 40 * kk, 80 * kk, 64 * kk);
