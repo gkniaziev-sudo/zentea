@@ -1353,8 +1353,8 @@ button.gu-row { width: 100%; background: none; border: 0; border-top: 1px solid 
 .kl-stage { position: absolute; left: 6%; top: 2.5%; width: 88%; aspect-ratio: 80 / 64; z-index: 3; touch-action: none; }
 .kl-stage > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.35)); }
 .kl-scene .kl-back, .kl-scene .kl-cat { transition: filter 0.3s; }
-.kl-scene.decor .kl-back, .kl-scene.decor .kl-cat { filter: brightness(0.6) saturate(0.85); }
-.kl-stage.base { left: 14%; top: 24%; width: 72%; }
+.kl-scene.decor .kl-back { filter: brightness(0.6) saturate(0.85); }
+.kl-stage.base { left: 12%; top: 6%; width: 76%; }
 .kl-stage.thud { animation: kl-thud 0.35s ease-out; }
 @keyframes kl-thud { 30% { transform: scale(0.95); } }
 .kl-swipe { position: absolute; left: 44%; bottom: 2%; transform: translateX(-50%); font-size: 15px; letter-spacing: 18px; color: rgba(255, 240, 220, 0.45); z-index: 3; pointer-events: none; }
@@ -1368,8 +1368,8 @@ button.gu-row { width: 100%; background: none; border: 0; border-top: 1px solid 
 @keyframes kl-glow { 50% { box-shadow: 0 0 0 4px rgba(242, 182, 82, 0.35), 0 0 14px rgba(242, 182, 82, 0.7); } }
 .kl-bubble { position: absolute; z-index: 5; max-width: 52%; padding: 7px 11px; border-radius: 14px; background: #FBF3E4; color: #2B2420; font-size: 13px; font-weight: 500; line-height: 1.3; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35); opacity: 0; transform: translateY(6px); transition: opacity 0.3s, transform 0.3s; pointer-events: none; }
 .kl-bubble.on { opacity: 1; transform: none; }
-.kl-bubble.bun { left: 22%; bottom: 3%; max-width: 46%; border-bottom-left-radius: 3px; }
-.kl-bubble.cat { right: 3%; bottom: 46%; border-top-right-radius: 3px; }
+.kl-bubble.bun { left: 3%; top: 3%; max-width: 44%; border-top-left-radius: 3px; }
+.kl-bubble.cat { right: 3%; top: 3%; max-width: 44%; border-top-right-radius: 3px; }
 
 /* A part lands: the body squashes, a spout or handle sticks on from its side, the lid drops and rattles,
    the knob screws in. Units are the pot's own, a little more than two screen points each. */
@@ -1395,7 +1395,7 @@ button.gu-row { width: 100%; background: none; border: 0; border-top: 1px solid 
 
 .kl-steps { flex: none; display: flex; gap: 4px; padding: 8px 10px 4px; overflow-x: auto; scrollbar-width: none; }
 .kl-steps::-webkit-scrollbar { display: none; }
-.kl-stepb { flex: none; min-width: 58px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 6px 5px; border: 0; border-radius: 12px; background: none; color: var(--muted); font: inherit; font-size: 11px; font-weight: 600; }
+.kl-stepb { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 6px 5px; border: 0; border-radius: 12px; background: none; color: var(--muted); font: inherit; font-size: 11px; font-weight: 600; }
 .kl-stepb.on { background: rgba(242, 182, 82, 0.16); color: #F3C878; box-shadow: inset 0 0 0 1px rgba(242, 182, 82, 0.5); }
 .kl-panel { flex: 1; min-height: 0; overflow-y: auto; padding: 2px 14px calc(var(--safe-bottom) + 20px); -webkit-overflow-scrolling: touch; }
 .kl-panel.open { flex: 1; display: flex; flex-direction: column; align-items: center; padding-top: 14px; text-align: center; }
@@ -1444,6 +1444,8 @@ button.gu-row { width: 100%; background: none; border: 0; border-top: 1px solid 
 .kl-outpot .fired { opacity: 0; }
 .kl-outpot.fired .fired { opacity: 1; }
 .kl-outpot.fired .raw { opacity: 0; }
+.kl-glint { position: absolute; z-index: 2; width: 18px; height: 18px; margin: -9px; opacity: 0; background: radial-gradient(circle, #fff 0 12%, rgba(255, 255, 255, 0) 13%), linear-gradient(90deg, rgba(255,255,255,0) 44%, #fff 50%, rgba(255,255,255,0) 56%), linear-gradient(0deg, rgba(255,255,255,0) 44%, #fff 50%, rgba(255,255,255,0) 56%); animation: kl-glint 1s ease-in-out forwards; pointer-events: none; }
+@keyframes kl-glint { 0% { opacity: 0; transform: scale(0.3) rotate(0); } 45% { opacity: 1; transform: scale(1) rotate(30deg); } 100% { opacity: 0; transform: scale(0.4) rotate(60deg); } }
 
 /* The passport: a name of one's own, the pot (tap to turn it over), its facts. */
 .kl-passport { flex: 1; min-height: 0; overflow-y: auto; padding: 0 16px calc(var(--safe-bottom) + 24px); text-align: center; }
@@ -1464,7 +1466,8 @@ button.gu-row { width: 100%; background: none; border: 0; border-top: 1px solid 
 .kl-here { color: #F3C878; font-weight: 600; }
 .kl-small { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 12px; background: rgba(36, 26, 20, 0.7); color: var(--cream); font: inherit; font-size: 14px; }
 .kl-break { display: block; margin: 18px auto 0; min-height: 40px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; text-decoration: underline; }
-.kl-shelf { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; padding: 10px 8px 14px; border-radius: 14px; background: linear-gradient(rgba(36, 26, 20, 0.4), rgba(36, 26, 20, 0.4) 80%, #6A4630 80%, #4A2E1E); }
+.kl-shelf { display: grid; grid-template-columns: repeat(3, 1fr); row-gap: 14px; margin-top: 12px; padding: 12px 10px 14px; border-radius: 14px; background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.06) 0 2px, transparent 2px 23px), linear-gradient(#3A2418, #2A1810); box-shadow: inset 0 0 0 3px #5A3A26, inset 0 0 18px rgba(0, 0, 0, 0.5); }
+.kl-plank { display: block; align-self: stretch; height: 9px; margin: -7px -6px 4px; background: linear-gradient(#B9895C 0 2px, #8A5A3B 2px 6px, #5E3B26 6px); box-shadow: 0 5px 6px rgba(0, 0, 0, 0.4); }
 .kl-mine { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px; border: 0; border-radius: 10px; background: none; color: var(--cream); font: inherit; font-size: 12px; }
 .kl-mine svg { width: 100%; height: auto; }
 .kl-mine.on { background: rgba(242, 182, 82, 0.16); box-shadow: inset 0 0 0 1.5px #F3C878; color: #F3C878; }
@@ -1475,13 +1478,13 @@ button.gu-row { width: 100%; background: none; border: 0; border-top: 1px solid 
 .kl-next { display: block; width: 100%; min-height: 46px; margin-top: 14px; border: 0; border-radius: 14px; background: var(--jade); color: #fff; font: inherit; font-size: 15.5px; font-weight: 600; }
 .kl-tip { margin: 12px 4px 4px; text-align: center; font-size: 14.5px; line-height: 1.4; color: var(--cream); }
 .kl-small.wide { display: flex; justify-content: center; width: 100%; margin-top: 10px; }
-.kl-chips { display: flex; gap: 6px; overflow-x: auto; margin: 0 -14px; padding: 2px 14px 4px; scrollbar-width: none; }
+.kl-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0 4px; }
 .kl-chips::-webkit-scrollbar { display: none; }
 .kl-chip { flex: none; display: flex; align-items: center; gap: 7px; min-height: 42px; padding: 0 12px 0 6px; border: 0; border-radius: 13px; background: rgba(36, 26, 20, 0.7); color: var(--cream); font: inherit; font-size: 13.5px; }
 .kl-chip .kl-sw { width: 26px; height: 26px; }
 .kl-chip.on { background: rgba(242, 182, 82, 0.18); box-shadow: inset 0 0 0 2px #F3C878; color: #F3C878; }
-.kl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 6px; margin-top: 8px; }
-.kl-grid .kl-tool { width: auto; height: 42px; }
+.kl-grid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; margin-top: 8px; }
+.kl-grid .kl-tool { width: auto; height: auto; aspect-ratio: 1; min-width: 0; }
 .kl-sw.clay { background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--c) 75%, #fff), var(--c) 60%, color-mix(in srgb, var(--c) 80%, #000)); border-radius: 50% 46% 44% 50% / 58% 56% 44% 42%; }
 .kl-dot { display: block; border-radius: 50%; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
 .kl-size { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 13px; color: var(--muted); }
@@ -1507,3 +1510,35 @@ button.gu-row { width: 100%; background: none; border: 0; border-top: 1px solid 
   .kl-warm, .kl-pill.ready { animation: none; }
   .kl-outpot, .kl-outpot > div { transition-property: opacity; }
 }
+
+/* part cards: a grid, each coming in close on its part */
+.kl-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.kl-cards.four { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.kl-cards .kl-opt { width: auto; min-width: 0; padding: 4px 3px 7px; }
+.kl-cards .kl-opt svg { width: 100%; height: auto; aspect-ratio: 5 / 4; display: block; }
+.kl-cards.four .kl-opt { font-size: 11px; }
+.kl-steps { gap: 2px; padding: 8px 6px 4px; }
+.kl-stepb { font-size: 10.5px; padding: 6px 1px 5px; white-space: nowrap; }
+.kl-stepb span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.kl-twin { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.kl-twin .kl-small { width: 100%; justify-content: center; }
+.kl-grab circle { animation: kl-grab 2.4s ease-in-out infinite; }
+@keyframes kl-grab { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .kl-grab circle { animation: none; } }
+.kl-dieback { position: absolute; left: calc(3% + 46px); top: 4%; z-index: 4; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+.kl-dieback.on { opacity: 1; pointer-events: auto; }
+.kl-icon.arm { background: #C8452E; color: #fff; }
+.kl-ppcols { display: inline-flex; gap: 3px; vertical-align: -2px; margin-right: 4px; }
+.kl-ppcols i { width: 12px; height: 12px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.3); }
+.kl-stamps { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 6px; }
+.kl-stamps.six { grid-template-columns: repeat(6, 1fr); }
+.kl-stamps .kl-tool { width: auto; height: auto; aspect-ratio: 1; min-width: 0; }
+.kl-stamps .kl-tool svg { width: 80%; height: auto; }
+/* the kiln: a teapot or a tea bowl on the bench, and where a bowl stands on the table */
+.kl-kind { display: flex; gap: 4px; padding: 3px; margin: 2px 0 10px; border-radius: 14px; background: #ffffff10; }
+.kl-kind button { flex: 1; min-height: 38px; border: 0; border-radius: 11px; background: transparent; color: #E8D6BC; font: inherit; font-weight: 600; font-size: 14px; }
+.kl-kind button.on { background: #F3C87822; color: #F3C878; box-shadow: inset 0 0 0 1.5px #F3C878; }
+.kl-places { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 8px; }
+.kl-place { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; min-height: 92px; padding: 6px 4px; border-radius: 12px; border: 1.5px solid #ffffff14; background: #ffffff0a; color: #E8D6BC; font: inherit; font-size: 11.5px; text-align: center; }
+.kl-place.on { border-color: #F3C878; background: #F3C8781c; color: #F3C878; }
+.kl-place.empty { justify-content: center; opacity: 0.5; }
