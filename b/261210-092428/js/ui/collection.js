@@ -52,7 +52,7 @@ function shelves(s) {
   const own = (s.kiln?.pots || []).map((p) => ({
     id: `kiln.${p.id}`, art: (w) => kilnPotSVG(p, w * 1.2), wide: 1, name: potName(p),
     kicker: t('Made in your kiln'), subtitle: t(KCLAYS[p.clay]?.name || ''),
-    story: `${t('Teapot no. {n}', { n: p.no })}. ${p.surprise ? t('The kiln played a joke on it, and it came out prettier.') : t('Built, decorated and fired on your own bench.')}`,
+    story: `${p.kind === 'cup' ? t('Tea bowl no. {n}', { n: p.no }) : t('Teapot no. {n}', { n: p.no })}. ${p.surprise ? t('The kiln played a joke on it, and it came out prettier.') : t('Built, decorated and fired on your own bench.')}`,
     onTable: s.kiln.look === p.id || (s.kiln.cupLooks || []).includes(p.id), owned: true,
   }));
   return [
