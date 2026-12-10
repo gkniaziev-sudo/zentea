@@ -903,6 +903,21 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .gu-pours .gu-more { margin-top: 6px; min-height: 46px; }
 .gu-more svg { flex: none; }
 .gu-more.wait { background: rgba(255, 248, 236, 0.08); color: #F3E6CF; box-shadow: inset 0 0 0 1px rgba(243, 230, 207, 0.18); }
+.gu-present { position: relative; display: flex; flex-direction: column; gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(243, 230, 207, 0.16); }
+.gu-present-taste { font-size: 13.5px; color: #F4ECDD; }
+.gu-present-note { font-size: 12px; color: #CDBBA0; }
+.gu-give { min-height: 46px; background: rgba(243, 200, 120, 0.16); color: #F3C878; box-shadow: inset 0 0 0 1px rgba(243, 200, 120, 0.45); }
+.gu-pots { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 4px; scrollbar-width: none; }
+.gu-pots::-webkit-scrollbar { display: none; }
+.gu-pot { flex: none; width: 84px; display: grid; justify-items: center; gap: 2px; padding: 6px 4px 7px; border-radius: 12px; border: 0; background: rgba(255, 248, 236, 0.1); color: #F3E6CF; font-size: 11px; line-height: 1.15; }
+.gu-pot svg { width: 64px; height: auto; }
+.gu-pot-name { min-height: 2.3em; text-align: center; }
+.gu-present.given { flex-direction: row; align-items: center; gap: 10px; font-size: 13.5px; color: #F4ECDD; }
+.gu-present-pot svg { width: 44px; height: auto; display: block; }
+.gu-home { align-self: stretch; display: flex; justify-content: center; gap: 4px; padding: 2px 6px 4px; }
+.gu-home-art { display: block; padding: 0 4px; border-bottom: 7px solid #6E4630; border-radius: 0 0 3px 3px; }
+.gu-home-pot { width: 76px; display: grid; justify-items: center; gap: 2px; font-size: 11px; line-height: 1.15; color: #F3E6CF; text-align: center; }
+.gu-home-pot svg { width: 64px; height: auto; }
 .gu-ring { flex: none; }
 .gu-spent { margin-top: 6px; padding: 12px; border-radius: 14px; background: rgba(255, 248, 236, 0.06); color: #D9C8AE; font-size: 14px; text-align: center; }
 .gu-none { font-size: 14px; color: #B9A88C; }

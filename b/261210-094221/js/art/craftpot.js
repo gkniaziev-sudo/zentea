@@ -59,24 +59,27 @@ export const BODIES = {
  *  neck, tip]; `bulb`, how far along the bulb runs (a share of the spout); `line` from the root R (on the
  *  body's outline) to the tip T. */
 export const SPOUTS = {
-  straight: { name: 'Straight', root: 0.46, reach: 11, w: [15, 6.8, 5.8], bulb: 0.55, line: (R, T) => [R, [R[0] + 5.4, R[1] - 3.4], T] },
-  curve: { name: 'Curve', root: 0.4, reach: 12, w: [15, 6.4, 5.6], bulb: 0.52, line: (R, T) => [R, [R[0] + 6.4, R[1] - 1.2], [T[0] - 3.4, T[1] + 4.6], T] },
+  // the main four are small, like real Yixing spouts (the user's photos, Dec 10, 2026): a wide root, a quick
+  // taper and a small mouth, short and steep. Straight as on a Xi Shi, one bend as on a Fang Gu, two bends
+  // (二弯), and short as on a Shi Piao. Swan and Trumpet stay as they were, for fun.
+  straight: { name: 'Straight', root: 0.6, reach: 6.2, w: [9.4, 5.4, 3.7], bulb: 0.34, line: (R, T) => [R, [R[0] + 3.4, R[1] - 3.2], T] },
+  curve: { name: 'Curve', root: 0.58, reach: 7.4, w: [9.2, 5, 3.6], bulb: 0.3, line: (R, T) => [R, [R[0] + 3.4, R[1] - 3], [T[0] - 1.4, T[1] + 3.2], T] },
+  long: { name: 'Two bends', root: 0.56, reach: 8, w: [9, 4.8, 3.5], bulb: 0.3, line: (R, T) => [R, [R[0] + 3.8, R[1] - 3.2], [T[0] - 2.4, T[1] + 3.6], T] },
+  stubby: { name: 'Short', root: 0.62, reach: 4.6, w: [10, 6.2, 4.4], bulb: 0.4, line: (R, T) => [R, [R[0] + 2.6, R[1] - 2.6], T] },
   swan: { name: 'Swan', root: 0.32, reach: 12.5, w: [14.5, 6.2, 5.4], bulb: 0.48, line: (R, T) => [R, [R[0] + 7, R[1] - 0.4], [R[0] + 10.4, (R[1] + T[1]) / 2 + 1.4], [T[0] - 3.6, T[1] + 2.2], T] },
-  long: { name: 'Long', root: 0.3, reach: 14.5, w: [14, 6, 5], bulb: 0.42, line: (R, T) => [R, [R[0] + 7.5, R[1] - 2.6], [T[0] - 5.4, T[1] + 3.6], T] },
-  stubby: { name: 'Stubby', root: 0.58, reach: 8.5, w: [16, 9.4, 7.8], bulb: 0.6, line: (R, T) => [R, [R[0] + 5, R[1] - 2], T] },
   trumpet: { name: 'Trumpet', root: 0.4, reach: 12, w: [14.5, 6.2, 5.2], bulb: 0.5, flare: 2.4, line: (R, T) => [R, [R[0] + 7, R[1] - 1.4], [T[0] - 3.4, T[1] + 3.6], T] },
 };
 
 /** Handles, on the left, thin and finished at their ends like the ChatGPT sheet: a loop with a ball at its
- *  foot, an ear ending in a curl, a ring, an angular one, a side stick with a ball, a bamboo arch over the top.
+ *  foot, an ear ending in a curl, a ring, an angular one, a side handle. (A bamboo arch over the top was
+ *  taken out, the user's call: it doesn't suit pots this small.)
  *  `at`: the shares of the height they join at; `w`: the stroke's width. */
 export const HANDLES = {
   loop: { name: 'Loop', at: [0.8, 0.26], w: 3 },
   ear: { name: 'Ear', at: [0.84, 0.3], w: 3 },
   round: { name: 'Ring', at: [0.55], w: 2.8 },
   square: { name: 'Square', at: [0.76, 0.3], w: 2.9 },
-  stick: { name: 'Stick', at: [0.58], w: [4.2, 2.8] },
-  over: { name: 'Over the top', at: [0.9], w: 2.9 },
+  stick: { name: 'Stick', at: [0.56], w: [6.2, 7.4] },
   // the earlier ones, back by the user's wish
   crescent: { name: 'Crescent', at: [0.78, 0.3], w: 3.2 },
   inverted: { name: 'Inverted ear', at: [0.84, 0.36], w: 3 },
@@ -499,29 +502,28 @@ export function craftPot(pot, { fit = 'tight', decor = '', shadow = true, raw = 
     const stroke = (d, w) => `${S(d, pH.out, w + 1.5)}${S(d, pH.gold ? `url(#${id('h')})` : pH.c, w)}<g transform="translate(-0.35 -0.45)">${S(d, pH.hi, w * 0.34, Math.min(0.85, pH.g * 1.6))}</g>`;
     let art = '', pts = [];
     if (pot.handle === 'stick') {
-      const y = at(hd.at[0]), x = -(rAt(y) - 3.4);
-      const tb = tube([[x, y], [x - 8, y - 4], [x - 15, y - 7]], hd.w);
-      const [ex, ey] = tb.tip;
+      // a side handle (侧把), as on a kyusu: short, thick and nearly straight, a clay collar where it leaves the
+      // body, two grip grooves and a flat open end (the first, thin with a ball on the end, read badly)
+      const y = at(hd.at[0]), x = -(rAt(y) - 3.2);
+      const tb = tube([[x, y], [x - 6.2, y - 2.6], [x - 12.4, y - 5.6]], hd.w);
+      const [ex, ey] = tb.tip, ang = tb.angle, rad = ang * Math.PI / 180;
+      const ux = Math.cos(rad), uy = Math.sin(rad), nx = -uy, ny = ux;
+      const across = (f, ww, col, w, o) => {
+        const cx = x + (ex - x) * f, cy = y + (ey - y) * f, hw = ww / 2;
+        return S(`M${num(cx + nx * hw)} ${num(cy + ny * hw)} L${num(cx - nx * hw)} ${num(cy - ny * hw)}`, col, w, o, 'butt');
+      };
+      const end = `<ellipse cx="${num(ex)}" cy="${num(ey)}" rx="${num(tb.tipW * 0.24)}" ry="${num(tb.tipW / 2)}" fill="${pH.lo}" stroke="${pH.out}" stroke-width="0.75" transform="rotate(${num(ang)} ${num(ex)} ${num(ey)})"/>`
+        + `<ellipse cx="${num(ex + ux * 0.2)}" cy="${num(ey + uy * 0.2)}" rx="${num(tb.tipW * 0.13)}" ry="${num(tb.tipW * 0.3)}" fill="${pH.out}" opacity="0.55" transform="rotate(${num(ang)} ${num(ex)} ${num(ey)})"/>`;
       art = P(tb.d, `url(#${id('h')})`) + S(tb.d, pH.out, 0.75)
-        + S(smooth([[x - 1, y - 1.6], [x - 8, y - 5.4], [x - 13, y - 7.8]]), '#fff', 0.7, 0.4 * pH.g) + ball(ex - 0.6, ey - 0.4, 2.5) + pad(y);
-      pts = [...tb.pts, [ex - 3, ey - 3]];
+        + across(0.14, hd.w[0] + 0.6, pH.out, 0.7, 0.55) + across(0.6, hd.w[1] * 0.86, pH.out, 0.5, 0.4) + across(0.74, hd.w[1] * 0.9, pH.out, 0.5, 0.4)
+        + S(`M${num(x - 1 + nx * 1.6)} ${num(y - 1 + ny * 1.6)} L${num(ex - ux * 1.2 + nx * 1.7)} ${num(ey - uy * 1.2 + ny * 1.7)}`, '#fff', 0.8, 0.35 * pH.g)
+        + end + pad(y);
+      pts = [...tb.pts, [ex - 2, ey - 3]];
     } else if (pot.handle === 'round') {
       // a ring, hung from one point on the side
       const y = at(hd.at[0]), x0 = -(rAt(y) - 1), R = 6.8, cx = x0 - R + 0.6;
       art = stroke(`M${num(cx)} ${num(y)} m${R} 0 a${R} ${R} 0 1 0 ${-2 * R} 0 a${R} ${R} 0 1 0 ${2 * R} 0`, hd.w) + pad(y);
       pts = [[cx - R, y - R], [cx - R, y + R]];
-    } else if (pot.handle === 'over') {
-      // a bamboo arch over the lid, its nodes as rings
-      const y = at(hd.at[0]), x = rAt(y) - 2.2, peak = knobTop - 8;
-      const a = [-x, y], b = [-x - 4, peak - 2], c = [x + 4, peak - 2], e = [x, y];
-      const d = `M${pt(a)} C${pt(b)} ${pt(c)} ${pt(e)}`;
-      pts = cubic(a, b, c, e, 24);
-      art = stroke(d, hd.w);
-      for (const ti of [4, 9, 15, 20]) {
-        const p0 = pts[ti - 1], p1 = pts[ti + 1], q = pts[ti], ang = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]) * 180 / Math.PI;
-        art += `<rect x="${num(q[0] - 0.7)}" y="${num(q[1] - hd.w / 2 - 0.7)}" width="1.4" height="${num(hd.w + 1.4)}" rx="0.6" fill="${pH.lo}" stroke="${pH.out}" stroke-width="0.5" transform="rotate(${num(ang)} ${num(q[0])} ${num(q[1])})"/>`;
-      }
-      art += `<g transform="scale(-1 1)">${pad(y)}</g>` + pad(y);
     } else if (pot.handle === 'triangle') {
       const yt = at(hd.at[0]), yb = at(hd.at[1]);
       const t = [-(rAt(yt) - 2), yt], b = [-(rAt(yb) - 2), yb], ox = Math.min(t[0], b[0]) - 12;

@@ -82,6 +82,7 @@ export const missing = (d) => (isCup(d) ? [] : NEEDED.filter((p) => !d.parts?.[p
 
 /** Valid parts from whatever was saved (a part not chosen yet stays null; the knob defaults to a ball). */
 export function cleanParts(p = {}) {
+  if (p.handle === 'over') p = { ...p, handle: 'loop' };   // the arch over the top was taken out
   const out = Object.fromEntries(Object.entries(PARTS).map(([k, list]) => [k, pickOrNull(list, p[k])]));
   out.knob = out.knob || 'ball';
   return out;
@@ -111,7 +112,7 @@ const OLD_SHAPES = {
 const V1 = {
   body: { xishi: 'xishi', shipiao: 'shipiao', fanggu: 'fanggu', panhu: 'panhu', bamboo: 'bamboo', lotus: 'lotus', duoqiu: 'duoqiu', pear: 'pear' },
   spout: { straight: 'straight', curve: 'curve', swan: 'swan', three: 'long', duck: 'stubby', bamboo: 'straight' },
-  handle: { ear: 'ear', inverted: 'inverted', triangle: 'triangle', bamboo: 'bamboo', overhead: 'over' },
+  handle: { ear: 'ear', inverted: 'inverted', triangle: 'triangle', bamboo: 'bamboo', overhead: 'loop' },
   lid: { pressed: 'dome', inset: 'flat', cut: 'dome' },
   knob: { ball: 'ball', button: 'button', flat: 'button', bridge: 'ring', bud: 'bud', bamboo: 'bud', toad: 'ball', bun: 'bun' },
 };
@@ -145,6 +146,8 @@ function upgrade(o, draft = false) {
 export function kilnOf(s) {
   const k = (s.kiln = s.kiln || { pots: [], firing: null, look: null, made: 0 });
   if (!Array.isArray(k.cupLooks)) k.cupLooks = [null, null, null];
+  // the arch handle over the top was taken out (Dec 10, 2026): pots and drafts that had it get the loop
+  for (const p of [...k.pots, k.firing?.pot, k.draft].filter(Boolean)) if (p.parts?.handle === 'over') p.parts = { ...p.parts, handle: 'loop' };
   if (k.pots.some((p) => p.v !== 2) || (k.firing && k.firing.pot.v !== 2) || (k.draft && k.draft.v !== 2)) {
     k.pots = k.pots.map((p) => upgrade(p));
     if (k.firing) k.firing.pot = upgrade(k.firing.pot);
@@ -219,7 +222,7 @@ export function setName(s, id, name) {
  *  and the top of the handle stand level, within about a sixth of the body's height. A handle over the top
  *  never counts. */
 export function threeMountains(pot) {
-  if (isCup(pot) || !pot.parts?.spout || !pot.parts?.handle || pot.parts.handle === 'over') return false;
+  if (isCup(pot) || !pot.parts?.spout || !pot.parts?.handle) return false;
   const body = cleanBody(pot.body);
   const r = craftPot({ ...pot.parts, shape: pot.shape, body, clay: pot.clay, colours: {} }, { fit: 'fixed', lid: false, shadow: false });
   const sp = r.partBox.spout, hd = r.partBox.handle;
