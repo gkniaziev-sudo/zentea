@@ -4,6 +4,7 @@
 // or pressed into the clay (dark in the hollow, lit on the lower edge). The seal is pressed into the base and
 // shows only when the pot is turned over (`baseSVG`). Raw it's pale bare clay; fired, the clay is darker.
 import { craftPot, CLAYS as CLAY, COLOURS, rawGlaze } from './craftpot.js';
+import { BRUSH_STAMPS } from './stamps.js';
 
 const n1 = (v) => Math.round(v * 10) / 10;
 const n2 = (v) => Math.round(v * 100) / 100;
@@ -41,6 +42,8 @@ const STAMP = {
   lotus: (c) => `<path d="M0 -6.4 C2.2 -3.4 2.2 1 0 3.4 C-2.2 1 -2.2 -3.4 0 -6.4Z M-0.9 3.6 C-4.8 2.6 -6.2 -1.4 -5.8 -3.8 C-3.2 -3 -1.2 -0.4 -0.9 3.6Z M0.9 3.6 C4.8 2.6 6.2 -1.4 5.8 -3.8 C3.2 -3 1.2 -0.4 0.9 3.6Z M-0.6 4 C-4.2 4.6 -7.2 3 -7.6 0.8 C-4.8 0.4 -2 1.8 -0.6 4Z M0.6 4 C4.2 4.6 7.2 3 7.6 0.8 C4.8 0.4 2 1.8 0.6 4Z M-3 4.8 H3 L2.2 6.2 H-2.2Z" fill="${c}"/>`,
   cat: (c) => `<path fill-rule="evenodd" d="M-6 5.4 C-7.2 0.6 -6.6 -2.6 -5.6 -3.8 L-5.2 -7 L-2 -4.6 C-0.7 -5 0.7 -5 2 -4.6 L5.2 -7 L5.6 -3.8 C6.6 -2.6 7.2 0.6 6 5.4 C3 6.8 -3 6.8 -6 5.4Z M-4 0.2 Q-2.7 -1.2 -1.4 0.2 Q-2.7 -0.5 -4 0.2Z M1.4 0.2 Q2.7 -1.2 4 0.2 Q2.7 -0.5 1.4 0.2Z M-0.7 1.6 H0.7 L0 2.4Z M-1.8 3.2 Q-0.9 4.2 0 3.2 Q0.9 4.2 1.8 3.2 Q0.9 3.8 0 3 Q-0.9 3.8 -1.8 3.2Z" fill="${c}"/>`,
   bun: (c) => `<path fill-rule="evenodd" d="M-6.6 5 C-7.6 -1 -3.8 -5.2 0 -5.6 C3.8 -5.2 7.6 -1 6.6 5 C3.2 6.4 -3.2 6.4 -6.6 5Z M0 -5 L-1.8 -2.4 L0 -3.4 L1.8 -2.4Z M-2.4 0.6 a0.8 0.8 0 1 0 0.01 0Z M2.4 0.6 a0.8 0.8 0 1 0 0.01 0Z M-1.2 2.4 Q0 3.6 1.2 2.4 Q0 3 -1.2 2.4Z" fill="${c}"/>`,
+  // painted with a brush since Dec 10, 2026 (js/art/stamps.js); the silhouettes above stay for reference
+  ...BRUSH_STAMPS,
   tea: (c) => `<text y="4.8" font-size="14" text-anchor="middle" font-family="${BRUSH_FONT}" fill="${c}">茶</text>`,
   zen: (c) => `<text y="4.8" font-size="14" text-anchor="middle" font-family="${BRUSH_FONT}" fill="${c}">禅</text>`,
 };
@@ -90,14 +93,15 @@ function coloured(art, c, base, raw) {
 export const bandMark = (b, base, raw = false) => coloured((col) => bandShapes(b.k, b.y, b.s || 1, col), b.c, base, raw);
 /** A band's swatch for its button: the pattern across a small square. */
 export const bandSwatch = (kind, c) => `<g transform="translate(0 0)">${bandShapes(kind, 0, 1.6, c)}</g>`;
-/** A stamp: in a colour, raised a little; or with no colour, pressed into the body. */
+/** A stamp: in a colour, raised a little; or with no colour, pressed into the body. Turned by `r` degrees and
+ *  mirrored when `f` (since the stamps became stickers, Dec 10, 2026); its shadow keeps falling down-right. */
 export function stampMark(m, base, raw = false) {
-  const inner = m.c && raw
-    ? `<g transform="translate(0.35 0.4)" opacity="0.35">${stampShapes(m.k, shade(rawGlaze(m.c), 0.6))}</g>${stampShapes(m.k, rawGlaze(m.c))}`
-    : m.c
-    ? `<g transform="translate(0.45 0.5)" opacity="0.45">${stampShapes(m.k, shade(COLOURS[m.c] || COLOURS.milk, 0.5))}</g>${stampShapes(m.k, m.c === 'gold' ? '#E2AE3E' : COLOURS[m.c] || COLOURS.milk)}`
-    : pressed(m.k, base);
-  return `<g transform="translate(${m.x} ${m.y}) scale(${m.s || 1})">${inner}</g>`;
+  const s = m.s || 1;
+  const T = (dx, dy) => `translate(${n2(m.x + dx * s)} ${n2(m.y + dy * s)})${m.r ? ` rotate(${n1(m.r)})` : ''} scale(${m.f ? -s : s} ${s})`;
+  const lay = (dx, dy, o, c) => `<g transform="${T(dx, dy)}"${o < 1 ? ` opacity="${o}"` : ''}>${stampShapes(m.k, c)}</g>`;
+  if (m.c && raw) return lay(0.35, 0.4, 0.35, shade(rawGlaze(m.c), 0.6)) + lay(0, 0, 1, rawGlaze(m.c));
+  if (m.c) return lay(0.45, 0.5, 0.45, shade(COLOURS[m.c] || COLOURS.milk, 0.5)) + lay(0, 0, 1, m.c === 'gold' ? '#E2AE3E' : COLOURS[m.c] || COLOURS.milk);
+  return lay(0.45, 0.5, 0.7, mix(base, '#ffffff', 0.35)) + lay(0, 0, 1, shade(base, 0.6));
 }
 
 /** Everything painted on the body, in its units. */
