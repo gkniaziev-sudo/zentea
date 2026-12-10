@@ -83,3 +83,6 @@ export function give(s, g, potId) {
   const after = friendLevel(s, g.id), say = TASTES[g.id].say[sc];
   return { ok: true, score: sc, warmth: WARMTH[sc], level: after > before ? after : 0, line: say[e.presents % say.length] };
 }
+
+/** The newest bowl Bun gave this guest, which stands beside them on the deck in place of the clay cup. */
+export const bowlFor = (s, id) => homeOf(s, id).filter((p) => isCup(p)).pop() || null;

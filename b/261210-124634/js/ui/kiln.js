@@ -45,7 +45,7 @@ const STEPS = [
 /** Names under the cards; English keys are unique, so the Russian can differ by part. */
 const PART_NAMES = {
   body: { round: 'Ball', squat: 'Squat', pear: 'Pear', drum: 'Drum', bell: 'Bell', tall: 'Tower', gourd: 'Gourd', egg: 'Egg', xishi: 'Xi Shi', shipiao: 'Shi Piao', fanggu: 'Fang Gu', panhu: 'Pan Hu', bamboo: 'Bamboo', lotus: 'Lotus', duoqiu: 'Three balls' },
-  spout: { straight: 'Straight', curve: 'Curve', long: 'Two bends', stubby: 'Short', swan: 'Swan neck', trumpet: 'Trumpet' },
+  spout: { curve: 'Xi Shi', straight: 'Shi Piao', long: 'Fang Gu', stubby: 'Pan Hu', bamboo: 'Bamboo', swan: 'Swan neck', trumpet: 'Trumpet' },
   handle: { loop: 'Loop', ear: 'Ear', round: 'Hoop', square: 'Angular', stick: 'Side handle', crescent: 'Crescent', inverted: 'Inverted ear', triangle: 'Triangle', bamboo: 'Bamboo' },
   cup: { tulip: 'Tulip', bowl: 'Wide bowl', bell: 'Bluebell', cylinder: 'Cylinder', cone: 'Hat', round: 'Round', tall: 'Aroma cup', lotus: 'Lotus', barrel: 'Barrel' },
   lid: { dome: 'Dome', flat: 'Flat', tall: 'High dome', hat: 'Hat', flower: 'Petals' },
@@ -71,9 +71,10 @@ const LINES = {
   pull: ['b', 'Stretch it! Like dough in the morning.'],
   'body:gourd': ['b', 'Two balls. Me after lunch.'],
   'body:pear': ['c', 'Mrr. A pear. Looks pricey.'],
-  'spout:long': ['c', 'Two bends. Like my tail when I sleep.'],
+  'spout:bamboo': ['b', 'A bamboo spout! It pours like rain off a leaf.'],
   'spout:trumpet': ['b', 'A trumpet! Does it toot?'],
   'spout:straight': ['c', 'Straight, like my tail near coins.'],
+  'spout:stubby': ['c', 'Mrr. Short and proud. Like me.'],
   'handle:stick': ['b', 'A side handle! Pour with one hand.'],
   'knob:flower': ['b', 'A daisy on top! Pretty.'],
   'knob:bun': ['b', 'That’s me! A tiny me.'],
@@ -211,7 +212,7 @@ export function kilnSheet(el, ctx) {
     if (!stepsNow().some((x) => x.id === d.step)) d.step = 'shape';
   };
   tidy();
-  let brush = 1, ink = 'cherry', carve = false, stamp = null, band = null, stampSize = 0.8; let lastStamp = K.STAMPS[0], lastBand = K.BANDS[0];
+  let brush = 1, ink = 'cherry', carve = false, stamp = null, band = null, stampSize = 0.8, sel = null; let lastStamp = K.STAMPS[0], lastBand = K.BANDS[0];
   let part = 'body';          // the part the Colour step paints
   let zoom = { z: 1, x: 0, y: 0 };   // the Decorate step's view: zoom and the viewBox's corner
   let order = [];             // what was added while decorating, in turn ('m' a mark, 's' a stamp), so Undo takes the last
@@ -355,11 +356,11 @@ export function kilnSheet(el, ctx) {
     const tool = band ? 'band' : stamp ? 'stamp' : 'brush';
     const tab = (id, label) => `<button class="${tool === id ? 'on' : ''}" data-tool="${id}" aria-selected="${tool === id}">${t(label)}</button>`;
     const thing = cupNow() ? 'bowl' : 'pot';
-    const size = `<div class="kl-size"><span>${t('Size')}</span><input type="range" min="${K.STAMP_SIZE[0]}" max="${K.STAMP_SIZE[1]}" step="0.1" value="${stampSize}" data-stampsize aria-label="${t('Stamp size')}"><svg class="kl-sizeprev" viewBox="-14 -14 28 28" width="44" height="44"><circle r="13" fill="${base}"/><g class="kl-sizeg">${band ? bandMark({ k: band, y: 0, s: stampSize, c: stampC }, base) : stampMark({ k: stamp || 'plum', x: 0, y: 0, s: stampSize, c: stampC }, base)}</g></svg></div>`;
+    const size = `<div class="kl-size"><span>${t('Size')}</span><input type="range" min="${K.STAMP_SIZE[0]}" max="${K.STAMP_SIZE[1]}" step="0.1" value="${stampSize}" data-stampsize aria-label="${t('Stamp size')}"><svg class="kl-sizeprev" viewBox="-14 -14 28 28" width="44" height="44"><defs><clipPath id="klszc"><circle r="13"/></clipPath></defs><circle r="13" fill="${base}"/><g class="kl-sizeg" clip-path="url(#klszc)">${band ? bandMark({ k: band, y: 0, s: stampSize, c: stampC }, base) : stampMark({ k: stamp || 'plum', x: 0, y: 0, s: stampSize, c: stampC }, base)}</g></svg></div>`;
     const body = tool === 'brush'
       ? `<div class="kl-row">${sizes}</div><p class="kl-hint">${t('Draw with a finger. Spread two fingers or tap ＋ to zoom in.')}</p>`
       : tool === 'stamp'
-        ? `<div class="kl-stamps">${stamps}</div>${size}<p class="kl-hint">${t(`Tap the ${thing} to press it.`)}</p>`
+        ? `<div class="kl-stamps">${stamps}</div>${size}<p class="kl-hint">${t(`Pick a stamp. Drag it on the ${thing}, pull its gold corner to turn or resize it.`)}</p>`
         : `<div class="kl-stamps six">${bands}</div>${size}<p class="kl-hint">${t(`Tap the ${thing} where the band goes round.`)}</p>`;
     return `<div class="kl-kind" role="tablist">${tab('brush', 'Brush')}${tab('stamp', 'Stamps')}${tab('band', 'Bands')}</div>
       <div class="kl-grid">${cols}${carveB}</div>${body}`;
@@ -391,6 +392,66 @@ export function kilnSheet(el, ctx) {
 
   // ---------------------------------------------------------- the pot on the bench
 
+  // ---------------------------------------------------------- a stamp held like a sticker
+  // (Dec 10, 2026, the user: "pick one, then move it like a sticker and set its size"): picking a stamp puts it
+  // on the pot in a frame; a finger drags it, its gold corner (or two fingers, or the slider) sizes it, its red
+  // corner takes it off, a colour recolours it; a tap away lets it go, a tap on another stamp holds that one.
+  const held = () => (d.step === 'decor' && stamp && sel != null && d.stamps[sel] ? d.stamps[sel] : null);
+  const STAMP_R = 7.6;   // a stamp's half-width at size 1, in the body's units
+  /** Where the held stamp's frame, corner and cross lie, in the box's units. */
+  const WORDS = ['tea', 'zen'];   // characters: never mirrored
+  function selGeo() {
+    const m = held();
+    if (!m || !geo) return null;
+    const cx = geo.ox + m.x * geo.k, cy = geo.oy + m.y * geo.k, R = STAMP_R * m.s * geo.k, u = 1 / zoom.z;
+    const a = ((m.r || 0) * Math.PI) / 180, at = (dx, dy) => [cx + dx * Math.cos(a) - dy * Math.sin(a), cy + dx * Math.sin(a) + dy * Math.cos(a)];
+    return { cx, cy, R, u, r: m.r || 0, size: at(R, R), del: at(R, -R), flip: WORDS.includes(m.k) ? null : at(-R, -R) };
+  }
+  function selShapes() {
+    const g = selGeo();
+    if (!g) return '';
+    const { cx, cy, R, u } = g, [hx, hy] = [cx + R, cy + R], [dx, dy] = [cx + R, cy - R], [fx, fy] = [cx - R, cy - R];
+    const N = (v) => n2(v);
+    const flip = g.flip ? `<circle cx="${N(fx)}" cy="${N(fy)}" r="${N(2.3 * u)}" fill="#5E9C82" stroke="#FFF6E4" stroke-width="${N(0.35 * u)}"/>
+      <path d="M${N(fx)} ${N(fy - 1.2 * u)} V${N(fy + 1.2 * u)} M${N(fx - 0.4 * u)} ${N(fy - 0.7 * u)} L${N(fx - 1.3 * u)} ${N(fy)} L${N(fx - 0.4 * u)} ${N(fy + 0.7 * u)}Z M${N(fx + 0.4 * u)} ${N(fy - 0.7 * u)} L${N(fx + 1.3 * u)} ${N(fy)} L${N(fx + 0.4 * u)} ${N(fy + 0.7 * u)}" fill="#FFF6E4" stroke="#FFF6E4" stroke-width="${N(0.3 * u)}" stroke-linejoin="round" stroke-linecap="round"/>` : '';
+    return `<g class="kl-sel" pointer-events="none"${g.r ? ` transform="rotate(${n1(g.r)} ${N(cx)} ${N(cy)})"` : ''}>${flip}
+      <rect x="${N(cx - R)}" y="${N(cy - R)}" width="${N(2 * R)}" height="${N(2 * R)}" rx="${N(1.2 * u)}" fill="none" stroke="#2B2420" stroke-opacity="0.35" stroke-width="${N(0.9 * u)}"/>
+      <rect x="${N(cx - R)}" y="${N(cy - R)}" width="${N(2 * R)}" height="${N(2 * R)}" rx="${N(1.2 * u)}" fill="none" stroke="#FFF6E4" stroke-width="${N(0.45 * u)}" stroke-dasharray="${N(1.6 * u)} ${N(1.1 * u)}"/>
+      <circle cx="${N(hx)}" cy="${N(hy)}" r="${N(2.5 * u)}" fill="#F2B652" stroke="#4A2E1E" stroke-width="${N(0.35 * u)}"/>
+      <path d="M${N(hx - 1.1 * u)} ${N(hy - 1.1 * u)} L${N(hx + 1.1 * u)} ${N(hy + 1.1 * u)} M${N(hx + 1.1 * u)} ${N(hy + 0.1 * u)} V${N(hy + 1.1 * u)} H${N(hx + 0.1 * u)} M${N(hx - 1.1 * u)} ${N(hy - 0.1 * u)} V${N(hy - 1.1 * u)} H${N(hx - 0.1 * u)}" fill="none" stroke="#4A2E1E" stroke-width="${N(0.35 * u)}" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="${N(dx)}" cy="${N(dy)}" r="${N(2.3 * u)}" fill="#C8452E" stroke="#FFF6E4" stroke-width="${N(0.35 * u)}"/>
+      <path d="M${N(dx - 0.85 * u)} ${N(dy - 0.85 * u)} L${N(dx + 0.85 * u)} ${N(dy + 0.85 * u)} M${N(dx + 0.85 * u)} ${N(dy - 0.85 * u)} L${N(dx - 0.85 * u)} ${N(dy + 0.85 * u)}" stroke="#FFF6E4" stroke-width="${N(0.4 * u)}" stroke-linecap="round"/>
+    </g>`;
+  }
+  /** A turn in whole degrees, 0–359, caught at upright and the quarters when within 6°. */
+  function snapTurn(r) {
+    let v = ((Math.round(r) % 360) + 360) % 360;
+    for (const q of [0, 90, 180, 270, 360]) if (Math.abs(v - q) < 6) v = q % 360;
+    return v || undefined;
+  }
+  /** The stamp under a point in the body's units, the topmost first. */
+  function stampAt(x, y) {
+    for (let i = d.stamps.length - 1; i >= 0; i--) {
+      const m = d.stamps[i];
+      if (Math.abs(x - m.x) < Math.max(4, STAMP_R * m.s) && Math.abs(y - m.y) < Math.max(4, STAMP_R * m.s)) return i;
+    }
+    return null;
+  }
+  /** A new stamp in the middle of what's in view, held. */
+  function addStamp(kind, at) {
+    if (K.points(d) >= K.MAX_POINTS) { ctx.toast(t(cupNow() ? 'This bowl is full of patterns.' : 'This teapot is full of patterns.')); return; }
+    let [x, y] = at || [0, -d.body.h * 0.5];
+    if (!at && zoom.z > 1 && geo) { x = (zoom.x + 40 / zoom.z - geo.ox) / geo.k; y = (zoom.y + 32 / zoom.z - geo.oy) / geo.k; }
+    d.stamps.push({ k: kind, x: n1(x), y: n1(y), s: stampSize, c: carve ? null : ink }); order.push('s');
+    sel = d.stamps.length - 1;
+    S.play('lidTok', 0.8); P.haptic('light'); setPot(); save();
+  }
+  function dropStamp(i) {
+    d.stamps.splice(i, 1);
+    const j = order.lastIndexOf('s'); if (j >= 0) order.splice(j, 1);
+    sel = null; S.play('plop', 0.45); P.haptic('light'); setPot(); save();
+  }
+
   /** The pot's shapes; keeps where the body lies, for the finger. */
   function potShapes() {
     const r = kilnPot(draftPot(), { raw: true, fit: 'fixed', pick: d.step === 'colour' ? part : null });
@@ -402,7 +463,7 @@ export function kilnSheet(el, ctx) {
   function stageInner() {
     if (showBase()) return `<div class="kl-stage base"><svg class="kl-pot" viewBox="0 0 80 64">${sealedBase()}</svg></div>`;
     const deco = d.step === 'decor';
-    return `<div class="kl-stage${deco ? ' paint' : ''}${deco && zoom.z > 1 ? ' zoomed' : ''}"><svg class="kl-pot" viewBox="${viewBox()}">${potShapes()}</svg>
+    return `<div class="kl-stage${deco ? ' paint' : ''}${deco && zoom.z > 1 ? ' zoomed' : ''}"><svg class="kl-pot" viewBox="${viewBox()}">${potShapes()}${selShapes()}</svg>
 </div>
       ${deco ? `<div class="kl-corner"><button class="kl-icon" data-undo aria-label="${t('Undo')}">${UNDO}</button><button class="kl-icon" data-clear aria-label="${t('Clear')}">${TRASH}</button></div>
         <div class="kl-zoom"><button class="kl-icon" data-zoom="1" aria-label="${t('Closer')}">${PLUS}</button><button class="kl-icon" data-zoom="-1" aria-label="${t('Further')}">${MINUS}</button></div>`
@@ -428,7 +489,7 @@ export function kilnSheet(el, ctx) {
     const svg = main.querySelector('.kl-pot');
     if (!svg) return;
     if (!!main.querySelector('.kl-stage.base') !== showBase()) { const st = main.querySelector('.kl-stage'); st.outerHTML = stageInner().replace(/<button class="kl-die"[\s\S]*$/, ''); hookStage(); return; }
-    svg.innerHTML = showBase() ? sealedBase() : potShapes();
+    svg.innerHTML = showBase() ? sealedBase() : potShapes() + selShapes();
     svg.setAttribute('viewBox', showBase() ? '0 0 80 64' : viewBox());
     main.querySelector('.kl-stage')?.classList.toggle('zoomed', d.step === 'decor' && zoom.z > 1);
     if (!anim || still()) return;
@@ -497,7 +558,7 @@ export function kilnSheet(el, ctx) {
 
   function goStep(id) {
     if (d.step === id) return;
-    d.step = id; zoom = { z: 1, x: 0, y: 0 }; diceBack = null; P.haptic('light'); save(); bench();
+    d.step = id; zoom = { z: 1, x: 0, y: 0 }; diceBack = null; sel = null; P.haptic('light'); save(); bench();
   }
 
   // ---------------------------------------------------------- touches on the pot
@@ -511,7 +572,7 @@ export function kilnSheet(el, ctx) {
     if (!st) return;
     const svg = st.querySelector('svg');
     const ptrs = new Map();
-    let down = null, cur = null, sm = null, pull = null, pinch = null, raf = 0;
+    let down = null, cur = null, sm = null, pull = null, pinch = null, raf = 0, drag = null;
     const drawLive = () => { const g = svg.querySelector('.kp-live'); if (g) g.innerHTML = cur ? markShapes(cur, bodyHex(), true) : ''; };
     const redraw = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; setPot(); }); };
     const mid = () => { const [a, b] = [...ptrs.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, dist: Math.hypot(a.x - b.x, a.y - b.y) }; };
@@ -520,6 +581,13 @@ export function kilnSheet(el, ctx) {
       if (d.step === 'fire') return;
       ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
       try { st.setPointerCapture(e.pointerId); } catch { /* a synthetic or ended pointer */ }
+      if (d.step === 'decor' && ptrs.size === 2 && held()) {
+        // two fingers on a held stamp: they size it
+        drag = null; down = null;
+        const [a, b] = [...ptrs.values()];
+        pinch = { sticker: true, d0: Math.max(20, mid().dist), s0: held().s, a0: Math.atan2(b.y - a.y, b.x - a.x), r0: held().r || 0 };
+        return;
+      }
       if (d.step === 'decor' && ptrs.size === 2) {
         // two fingers: no stroke, a pinch and a pan
         cur = null; drawLive();
@@ -534,7 +602,22 @@ export function kilnSheet(el, ctx) {
         pull = { bx, by, side: bx < 0 ? -1 : 1, body: { r: [...d.body.r], h: d.body.h }, heard: false };
         e.preventDefault(); return;
       }
-      if (d.step !== 'decor' || stamp || band) return;
+      if (d.step === 'decor' && stamp) {
+        e.preventDefault();
+        const q = toBox(svg, e), [x, y] = toBody(q), g = selGeo();
+        const near = (p, r) => g && Math.hypot(q.x - p[0], q.y - p[1]) < r * g.u;
+        if (near(g?.del, 4.2)) { dropStamp(sel); down = null; return; }
+        if (g?.flip && near(g.flip, 4.2)) { held().f = !held().f || undefined; S.play('pop', 0.5); P.haptic('light'); setPot(); save(); down = null; return; }
+        const sizing = near(g?.size, 4.6);
+        const i = sizing ? sel : stampAt(x, y);
+        if (i != null) {
+          const m = d.stamps[i];
+          if (sel !== i) { sel = i; stamp = lastStamp = m.k; stampSize = m.s; setPot(); }
+          drag = { i, sizing, x0: x, y0: y, mx: m.x, my: m.y, s0: m.s, d0: Math.max(1, Math.hypot(x - m.x, y - m.y)), a0: Math.atan2(y - m.y, x - m.x), r0: m.r || 0 };
+        }
+        return;
+      }
+      if (d.step !== 'decor' || band) return;
       e.preventDefault();
       if (K.points(d) >= K.MAX_POINTS) { ctx.toast(t(cupNow() ? 'This bowl is full of patterns.' : 'This teapot is full of patterns.')); down = null; return; }
       const [x, y] = toBody(toBox(svg, e));
@@ -545,6 +628,29 @@ export function kilnSheet(el, ctx) {
     st.onpointermove = (e) => {
       if (!ptrs.has(e.pointerId)) return;
       ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pinch?.sticker && ptrs.size === 2) {
+        const m = held();
+        if (m) {
+          const [a, b] = [...ptrs.values()];
+          m.s = n1(Math.max(K.STAMP_SIZE[0], Math.min(K.STAMP_SIZE[1], pinch.s0 * mid().dist / pinch.d0))); stampSize = m.s;
+          m.r = snapTurn(pinch.r0 + (Math.atan2(b.y - a.y, b.x - a.x) - pinch.a0) * 180 / Math.PI);
+          redraw();
+        }
+        return;
+      }
+      if (drag) {
+        const [x, y] = toBody(toBox(svg, e)), m = d.stamps[drag.i];
+        if (!m) return;
+        if (drag.sizing) {
+          // the gold corner turns it and sizes it at once, as a sticker's does
+          m.s = n1(Math.max(K.STAMP_SIZE[0], Math.min(K.STAMP_SIZE[1], drag.s0 * Math.hypot(x - m.x, y - m.y) / drag.d0))); stampSize = m.s;
+          m.r = snapTurn(drag.r0 + (Math.atan2(y - m.y, x - m.x) - drag.a0) * 180 / Math.PI);
+        } else {
+          m.x = n1(Math.max(-geo.maxR, Math.min(geo.maxR, drag.mx + x - drag.x0)));
+          m.y = n1(Math.max(-geo.h, Math.min(0, drag.my + y - drag.y0)));
+        }
+        drag.moved = true; redraw(); return;
+      }
       if (pinch && ptrs.size === 2) {
         const m = mid(), r = svg.getBoundingClientRect();
         zoom.z = Math.max(1, Math.min(4, pinch.z0 * m.dist / pinch.d0));
@@ -572,7 +678,8 @@ export function kilnSheet(el, ctx) {
     st.onpointerup = st.onpointercancel = (e) => {
       if (!ptrs.has(e.pointerId)) return;
       ptrs.delete(e.pointerId);
-      if (pinch) { if (ptrs.size === 0) { pinch = null; down = null; } return; }
+      if (pinch) { if (ptrs.size === 0) { if (pinch.sticker) { save(); refreshPanel(); } pinch = null; down = null; } return; }
+      if (drag) { const moved = drag.moved; drag = null; down = null; if (moved) { save(); refreshPanel(); } return; }
       if (pull) {
         const moved = down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8;
         if (moved) { pull = null; save(); S.play('plop', 0.4); P.haptic('light'); say('pull'); refreshPanel(); down = null; return; }
@@ -596,10 +703,9 @@ export function kilnSheet(el, ctx) {
           S.play('pop', 0.7); P.haptic('light'); setPot(); save(); return;
         }
         if (stamp && Math.hypot(dx, dy) < 10) {
-          if (K.points(d) >= K.MAX_POINTS) { ctx.toast(t(cupNow() ? 'This bowl is full of patterns.' : 'This teapot is full of patterns.')); return; }
-          const [x, y] = toBody(toBox(svg, e));
-          d.stamps.push({ k: stamp, x: n1(x), y: n1(y), s: stampSize, c: carve ? null : ink }); order.push('s');
-          S.play('lidTok', 0.8); P.haptic('light'); setPot(); save();
+          // a tap away lets the held stamp go; with none held, it presses a new one there
+          if (sel != null) { sel = null; setPot(); return; }
+          addStamp(stamp, toBody(toBox(svg, e)));
         }
         return;
       }
@@ -634,8 +740,10 @@ export function kilnSheet(el, ctx) {
   function hookSize() {
     const r = main.querySelector('[data-stampsize]');
     if (!r) return;
+    r.onchange = () => { if (held()) save(); };
     r.oninput = () => {
       stampSize = +r.value;
+      if (held()) { held().s = stampSize; setPot(); }
       const g = main.querySelector('.kl-sizeg');
       if (g) g.innerHTML = band ? bandMark({ k: band, y: 0, s: stampSize, c: carve ? null : ink }, bodyHex()) : stampMark({ k: stamp || 'plum', x: 0, y: 0, s: stampSize, c: carve ? null : ink }, bodyHex());
     };
@@ -803,7 +911,7 @@ export function kilnSheet(el, ctx) {
     if (ds.kind) {
       if ((ds.kind === 'cup') === cupNow()) return;
       k.making = ds.kind; d = ds.kind === 'cup' ? k.cupDraft : k.draft;
-      order = []; zoom = { z: 1, x: 0, y: 0 }; part = 'body'; diceBack = null; stamp = null; band = null;
+      order = []; zoom = { z: 1, x: 0, y: 0 }; part = 'body'; diceBack = null; stamp = null; band = null; sel = null;
       tidy(); d.step = 'shape'; save(); bench(); S.play('plop', 0.6); P.haptic('medium'); say(`kind:${ds.kind}`); return;
     }
     if (ds.shape) { pickShape(ds.shape); refreshPanel(); centreOn('body'); return; }
@@ -851,21 +959,23 @@ export function kilnSheet(el, ctx) {
       setPot('body'); S.play('pop', 0.5); P.haptic('light'); save(); refreshPanel();
       b.classList.remove('on'); return;
     }
-    if (ds.brush) { brush = +ds.brush; carve = false; stamp = null; band = null; refreshPanel(); return; }
+    if (ds.brush) { brush = +ds.brush; carve = false; stamp = null; band = null; sel = null; setPot(); refreshPanel(); return; }
     if (ds.tool) {
+      if (sel != null) { sel = null; setPot(); }
       if (ds.tool === 'brush') { stamp = null; band = null; }
       if (ds.tool === 'stamp') { stamp = stamp || lastStamp; band = null; }
       if (ds.tool === 'band') { band = band || lastBand; stamp = null; }
       refreshPanel(); return;
     }
-    if (ds.carve != null) { carve = !carve; refreshPanel(); return; }
-    if (ds.ink) { ink = ds.ink; carve = false; refreshPanel(); return; }
-    if (ds.stamp) { stamp = lastStamp = ds.stamp; band = null; refreshPanel(); return; }
+    if (ds.carve != null) { carve = !carve; if (held()) { held().c = carve ? null : ink; setPot(); save(); } refreshPanel(); return; }
+    if (ds.ink) { ink = ds.ink; carve = false; if (held()) { held().c = ink; setPot(); save(); } refreshPanel(); return; }
+    if (ds.stamp) { stamp = lastStamp = ds.stamp; band = null; addStamp(ds.stamp); refreshPanel(); return; }
     if (ds.band) { band = lastBand = ds.band; stamp = null; refreshPanel(); return; }
     if (ds.zoom) { zoomBy(+ds.zoom); return; }
     if (ds.undo != null) {
       const last = order.pop() || (d.marks.length ? 'm' : d.stamps.length ? 's' : 'b');
       ({ s: d.stamps, m: d.marks, b: d.bands }[last]).pop();
+      if (sel != null && sel >= d.stamps.length) sel = null;
       setPot(); save(); return;
     }
     if (ds.clear != null) {
@@ -874,7 +984,7 @@ export function kilnSheet(el, ctx) {
         b.classList.add('arm'); ctx.toast(t('Tap the bin again to clear the pot.'), { top: true }); P.haptic('light');
         setTimeout(() => b.classList.remove('arm'), 3000); return;
       }
-      b.classList.remove('arm'); d.marks = []; d.stamps = []; d.bands = []; order = []; setPot(); save(); S.play('plop', 0.5); return;
+      b.classList.remove('arm'); d.marks = []; d.stamps = []; d.bands = []; order = []; sel = null; setPot(); save(); S.play('plop', 0.5); return;
     }
     if (ds.sealshape) { d.seal.shape = ds.sealshape; resetSeal(); return; }
     if (ds.sealch) { d.seal.ch = ds.sealch; resetSeal(); return; }

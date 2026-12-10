@@ -31,6 +31,7 @@ import * as DE from './ui/decor.js';
 import { greenhouseSheet } from './ui/greenhouse.js';
 import { kilnSheet } from './ui/kiln.js';
 import * as KL from './core/kiln.js';
+import * as PR from './core/presents.js';
 import * as TD from './ui/teaday.js';
 import { brewHeading } from './ui/brew.js';
 import * as PL from './places.js';
@@ -339,7 +340,7 @@ export function renderScene() {
   $('cupHits').innerHTML = SC.cupHits(state);
   const guest = guestHere();
   const room = guestRoom();
-  $('guestLayer').innerHTML = SC.guestSVG(guest, guest && guest.served ? A.liquorOf(BY_ID.tea[guest.served]) : null, room);
+  $('guestLayer').innerHTML = SC.guestSVG(guest, guest && guest.served ? A.liquorOf(BY_ID.tea[guest.served]) : null, room, guest && PR.bowlFor(state, guest.id));
   $('guestHit').hidden = !guest;
   if (guest) Object.assign($('guestHit').style, { top: `${room.feet - room.h - 6}px`, height: `${room.h + 16}px` });
   if (guest) $('guestHit').setAttribute('aria-label', tc(GU.GUEST[guest.id].name));
