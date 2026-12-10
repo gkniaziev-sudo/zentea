@@ -35,7 +35,7 @@ export const LIMITS = { r: [5, 30], h: [16, 44], neck: [6, 16] };
 /** The lumps to start from: the finger shapes them after. */
 export const BODIES = {
   round: { name: 'Round', r: [15, 21.5, 24, 23, 19, 11], h: 31 },
-  squat: { name: 'Squat', r: [18, 25, 27.5, 26, 19.5, 12], h: 24, ribs: 6 },
+  squat: { name: 'Squat', r: [18, 25, 27.5, 26, 19.5, 12], h: 24, tex: 'segments' },
   pear: { name: 'Pear', r: [14, 19.5, 20, 16.5, 11.5, 8], h: 36 },
   drum: { name: 'Drum', r: [22, 23.4, 23.6, 23.4, 22, 13], h: 29 },
   bell: { name: 'Bell', r: [24.5, 23.5, 19.5, 15.5, 12, 9.5], h: 32 },
@@ -47,8 +47,8 @@ export const BODIES = {
   shipiao: { name: 'Shi Piao', r: [25, 22.1, 18.7, 15.1, 11.8, 8.6], h: 31.6 },
   fanggu: { name: 'Fang Gu', r: [22.4, 26.4, 27.9, 27.3, 23.9, 14.6], h: 26.4 },
   panhu: { name: 'Pan Hu', r: [16.2, 19.8, 21.3, 20.3, 18.2, 12.4], h: 35.4 },
-  bamboo: { name: 'Bamboo', r: [21.6, 21.7, 21.8, 21.7, 21.6, 13.4], h: 34, rings: [0.32, 0.7] },
-  lotus: { name: 'Lotus', r: [19.3, 22.6, 23.4, 22.5, 19.8, 11.4], h: 28.8, petals: 7 },
+  bamboo: { name: 'Bamboo', r: [21.6, 21.7, 21.8, 21.7, 21.6, 13.4], h: 34, tex: 'bamboo' },
+  lotus: { name: 'Lotus', r: [19.3, 22.6, 23.4, 22.5, 19.8, 11.4], h: 28.8, tex: 'petals' },
   duoqiu: { name: 'Three balls', r: [14.2, 18.5, 20.5, 19.8, 17.2, 10], h: 30.6 },
 };
 
@@ -82,6 +82,121 @@ export const HANDLES = {
   triangle: { name: 'Triangle', at: [0.7, 0.14], w: 3 },
   bamboo: { name: 'Bamboo', at: [0.78, 0.28], w: 3.4, nodes: true },
 };
+
+/** Cups of one's own (Dec 10, 2026, the user's idea: "then cups can be made too"): Chinese tea bowls, so no
+ *  handles (the user's call; a loop, a ring and two ears were drawn and dropped). The same lump of clay with
+ *  six radii, the last one the rim, open at the top with the tea inside. Smaller than a teapot, and a rim as
+ *  wide as the cup's widest. After the real shapes of Chinese tea cups. */
+export const CUP_LIMITS = { r: [4, 26], h: [10, 32], rim: [8, 26] };
+export const CUP_BODIES = {
+  tulip: { name: 'Tulip', r: [8.5, 12.5, 15, 16.5, 17.6, 19.2], h: 21 },
+  bowl: { name: 'Bowl', r: [9.5, 16.5, 19.5, 21, 21.8, 22.2], h: 13.5 },
+  bell: { name: 'Bell', r: [8.5, 10.6, 12, 13.6, 16.4, 20.6], h: 21 },
+  cylinder: { name: 'Cylinder', r: [14.4, 15, 15.1, 15.1, 15.1, 15.4], h: 21 },
+  cone: { name: 'Hat', r: [5.6, 9.6, 13.6, 17.4, 20.6, 22.6], h: 16 },
+  round: { name: 'Round', r: [10.6, 15.6, 17.8, 18.2, 17.4, 15.6], h: 19 },
+  tall: { name: 'Aroma cup', r: [8.4, 9.6, 10.4, 10.8, 11.2, 11.8], h: 27 },
+  lotus: { name: 'Lotus', r: [9, 14.6, 17.6, 19.2, 20.2, 21.2], h: 16.5, tex: 'petals' },
+  barrel: { name: 'Barrel', r: [12.4, 15.4, 16.4, 16.4, 15.4, 13.4], h: 20, tex: 'bamboo' },
+};
+export function cleanCupBody(b) {
+  const base = CUP_BODIES[b?.preset] || CUP_BODIES.tulip;
+  const r = Array.from({ length: 6 }, (_, i) => {
+    const v = +(b?.r?.[i] ?? base.r[i]);
+    const [lo, hi] = i === 5 ? CUP_LIMITS.rim : CUP_LIMITS.r;
+    return Math.max(lo, Math.min(hi, Number.isFinite(v) ? v : base.r[i]));
+  });
+  const h = Math.max(CUP_LIMITS.h[0], Math.min(CUP_LIMITS.h[1], +(b?.h ?? base.h) || base.h));
+  return { r, h };
+}
+export const cupBodyOf = (id) => ({ r: [...(CUP_BODIES[id] || CUP_BODIES.tulip).r], h: (CUP_BODIES[id] || CUP_BODIES.tulip).h });
+/** Tea in a cup, by kind; a cup on the bench is empty. */
+export const CUP_TEA = { green: '#C9C25A', oolong: '#D9A441', black: '#A8481E', puer: '#5A2A14', white: '#E8D48A' };
+
+/** Textures pressed or carved into the body while it's shaped (the user, Dec 10, 2026: "pick a texture when
+ *  shaping: petals like our lotus pot, segments like a tangerine, lines, and so on"). Any body takes any; the
+ *  squat, bamboo and lotus shapes come with their own. Relief only: a shadow and a lit edge, in the body's
+ *  own colour, so a glaze or paint goes over it. */
+export const TEXTURES = {
+  none: { name: 'Smooth' }, petals: { name: 'Petals' }, segments: { name: 'Segments' }, lines: { name: 'Lines' },
+  bamboo: { name: 'Bamboo' }, flutes: { name: 'Fluting' }, twist: { name: 'Twist' }, dimples: { name: 'Hammered' },
+  waves: { name: 'Waves' },
+};
+function textureArt(kind, { h, rAt, maxR, r, pb }) {
+  if (!kind || kind === 'none') return '';
+  const g = Math.max(0.5, pb.g), D = pb.deep, W = '#fff';
+  const relief = (dk, lt, w = 0.9, od = 0.5, ol = 0.35) => S(dk, D, w, od) + S(lt, W, w * 0.75, ol * g);
+  // a line up the body at an angle round it (0 faces us), following the outline; `turn` twists it with height
+  const meridian = (th0, turn = 0, dx = 0) => {
+    let d = '', on = false;
+    for (let i = 0; i <= 14; i++) {
+      const sh = 0.02 + 0.96 * i / 14, y = -h * sh, th = th0 + turn * sh;
+      if (Math.abs(th) > 1.5) { on = false; continue; }
+      d += `${on ? 'L' : 'M'}${num(Math.sin(th) * rAt(y) + dx)} ${num(y)} `; on = true;
+    }
+    return d;
+  };
+  // a ring round the body at a share of its height, as the front of an ellipse
+  const ring = (sh, dy = 0) => { const y = -h * sh, R = rAt(y) + 0.2; return `M${num(-R)} ${num(y + dy)} A${num(R)} ${num(R * 0.22)} 0 0 0 ${num(R)} ${num(y + dy)}`; };
+  let dk = '', lt = '';
+  switch (kind) {
+    case 'segments': {
+      // a tangerine's segments: deep grooves, each segment lit along its left
+      let soft = '';
+      for (let k = -3; k <= 3; k++) { const th = (k + 0.5) * Math.PI / 4; if (Math.abs(th) < 1.5) { dk += meridian(th); lt += meridian(th - 0.2); soft += meridian(th + 0.1); } }
+      return S(soft, D, 3.2, 0.16) + relief(dk, lt, 1.2, 0.6, 0.45);
+    }
+    case 'flutes': {
+      for (let k = -5; k <= 5; k++) { const th = (k + 0.5) * Math.PI / 10; dk += meridian(th); lt += meridian(th - 0.07); }
+      return relief(dk, lt, 0.55, 0.42, 0.32);
+    }
+    case 'twist': {
+      for (let k = -6; k <= 6; k++) { const th = k * Math.PI / 6 - 0.6; dk += meridian(th, 1.3); lt += meridian(th - 0.1, 1.3); }
+      return relief(dk, lt, 0.75, 0.48, 0.34);
+    }
+    case 'lines': {
+      for (let sh = 0.14; sh < 0.92; sh += 0.11) { dk += ring(sh); lt += ring(sh, 0.55); }
+      return relief(dk, lt, 0.5, 0.45, 0.3);
+    }
+    case 'bamboo': {
+      for (const sh of [0.32, 0.7]) { dk += ring(sh); lt += ring(sh, -0.9); }
+      return S(dk, D, 2.6, 0.55) + S(lt, W, 0.8, 0.4 * g);
+    }
+    case 'waves': {
+      for (const sh of [0.26, 0.5, 0.74]) {
+        const y0 = -h * sh, R = rAt(y0);
+        let a = '', b = '';
+        for (let i = 0; i <= 36; i++) { const th = -1.5 + 3 * i / 36, x = Math.sin(th) * R, y = y0 + R * 0.22 * Math.cos(th) + 1.3 * Math.sin(th * 7); a += `${i ? 'L' : 'M'}${num(x)} ${num(y)} `; b += `${i ? 'L' : 'M'}${num(x)} ${num(y - 0.8)} `; }
+        dk += a; lt += b;
+      }
+      return relief(dk, lt, 0.8, 0.5, 0.35);
+    }
+    case 'dimples': {
+      // hammered: a dimple catches light on its lower right, shadow on its upper left
+      let o = '';
+      for (let row = 0; row < 7; row++) {
+        const sh = 0.1 + row * 0.13, y = -h * sh, R = rAt(y);
+        for (let k = -4; k <= 4; k++) {
+          const th = (k + (row % 2) * 0.5) * 0.36;
+          if (Math.abs(th) > 1.3) continue;
+          const x = Math.sin(th) * R, c = Math.cos(th), rr = Math.min(2, R * 0.09);
+          o += E(x - 0.25, y - 0.25, rr * c, rr * 0.8, D, 0.26) + E(x + 0.35 * c, y + 0.4, rr * 0.55 * c, rr * 0.35, W, 0.32 * g);
+        }
+      }
+      return o;
+    }
+    case 'petals': {
+      const N = 7, top = -h * 0.5;
+      for (let i = 0; i <= N; i++) {
+        const f = -1 + 2 * i / N, x = f * maxR * 0.98, w = maxR / N * 1.05 * Math.cos(f * 1.1);
+        dk += `M${num(x - w)} -0.5 Q${num(x - w * 0.9)} ${num(top * 0.7)} ${num(x)} ${num(top)} Q${num(x + w * 0.9)} ${num(top * 0.7)} ${num(x + w)} -0.5`;
+        lt += `M${num(x - w * 0.5)} -1.5 Q${num(x - w * 0.45)} ${num(top * 0.6)} ${num(x - 0.3)} ${num(top + 1.5)}`;
+      }
+      return S(dk, D, 0.9, 0.6) + S(lt, W, 0.6, 0.35 * g);
+    }
+  }
+  return '';
+}
 
 /** Lids, on the neck: how high the dome rises, and the brim. */
 export const LIDS = {
@@ -206,12 +321,12 @@ export const rawGlaze = (c) => (c === 'gold' ? '#A88A5C' : mix(mix(hex(c), '#9A9
 function paint(c, clayHex, raw = false) {
   if (c && raw) {
     const base = rawGlaze(c);
-    return { c: base, gold: false, matte: true, glaze: true, g: 0.3,
-      out: mix(shade(base, 0.55), '#2B2420', 0.4), hi: mix(base, '#ffffff', 0.25), lo: shade(base, 0.88), deep: shade(base, 0.76) };
+    return { c: base, gold: false, matte: true, glaze: true, g: 0,
+      out: mix(shade(base, 0.55), '#2B2420', 0.4), hi: mix(base, '#ffffff', 0.12), lo: shade(base, 0.88), deep: shade(base, 0.76) };
   }
   if (!c) {
-    return { c: clayHex, gold: false, matte: true, g: 0.22,
-      out: mix(shade(clayHex, 0.5), '#2B2420', 0.4), hi: mix(clayHex, '#ffffff', 0.2), lo: shade(clayHex, 0.86), deep: shade(clayHex, 0.72) };
+    return { c: clayHex, gold: false, matte: true, g: raw ? 0 : 0.3,
+      out: mix(shade(clayHex, 0.5), '#2B2420', 0.4), hi: mix(clayHex, '#ffffff', raw ? 0.1 : 0.2), lo: shade(clayHex, 0.86), deep: shade(clayHex, 0.72) };
   }
   const base = hex(c);
   const gold = c === 'gold';
@@ -283,7 +398,7 @@ function knobArt(kind, y, p, fill) {
 function figure(kind, p, fill) {
   const o = p.out, w = 0.55, ink = '#2B2420';
   const f = (d, c = fill) => `<path d="${d}" fill="${c}" stroke="${o}" stroke-width="${w}" stroke-linejoin="round"/>`;
-  const shine = (x, y, rx, ry) => E(x, y, rx, ry, '#fff', 0.6 * Math.max(0.5, p.g));
+  const shine = (x, y, rx, ry) => (p.g ? E(x, y, rx, ry, '#fff', 0.6 * Math.max(0.5, p.g)) : '');
   const eye = (x, y, r = 0.42) => C(x, y, r, ink) + C(x - r * 0.35, y - r * 0.35, r * 0.35, '#fff', 0.9);
   const shut = (x, y) => S(`M${num(x - 0.7)} ${num(y)} Q${num(x)} ${num(y + 0.55)} ${num(x + 0.7)} ${num(y)}`, ink, 0.4);
   switch (kind) {
@@ -343,20 +458,22 @@ function figure(kind, p, fill) {
  * (pale), else fired (darker); `lid: false` leaves the mouth open; `surprise` is the kiln's joke; `pick` marks
  * the part being coloured with a glow.
  */
-export function craftPot(pot, { fit = 'tight', decor = '', shadow = true, raw = true, lid: withLid = true, surprise = null, seed = 1, pick = null } = {}) {
-  const body = cleanBody(pot.body);
+export function craftPot(pot, { fit = 'tight', decor = '', shadow = true, raw = true, lid: withLid = true, surprise = null, seed = 1, pick = null, tea = null } = {}) {
+  const cup = pot.kind === 'cup';
+  const SHAPES = cup ? CUP_BODIES : BODIES;
+  const body = cup ? cleanCupBody(pot.body) : cleanBody(pot.body);
   const col = pot.colours || {};
   const clayHex = (CLAYS[pot.clay] || CLAYS.zhuni)[raw ? 'raw' : 'fired'];
   const pb = paint(col.body, clayHex, raw);
   const pS = paint(col.spout, clayHex, raw), pH = paint(col.handle, clayHex, raw);
-  const pL = paint(col.lid, clayHex, raw), pK = paint(col.knob, clayHex, raw);
+  const pL = paint(col.lid, clayHex, raw), pK = paint(col.knob, clayHex, raw), pI = paint(col.inside, clayHex, raw);
   const n = ++uid, id = (k) => `cp${k}${n}`;
   const { r, h } = body;
   const side = sideOf(body);
   const at = (share) => -h * share;
   const rAt = (y) => radiusAt(side.pts, y);
   const maxR = Math.max(...side.pts.map((q) => q[0]));
-  const neck = { y: -h, rx: r[5], ry: r[5] * 0.27 };
+  const neck = { y: -h, rx: r[5], ry: r[5] * (cup ? 0.3 : 0.27) };
   const L = side.ctrl.map(([x, y]) => [-x, y]).reverse();
   const bodyD = `${smooth(side.ctrl, true, side.lead)} L${pt(L[0])}${smooth(L, false, null, [-side.lead[0], side.lead[1]])} Q0 0.8 ${pt(side.ctrl[0])}Z`;
   const bx = { minX: -maxR, maxX: maxR, minY: -h - 2 };
@@ -365,7 +482,7 @@ export function craftPot(pot, { fit = 'tight', decor = '', shadow = true, raw = 
   const parts = {};   // each part's points, for a card that shows it close
 
   // the lid's numbers first: the knob's top decides the arch of an overhead handle
-  const ld = withLid ? LIDS[pot.lid] : null;
+  const ld = withLid && !cup ? LIDS[pot.lid] : null;
   const COL = 1.6;   // the neck's collar, a short lip the lid sits on
   const lr = neck.rx + 1.1, lry = lr * 0.27, ly = neck.y - 1.1 - COL;
   const domeH = ld ? ld.dome : 0;
@@ -373,12 +490,12 @@ export function craftPot(pot, { fit = 'tight', decor = '', shadow = true, raw = 
   bx.minY = Math.min(bx.minY, knobTop - 0.6);
 
   // the handle, behind the body: its ends go into the body, with a soft pad where it joins
-  const hd = HANDLES[pot.handle];
+  const hd = cup ? null : HANDLES[pot.handle];
   if (hd) {
     defs += tubeFill(id('h'), pH);
     const pad = (y) => E(-(rAt(y) - 0.4), y, 2.3, 1.7, pH.lo) + S(`M${num(-(rAt(y) + 1.8))} ${num(y - 1.2)} Q${num(-(rAt(y) + 2.4))} ${num(y)} ${num(-(rAt(y) + 1.8))} ${num(y + 1.2)}`, pH.out, 0.6, 0.6);
     const ball = (x, y, rr) => `<circle cx="${num(x)}" cy="${num(y)}" r="${num(rr)}" fill="url(#${id('h')})" stroke="${pH.out}" stroke-width="0.75"/>` + C(x - rr * 0.35, y - rr * 0.35, rr * 0.32, '#fff', 0.7 * pH.g);
-    const stroke = (d, w) => `${S(d, pH.out, w + 1.5)}${S(d, pH.gold ? `url(#${id('h')})` : pH.c, w)}<g transform="translate(-0.35 -0.45)">${S(d, pH.hi, w * 0.34, pH.matte ? 0.45 : 0.85)}</g>`;
+    const stroke = (d, w) => `${S(d, pH.out, w + 1.5)}${S(d, pH.gold ? `url(#${id('h')})` : pH.c, w)}<g transform="translate(-0.35 -0.45)">${S(d, pH.hi, w * 0.34, Math.min(0.85, pH.g * 1.6))}</g>`;
     let art = '', pts = [];
     if (pot.handle === 'stick') {
       const y = at(hd.at[0]), x = -(rAt(y) - 3.4);
@@ -453,7 +570,7 @@ export function craftPot(pot, { fit = 'tight', decor = '', shadow = true, raw = 
   }
 
   // the spout, behind the body: its root starts inside the body, so it always touches, and flares out of it
-  const sp = SPOUTS[pot.spout];
+  const sp = cup ? null : SPOUTS[pot.spout];
   if (sp) {
     defs += tubeFill(id('s'), pS);
     const ry = at(sp.root), rx = rAt(ry) - 0.6;
@@ -480,38 +597,12 @@ export function craftPot(pot, { fit = 'tight', decor = '', shadow = true, raw = 
   }
   // fired glaze: it ran down a little and pooled darker at the foot, and the gloss shows a window
   const glazed = !raw && col.body && !pb.gold;
+  const texture = TEXTURES[pot.texture] ? pot.texture : SHAPES[pot.shape]?.tex || 'none';
+  inside += textureArt(texture, { h, rAt, maxR, r, pb });
   inside += decor;
   if (surprise) inside += surpriseArt(surprise, seed, maxR, h);
-  // bamboo's raised rings, a lotus's petals round the belly
-  const deco = BODIES[pot.shape] || {};
-  for (const sh of deco.rings || []) {
-    const y = -h * sh, R = rAt(y) + 0.4;
-    inside += S(`M${num(-R)} ${num(y)} Q0 ${num(y + R * 0.22)} ${num(R)} ${num(y)}`, pb.deep, 2.6, 0.55)
-      + S(`M${num(-R)} ${num(y - 0.9)} Q0 ${num(y - 0.9 + R * 0.22)} ${num(R)} ${num(y - 0.9)}`, '#fff', 0.8, 0.4 * Math.max(0.5, pb.g));
-  }
-  if (deco.petals) {
-    const N = deco.petals, top = -h * 0.5;
-    let dk = '', lt = '';
-    for (let i = 0; i <= N; i++) {
-      const f = -1 + 2 * i / N, x = f * maxR * 0.98, w = maxR / N * 1.05 * Math.cos(f * 1.1);
-      dk += `M${num(x - w)} -0.5 Q${num(x - w * 0.9)} ${num(top * 0.7)} ${num(x)} ${num(top)} Q${num(x + w * 0.9)} ${num(top * 0.7)} ${num(x + w)} -0.5`;
-      lt += `M${num(x - w * 0.5)} -1.5 Q${num(x - w * 0.45)} ${num(top * 0.6)} ${num(x - 0.3)} ${num(top + 1.5)}`;
-    }
-    inside += S(dk, pb.deep, 0.9, 0.6) + S(lt, '#fff', 0.6, 0.35 * Math.max(0.5, pb.g));
-  }
-  // a pumpkin's ribs
-  const ribs = BODIES[pot.shape]?.ribs;
-  if (ribs) {
-    let dk = '', lt = '';
-    for (let i = 1; i < ribs; i++) {
-      const f = -1 + 2 * i / ribs, x0 = f * r[0] * 0.8, xm = f * maxR * 1.02, x1 = f * r[5] * 0.9;
-      dk += `M${num(x0)} -1 Q${num(xm)} ${num(-h * 0.5)} ${num(x1)} ${num(-h + 0.6)}`;
-      lt += `M${num(x0 - 0.9)} -1.4 Q${num(xm - 1.2)} ${num(-h * 0.5)} ${num(x1 - 0.7)} ${num(-h + 1)}`;
-    }
-    inside += S(dk, pb.deep, 0.9, 0.5) + S(lt, '#fff', 0.7, 0.3 * Math.max(0.5, pb.g));
-  }
   inside += P(`M${num(maxR * 0.2)} 2 C${num(maxR * 1.05)} 1 ${num(maxR * 1.25)} ${num(-h * 0.5)} ${num(maxR * 0.9)} ${num(-h * 1.05)} L${num(maxR * 1.6)} ${num(-h * 1.2)} L${num(maxR * 1.6)} 4Z`, pb.deep, pb.gold ? 0 : 0.22);
-  inside += E(-maxR * 0.42, -h * 0.66, maxR * 0.26, h * 0.13, '#fff', (pb.gold ? 0.35 : 0.42) * (pb.matte ? 0.6 : 1), -24) + E(-maxR * 0.52, -h * 0.72, maxR * 0.09, h * 0.045, '#fff', 0.85 * pb.g, -24);
+  inside += E(-maxR * 0.42, -h * 0.66, maxR * 0.26, h * 0.13, '#fff', (pb.gold ? 0.35 : 0.42) * Math.min(1, pb.g * 2), -24) + E(-maxR * 0.52, -h * 0.72, maxR * 0.09, h * 0.045, '#fff', 0.85 * pb.g, -24);
   inside += S(`M${num(maxR * 0.62)} ${num(-h * 0.2)} Q${num(maxR * 0.86)} ${num(-h * 0.42)} ${num(maxR * 0.74)} ${num(-h * 0.66)}`, '#fff', 0.9, 0.28 * pb.g);
   if (glazed) {
     inside += E(0, 0.5, maxR * 1.05, h * 0.14, pb.deep, 0.4) + E(0, -h * 0.1, maxR, h * 0.06, pb.deep, 0.18);
@@ -526,9 +617,26 @@ export function craftPot(pot, { fit = 'tight', decor = '', shadow = true, raw = 
   const cr = neck.rx + 0.9, cy0 = neck.y + 0.4, cy1 = neck.y - COL;
   const gallery = `<path d="M${num(-cr)} ${num(cy1)} L${num(-cr)} ${num(cy0)} A${num(cr)} ${num(neck.ry + 0.5)} 0 0 0 ${num(cr)} ${num(cy0)} L${num(cr)} ${num(cy1)}Z" fill="${pb.c}" stroke="${pb.out}" stroke-width="0.8"/>`
     + `<ellipse cx="0" cy="${num(cy1)}" rx="${num(cr)}" ry="${num(neck.ry + 0.5)}" fill="${pb.hi}" stroke="${pb.out}" stroke-width="0.8"/>`
-    + S(`M${num(-cr + 0.8)} ${num(cy0 - 0.2)} L${num(-cr + 0.8)} ${num(cy1 + 0.6)}`, '#fff', 0.6, 0.5 * Math.max(0.4, pb.g));
-  bx.minY = Math.min(bx.minY, cy1 - 2);
-  if (!ld) {
+    + S(`M${num(-cr + 0.8)} ${num(cy0 - 0.2)} L${num(-cr + 0.8)} ${num(cy1 + 0.6)}`, '#fff', 0.6, 0.5 * pb.g);
+  if (!cup) bx.minY = Math.min(bx.minY, cy1 - 2);
+  if (cup && !withLid) {
+    // turned over for its base: the rim lies on the table, nothing of the inside shows
+  } else if (cup) {
+    // an open cup: the rim's thickness, the glazed inside, the tea (or the empty well) and a lit back edge
+    const mr = neck.rx, mry = neck.ry, my = neck.y;
+    defs += `<clipPath id="${id('m')}"><ellipse cx="0" cy="${num(my)}" rx="${num(mr - 0.7)}" ry="${num(mry - 0.5)}"/></clipPath>`;
+    let well = E(0, my, mr - 0.7, mry - 0.5, pI.lo) + E(0, my + mry * 0.7, mr * 0.9, mry * 1.1, pI.c) + E(-mr * 0.3, my - mry * 0.1, mr * 0.4, mry * 0.4, '#fff', 0.25 * pI.g);
+    if (tea) {
+      const tc = CUP_TEA[tea] || tea, ty = my + mry * 0.42;
+      well += E(0, ty, mr * 0.9, mry * 0.78, shade(tc, 0.82)) + E(0, ty + 0.3, mr * 0.84, mry * 0.66, tc)
+        + E(-mr * 0.34, ty - mry * 0.14, mr * 0.22, mry * 0.15, '#fff', 0.55);
+    }
+    front += `<g class="kp-mouth"><ellipse cx="0" cy="${num(my)}" rx="${num(mr)}" ry="${num(mry)}" fill="${pb.hi}" stroke="${pb.out}" stroke-width="0.9"/>`
+      + `<g clip-path="url(#${id('m')})">${well}</g>`
+      + `<ellipse cx="0" cy="${num(my)}" rx="${num(mr - 0.7)}" ry="${num(mry - 0.5)}" fill="none" stroke="${pb.out}" stroke-width="0.5" opacity="0.6"/>`
+      + '</g>';   // (a white glint along the back of the rim was drawn and dropped: it read as a stray line)
+    bx.minY = Math.min(bx.minY, my - mry - 1);
+  } else if (!ld) {
     front += gallery + E(0, cy1, neck.rx - 0.4, neck.ry - 0.2, '#2A1C18', 0.92);
   } else {
     defs += roundFill(id('l'), pL);
@@ -611,10 +719,10 @@ export const craftPotSVG = (pot, size = 80, opts = {}) =>
  * Pulls the body with a finger: at height `y` (body units, negative up) the side moves out by `dx` (or in),
  * most at that ring and less at its neighbours; pulling the top up (`dy` < 0 near the neck) makes it taller.
  */
-export function pullBody(b, y, dx, dy = 0) {
-  const body = cleanBody(b);
+export function pullBody(b, y, dx, dy = 0, clean = cleanBody) {
+  const body = clean(b);
   const share = Math.max(0, Math.min(1, -y / body.h));
   const r = body.r.map((v, i) => v + dx * Math.exp(-(((RING_AT[i] - share) / 0.2) ** 2)));
   const h = share > 0.75 ? body.h - dy * (share - 0.75) * 4 : body.h;
-  return cleanBody({ r, h });
+  return clean({ r, h });
 }

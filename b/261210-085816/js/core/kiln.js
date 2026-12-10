@@ -8,10 +8,18 @@
 // leaves a joke. The player names it. It can stand on the tea table in place of the vessel in use: looks
 // only, the zen still comes from the vessel bought in the shop. No materials, no levels.
 import { RULES } from './game.js';
-import { BODIES, SPOUTS, HANDLES, LIDS, KNOBS, COLOURS, cleanBody, bodyOf } from '../art/craftpot.js';
+import { BODIES, CUP_BODIES, SPOUTS, HANDLES, LIDS, KNOBS, COLOURS, TEXTURES as TEX, cleanBody, cleanCupBody, bodyOf, cupBodyOf } from '../art/craftpot.js';
 
 /** The body shapes and every part's options, in the order the carousels show them. */
 export const SHAPES = Object.keys(BODIES);
+/** Textures pressed into the body; a body shape may come with one of its own. */
+export const TEXTURES = Object.keys(TEX);
+export const textureOf = (pot) => (TEXTURES.includes(pot?.texture) ? pot.texture : (pot?.kind === 'cup' ? CUP_BODIES : BODIES)[pot?.shape]?.tex || 'none');
+/** Cups (bowls for Chinese tea, no handles; Dec 10, 2026): their own shapes, and an inside of their own colour. */
+export const CUP_SHAPES = Object.keys(CUP_BODIES);
+export const CUP_COLOUR_PARTS = ['body', 'inside'];
+export const isCup = (p) => p?.kind === 'cup';
+export const colourParts = (p) => (isCup(p) ? CUP_COLOUR_PARTS : COLOUR_PARTS);
 export const PARTS = { spout: Object.keys(SPOUTS), handle: Object.keys(HANDLES), lid: Object.keys(LIDS), knob: Object.keys(KNOBS) };
 /** The parts a teapot needs before it goes in the kiln (a knob comes with the lid). */
 export const NEEDED = ['spout', 'handle', 'lid'];
@@ -56,14 +64,18 @@ export const NAME_MAX = 24;
 const pick = (list, v, d = list[0]) => (list.includes(v) ? v : d);
 const pickOrNull = (list, v) => (list.includes(v) ? v : null);
 
-export const newDraft = () => ({
-  v: 2, step: 'shape', clay: 'zhuni', shape: 'round', body: bodyOf('round'),
+export const newCupDraft = () => ({
+  v: 2, kind: 'cup', step: 'shape', clay: 'duanni', shape: 'tulip', texture: 'none', body: cupBodyOf('tulip'),
+  parts: {}, colours: {}, marks: [], stamps: [], bands: [], seal: { shape: 'round', ch: null }, sealed: false,
+});
+export const newDraft = (kind) => (kind === 'cup' ? newCupDraft() : {
+  v: 2, step: 'shape', clay: 'zhuni', shape: 'round', texture: 'none', body: bodyOf('round'),
   parts: { spout: null, handle: null, lid: null, knob: 'ball' }, colours: {},
   marks: [], stamps: [], bands: [], seal: { shape: 'square', ch: null }, sealed: false,
 });
 export const points = (d) => d.marks.reduce((n, k) => n + k.p.length / 2, 0) + d.stamps.length * 4 + (d.bands || []).length * 6;
 /** The parts still to add before firing. */
-export const missing = (d) => NEEDED.filter((p) => !d.parts?.[p]);
+export const missing = (d) => (isCup(d) ? [] : NEEDED.filter((p) => !d.parts?.[p]));
 
 /** Valid parts from whatever was saved (a part not chosen yet stays null; the knob defaults to a ball). */
 export function cleanParts(p = {}) {
@@ -71,14 +83,15 @@ export function cleanParts(p = {}) {
   out.knob = out.knob || 'ball';
   return out;
 }
-export function cleanColours(c = {}) {
-  return Object.fromEntries(COLOUR_PARTS.filter((k) => c[k] && COLOURS[c[k]]).map((k) => [k, c[k]]));
+export function cleanColours(c = {}, kind = 'pot') {
+  return Object.fromEntries((kind === 'cup' ? CUP_COLOUR_PARTS : COLOUR_PARTS).filter((k) => c[k] && COLOURS[c[k]]).map((k) => [k, c[k]]));
 }
 
-/** About what the pot holds, in ml, from its body: 80 to 320. */
+/** About what the pot holds, in ml, from its body: 80 to 320 (a cup 20 to 150). */
 export function volume(pot) {
-  const b = cleanBody(pot.body);
+  const b = isCup(pot) ? cleanCupBody(pot.body) : cleanBody(pot.body);
   const v = b.r.reduce((a, r) => a + r * r, 0) / 6 * b.h;
+  if (isCup(pot)) return Math.round(Math.max(20, Math.min(150, v / 70)) / 5) * 5;
   return Math.round(Math.max(80, Math.min(320, v / 95)) / 10) * 10;
 }
 
@@ -127,6 +140,7 @@ function upgrade(o, draft = false) {
 
 export function kilnOf(s) {
   const k = (s.kiln = s.kiln || { pots: [], firing: null, look: null, made: 0 });
+  if (!Array.isArray(k.cupLooks)) k.cupLooks = [null, null, null];
   if (k.pots.some((p) => p.v !== 2) || (k.firing && k.firing.pot.v !== 2) || (k.draft && k.draft.v !== 2)) {
     k.pots = k.pots.map((p) => upgrade(p));
     if (k.firing) k.firing.pot = upgrade(k.firing.pot);
@@ -136,27 +150,29 @@ export function kilnOf(s) {
 }
 
 /** Why the draft can't go in now, or null. */
-export function cantFire(s, now) {
+export function cantFire(s, now, draft = kilnOf(s).draft) {
   const k = kilnOf(s);
   if (k.firing) return 'busy';
   if (k.pots.length >= MAX_POTS) return 'full';
-  if (k.draft && missing(k.draft).length) return 'parts';
+  if (draft && missing(draft).length) return 'parts';
   if (s.zen < firePrice()) return 'zen';
   return null;
 }
 
 /** Puts a draft in the kiln: pays, and fixes what the kiln will do to it (a seeded surprise). */
 export function fire(s, draft, now, rand = Math.random) {
-  const why = cantFire(s, now) || (missing(draft).length ? 'parts' : null);
+  const why = cantFire(s, now, draft);
   if (why) return { ok: false, reason: why };
   const k = kilnOf(s);
   s.zen -= firePrice();
   k.made = (k.made || 0) + 1;
-  const parts = cleanParts(draft.parts);
+  const cup = isCup(draft);
+  const parts = cup ? {} : cleanParts(draft.parts);
   const seal = draft.seal || {};
   const pot = {
     v: 2, id: `k${now.toString(36)}`, no: k.made, clay: CLAYS[draft.clay] ? draft.clay : 'zhuni',
-    shape: pick(SHAPES, draft.shape, 'round'), body: cleanBody(draft.body), parts, colours: cleanColours(draft.colours),
+    ...(cup ? { kind: 'cup', shape: pick(CUP_SHAPES, draft.shape, 'tulip'), body: cleanCupBody(draft.body) } : { shape: pick(SHAPES, draft.shape, 'round'), body: cleanBody(draft.body) }),
+    texture: textureOf(draft), parts, colours: cleanColours(draft.colours, cup ? 'cup' : 'pot'),
     marks: (draft.marks || []).filter((x) => TOOLS.includes(x.t) && colourOk(x.c) && x.p?.length >= 2)
       .map((x) => ({ t: x.t, c: x.t === 'carve' ? null : x.c, w: x.w, p: x.p.slice() })),
     stamps: (draft.stamps || []).map(({ k: kind, x, y, s: sc, c }) => ({ k: pick(STAMPS, kind), x, y, s: sc, c: colourOk(c) ? c || null : null })),
@@ -194,15 +210,25 @@ export function setName(s, id, name) {
 
 /** "Three mountains in a row" (三山齐): upside down, the spout's tip, the rim and the handle's top touch the
  *  table together. Spouts here are always level with the rim; a handle that rises to it is the third. */
-export const threeMountains = (pot) => ['ear', 'loop'].includes(pot.parts?.handle);
+export const threeMountains = (pot) => !isCup(pot) && ['ear', 'loop'].includes(pot.parts?.handle);
 
 /** Shows a pot of one's own on the tea table in place of the vessel (null: the vessel itself). */
 export function setLook(s, id) {
   const k = kilnOf(s);
-  if (id != null && !k.pots.some((p) => p.id === id)) return false;
+  if (id != null && !k.pots.some((p) => p.id === id && !isCup(p))) return false;
   k.look = id;
   return true;
 }
+/** A cup of one's own on the table in place of the cup at a place (0–2): looks only, that cup still earns. */
+export function setCupLook(s, id, place) {
+  const k = kilnOf(s);
+  if (id != null && !k.pots.some((p) => p.id === id && isCup(p))) return false;
+  if (id != null) k.cupLooks = k.cupLooks.map((x) => (x === id ? null : x));
+  if (place >= 0 && place < 3) k.cupLooks[place] = id;
+  return true;
+}
+export const cupLookAt = (s, i) => { const k = s.kiln; const id = k?.cupLooks?.[i]; return id ? k.pots.find((p) => p.id === id) || null : null; };
+export const cupPlaceOf = (s, id) => (s.kiln?.cupLooks || []).indexOf(id);
 export const lookPot = (s) => { const k = s.kiln; return k && k.look ? kilnOf(s).pots.find((p) => p.id === k.look) || null : null; };
 
 /** Lets a pot go (the player's own choice, from its card). */
@@ -211,5 +237,6 @@ export function breakPot(s, id) {
   const n = k.pots.length;
   k.pots = k.pots.filter((p) => p.id !== id);
   if (k.look === id) k.look = null;
+  k.cupLooks = k.cupLooks.map((x) => (x === id ? null : x));
   return k.pots.length < n;
 }
