@@ -59,11 +59,14 @@ export const BODIES = {
  *  neck, tip]; `bulb`, how far along the bulb runs (a share of the spout); `line` from the root R (on the
  *  body's outline) to the tip T. */
 export const SPOUTS = {
-  straight: { name: 'Straight', root: 0.46, reach: 11, w: [15, 6.8, 5.8], bulb: 0.55, line: (R, T) => [R, [R[0] + 5.4, R[1] - 3.4], T] },
-  curve: { name: 'Curve', root: 0.4, reach: 12, w: [15, 6.4, 5.6], bulb: 0.52, line: (R, T) => [R, [R[0] + 6.4, R[1] - 1.2], [T[0] - 3.4, T[1] + 4.6], T] },
+  // the main four are small, like real Yixing spouts (the user's photos, Dec 10, 2026): a wide root, a quick
+  // taper and a small mouth, short and steep. Straight as on a Xi Shi, one bend as on a Fang Gu, two bends
+  // (二弯), and short as on a Shi Piao. Swan and Trumpet stay as they were, for fun.
+  straight: { name: 'Straight', root: 0.6, reach: 6.2, w: [9.4, 5.4, 3.7], bulb: 0.34, line: (R, T) => [R, [R[0] + 3.4, R[1] - 3.2], T] },
+  curve: { name: 'Curve', root: 0.58, reach: 7.4, w: [9.2, 5, 3.6], bulb: 0.3, line: (R, T) => [R, [R[0] + 3.4, R[1] - 3], [T[0] - 1.4, T[1] + 3.2], T] },
+  long: { name: 'Two bends', root: 0.56, reach: 8, w: [9, 4.8, 3.5], bulb: 0.3, line: (R, T) => [R, [R[0] + 3.8, R[1] - 3.2], [T[0] - 2.4, T[1] + 3.6], T] },
+  stubby: { name: 'Short', root: 0.62, reach: 4.6, w: [10, 6.2, 4.4], bulb: 0.4, line: (R, T) => [R, [R[0] + 2.6, R[1] - 2.6], T] },
   swan: { name: 'Swan', root: 0.32, reach: 12.5, w: [14.5, 6.2, 5.4], bulb: 0.48, line: (R, T) => [R, [R[0] + 7, R[1] - 0.4], [R[0] + 10.4, (R[1] + T[1]) / 2 + 1.4], [T[0] - 3.6, T[1] + 2.2], T] },
-  long: { name: 'Long', root: 0.3, reach: 14.5, w: [14, 6, 5], bulb: 0.42, line: (R, T) => [R, [R[0] + 7.5, R[1] - 2.6], [T[0] - 5.4, T[1] + 3.6], T] },
-  stubby: { name: 'Stubby', root: 0.58, reach: 8.5, w: [16, 9.4, 7.8], bulb: 0.6, line: (R, T) => [R, [R[0] + 5, R[1] - 2], T] },
   trumpet: { name: 'Trumpet', root: 0.4, reach: 12, w: [14.5, 6.2, 5.2], bulb: 0.5, flare: 2.4, line: (R, T) => [R, [R[0] + 7, R[1] - 1.4], [T[0] - 3.4, T[1] + 3.6], T] },
 };
 

@@ -239,7 +239,7 @@ function askBubble(x0, y0) {
  * Today's guest (js/core/guests.js) on a little cushion: before tea, a bubble with a cup asks for one;
  * after it, a full cup stands beside them. `liquor` is the served tea's colour.
  */
-export function guestSVG(g, liquor, room = { feet: GUEST_AT[1], top: 0, h: 99 }) {
+export function guestSVG(g, liquor, room = { feet: GUEST_AT[1], top: 0, h: 99 }, bowl = null) {
   if (!g) return '';
   const x = GUEST_AT[0], y = room.feet, h = Math.min(GUEST_H[g.id] || 40, room.h);
   const [c1, c2, trim] = GUEST_CUSHION[g.id] || GUEST_CUSHION.bird;
@@ -248,9 +248,18 @@ export function guestSVG(g, liquor, room = { feet: GUEST_AT[1], top: 0, h: 99 })
     <path d="M${x - 31} ${y - 1.6} a31 5.6 0 0 0 62 0" fill="none" stroke="${trim}" stroke-width="0.9" opacity="0.85"/>
     <ellipse cx="${x - 9}" cy="${y - 3}" rx="12" ry="1.6" fill="#FFFFFF" opacity="0.22"/>`;
   out += `<g class="guest-bob">${A.guestShapes(g.id, x, y - 1, h)}</g>`;
+  // A bowl Bun made for this guest (js/core/presents.js) stands beside them in place of the clay cup (the
+  // user's idea), from the moment it's given; it fills when they have tea.
+  const own = bowl;
+  if (own) {
+    const r = kilnPot(own, { fit: 'fixed', shadow: false, line: 0.5, tea: g.served ? liquor : null });
+    const q = Math.min(0.66, 12.5 / r.maxR, 24 / r.h) / r.k, cx = x + 24, base = y + 2;
+    out += `<g transform="translate(${n2(cx - r.ox * q)} ${n2(base - r.oy * q + 0.6)}) scale(${n2(q)})">${r.shapes}</g>`;
+    if (g.served) { const top = base - r.h * r.k * q; out += `<path d="M${n2(cx - 4)} ${n2(top - 3)} q-1.3 -2.1 0 -4.2 M${n2(cx + 1)} ${n2(top - 3)} q-1.3 -2.1 0 -4.2" fill="none" stroke="#fff" stroke-width="0.8" stroke-linecap="round" opacity="0.6"/>`; }
+  }
   if (g.served) {
     const k = 0.42;
-    out += `<g transform="translate(${x + 24 - 30 * k} ${y + 2 - 48 * k}) scale(${k})">${A.cupShapes(BY_ID.cup.clay, { liquor, steam: true })}</g>`;
+    if (!own) out += `<g transform="translate(${x + 24 - 30 * k} ${y + 2 - 48 * k}) scale(${k})">${A.cupShapes(BY_ID.cup.clay, { liquor, steam: true })}</g>`;
   } else {
     const [ax, ay] = ASK_AT[g.id] || [24, -4], bx = x + ax, by = Math.max(y - h + ay, (room.top || 0) + 2);
     out += `<g class="guest-ask">${askBubble(bx - 4, by - 4)}</g>`;

@@ -31,6 +31,7 @@ import * as DE from './ui/decor.js';
 import { greenhouseSheet } from './ui/greenhouse.js';
 import { kilnSheet } from './ui/kiln.js';
 import * as KL from './core/kiln.js';
+import * as PR from './core/presents.js';
 import * as TD from './ui/teaday.js';
 import { brewHeading } from './ui/brew.js';
 import * as PL from './places.js';
@@ -339,7 +340,7 @@ export function renderScene() {
   $('cupHits').innerHTML = SC.cupHits(state);
   const guest = guestHere();
   const room = guestRoom();
-  $('guestLayer').innerHTML = SC.guestSVG(guest, guest && guest.served ? A.liquorOf(BY_ID.tea[guest.served]) : null, room);
+  $('guestLayer').innerHTML = SC.guestSVG(guest, guest && guest.served ? A.liquorOf(BY_ID.tea[guest.served]) : null, room, guest && PR.bowlFor(state, guest.id));
   $('guestHit').hidden = !guest;
   if (guest) Object.assign($('guestHit').style, { top: `${room.feet - room.h - 6}px`, height: `${room.h + 16}px` });
   if (guest) $('guestHit').setAttribute('aria-label', tc(GU.GUEST[guest.id].name));
@@ -774,6 +775,15 @@ async function boot() {
   // ?guestLeaves=10: the guest on the deck leaves in that many seconds (to try a leaving).
   if (params.has('guestLeaves') && state.guest) state.guest.leaves = now() + 1000 * (Number(params.get('guestLeaves')) || 0);
   // ?guest=panda brings that guest today (with ?days and ?teas, since guests come from the second day of tea).
+  // ?kpots=1 puts three fired pieces on the kiln's shelf, one to each guest's taste (to try presents).
+  if (params.has('kpots')) {
+    const samples = [
+      { shape: 'round', parts: { spout: 'curve', handle: 'bamboo', lid: 'dome', knob: 'ball' }, colours: { body: 'milk', spout: 'ink', handle: 'ink', lid: 'ink', knob: 'ink' } },
+      { kind: 'cup', shape: 'lotus', colours: { body: 'teal', inside: 'milk' }, bands: [{ k: 'waves', y: 0.5, s: 1, c: 'milk' }] },
+      { shape: 'pear', parts: { spout: 'straight', handle: 'loop', lid: 'dome', knob: 'ball' }, colours: { body: 'sky', spout: 'sky', handle: 'sky', lid: 'cobalt', knob: 'milk' }, stamps: [{ k: 'plum', x: -6, y: 14, s: 1.2, c: 'rose' }] },
+    ];
+    samples.forEach((d, i) => { state.zen += KL.firePrice(); KL.fire(state, { ...KL.newDraft(d.kind), ...d }, now() - 1e7 + i * 1000); KL.takeOut(state, now()); });
+  }
   if (params.has('guest') && GU.GUEST[params.get('guest')]) { state.guest = null; state.guestDay = null; const g = GU.guestToday(state, now()); if (g) { GU.entry(state, g.id).visits -= 1; g.id = params.get('guest'); g.wish = GU.GUEST[g.id].wishes[0]; GU.entry(state, g.id).visits += 1; } }
   // ?robe=dragon puts that robe on (to look at the legendary ones).
   if (params.has('robe') && BY_ID.robe[params.get('robe')]) { const r = params.get('robe'); if (!state.robes.includes(r)) state.robes.push(r); state.outfit.robe = r; }

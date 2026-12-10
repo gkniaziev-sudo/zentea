@@ -196,7 +196,9 @@ export const owns = (s, kind, id) =>
 export const FRIEND_LEVELS = [5, 15, 30];
 export const FRIEND_PAY = [1, 1.5, 1.75, 2];
 export const GIFTS_FOR_ITEM = 10;
-export const friendLevel = (s, id) => FRIEND_LEVELS.filter((n) => (s.guestBook?.[id]?.served || 0) >= n).length;
+/** Friendship points: teas together, and the warmth of Bun's presents (js/core/presents.js). */
+export const friendPoints = (s, id) => (s.guestBook?.[id]?.served || 0) + (s.guestBook?.[id]?.warmth || 0);
+export const friendLevel = (s, id) => FRIEND_LEVELS.filter((n) => friendPoints(s, id) >= n).length;
 export const giftsOf = (s, id) => s.guestBook?.[id]?.gifts || 0;
 /** Never sold: earned by days, Bun's level, a friendship or a guest's gifts. */
 export const isEarned = (it) => !!(it && (it.earnedDays || it.earnedLevel != null || it.earnedGuest || it.earnedGifts));

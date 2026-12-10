@@ -45,7 +45,7 @@ const STEPS = [
 /** Names under the cards; English keys are unique, so the Russian can differ by part. */
 const PART_NAMES = {
   body: { round: 'Ball', squat: 'Squat', pear: 'Pear', drum: 'Drum', bell: 'Bell', tall: 'Tower', gourd: 'Gourd', egg: 'Egg', xishi: 'Xi Shi', shipiao: 'Shi Piao', fanggu: 'Fang Gu', panhu: 'Pan Hu', bamboo: 'Bamboo', lotus: 'Lotus', duoqiu: 'Three balls' },
-  spout: { straight: 'Straight', curve: 'Curve', swan: 'Swan neck', long: 'Long', stubby: 'Stubby', trumpet: 'Trumpet' },
+  spout: { straight: 'Straight', curve: 'Curve', long: 'Two bends', stubby: 'Short', swan: 'Swan neck', trumpet: 'Trumpet' },
   handle: { loop: 'Loop', ear: 'Ear', round: 'Hoop', square: 'Angular', stick: 'Side handle', crescent: 'Crescent', inverted: 'Inverted ear', triangle: 'Triangle', bamboo: 'Bamboo' },
   cup: { tulip: 'Tulip', bowl: 'Wide bowl', bell: 'Bluebell', cylinder: 'Cylinder', cone: 'Hat', round: 'Round', tall: 'Aroma cup', lotus: 'Lotus', barrel: 'Barrel' },
   lid: { dome: 'Dome', flat: 'Flat', tall: 'High dome', hat: 'Hat', flower: 'Petals' },
@@ -71,7 +71,7 @@ const LINES = {
   pull: ['b', 'Stretch it! Like dough in the morning.'],
   'body:gourd': ['b', 'Two balls. Me after lunch.'],
   'body:pear': ['c', 'Mrr. A pear. Looks pricey.'],
-  'spout:long': ['c', 'Mrr, long. Pours to the neighbours.'],
+  'spout:long': ['c', 'Two bends. Like my tail when I sleep.'],
   'spout:trumpet': ['b', 'A trumpet! Does it toot?'],
   'spout:straight': ['c', 'Straight, like my tail near coins.'],
   'handle:stick': ['b', 'A side handle! Pour with one hand.'],
