@@ -4,6 +4,7 @@
 // or pressed into the clay (dark in the hollow, lit on the lower edge). The seal is pressed into the base and
 // shows only when the pot is turned over (`baseSVG`). Raw it's pale bare clay; fired, the clay is darker.
 import { craftPot, CLAYS as CLAY, COLOURS, rawGlaze } from './craftpot.js';
+import { BRUSH_STAMPS } from './stamps.js';
 
 const n1 = (v) => Math.round(v * 10) / 10;
 const n2 = (v) => Math.round(v * 100) / 100;
@@ -41,6 +42,8 @@ const STAMP = {
   lotus: (c) => `<path d="M0 -6.4 C2.2 -3.4 2.2 1 0 3.4 C-2.2 1 -2.2 -3.4 0 -6.4Z M-0.9 3.6 C-4.8 2.6 -6.2 -1.4 -5.8 -3.8 C-3.2 -3 -1.2 -0.4 -0.9 3.6Z M0.9 3.6 C4.8 2.6 6.2 -1.4 5.8 -3.8 C3.2 -3 1.2 -0.4 0.9 3.6Z M-0.6 4 C-4.2 4.6 -7.2 3 -7.6 0.8 C-4.8 0.4 -2 1.8 -0.6 4Z M0.6 4 C4.2 4.6 7.2 3 7.6 0.8 C4.8 0.4 2 1.8 0.6 4Z M-3 4.8 H3 L2.2 6.2 H-2.2Z" fill="${c}"/>`,
   cat: (c) => `<path fill-rule="evenodd" d="M-6 5.4 C-7.2 0.6 -6.6 -2.6 -5.6 -3.8 L-5.2 -7 L-2 -4.6 C-0.7 -5 0.7 -5 2 -4.6 L5.2 -7 L5.6 -3.8 C6.6 -2.6 7.2 0.6 6 5.4 C3 6.8 -3 6.8 -6 5.4Z M-4 0.2 Q-2.7 -1.2 -1.4 0.2 Q-2.7 -0.5 -4 0.2Z M1.4 0.2 Q2.7 -1.2 4 0.2 Q2.7 -0.5 1.4 0.2Z M-0.7 1.6 H0.7 L0 2.4Z M-1.8 3.2 Q-0.9 4.2 0 3.2 Q0.9 4.2 1.8 3.2 Q0.9 3.8 0 3 Q-0.9 3.8 -1.8 3.2Z" fill="${c}"/>`,
   bun: (c) => `<path fill-rule="evenodd" d="M-6.6 5 C-7.6 -1 -3.8 -5.2 0 -5.6 C3.8 -5.2 7.6 -1 6.6 5 C3.2 6.4 -3.2 6.4 -6.6 5Z M0 -5 L-1.8 -2.4 L0 -3.4 L1.8 -2.4Z M-2.4 0.6 a0.8 0.8 0 1 0 0.01 0Z M2.4 0.6 a0.8 0.8 0 1 0 0.01 0Z M-1.2 2.4 Q0 3.6 1.2 2.4 Q0 3 -1.2 2.4Z" fill="${c}"/>`,
+  // painted with a brush since Dec 10, 2026 (js/art/stamps.js); the silhouettes above stay for reference
+  ...BRUSH_STAMPS,
   tea: (c) => `<text y="4.8" font-size="14" text-anchor="middle" font-family="${BRUSH_FONT}" fill="${c}">茶</text>`,
   zen: (c) => `<text y="4.8" font-size="14" text-anchor="middle" font-family="${BRUSH_FONT}" fill="${c}">禅</text>`,
 };

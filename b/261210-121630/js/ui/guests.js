@@ -22,7 +22,7 @@ import { COIN } from './shop.js';
 export function friendLine(s, id) {
   const left = GU.toNextLevel(s, id), lv = friendLevel(s, id);
   if (!left) return t(GU.FRIEND_NAMES[lv]);
-  return t(`{n} more {teas} to ${GU.FRIEND_NAMES[lv + 1]}`, { n: left, teas: plural(left, ['tea', 'teas'], ['чай', 'чая', 'чаёв']) });
+  return t('Friendship {a} / {b} · next: “{level}”', { a: friendPoints(s, id), b: FRIEND_LEVELS[lv], level: t(GU.FRIEND_NAMES[lv + 1]) });
 }
 
 const CHECK = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4 10.5 L8.2 14.5 L16 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -198,7 +198,7 @@ export function guestSheet(el, ctx) {
       <div class="gu-row-likes">${t(who.likes)} ${t(PR.TASTES[id].taste)}</div>
       <div class="gu-stats">${stat(t('visits'), e.visits || 0)}${stat(t('teas together'), e.served || 0)}${stat(t(who.gift), e.gifts || 0)}</div>
       ${fav ? `<div class="gu-row-stats">${t('Favourite: {tea}', { tea: tc(fav.name) })}</div>` : ''}
-      ${left ? `<div class="gu-to-friend">${t('“{level}” after {n} more teas', { level: t(GU.FRIEND_NAMES[level + 1]), n: left })}</div>` : ''}
+      ${left ? `<div class="gu-to-friend">${friendLine(s, id)}</div>` : ''}
       ${home(s, id)}
       <div class="dy-kicker gu-gifts-head">${t('Gifts of friendship')}</div>
       ${rewards(s, id)}

@@ -38,7 +38,7 @@ export const CLAYS = {
 /** Painting: a brush in any colour, or carving into the clay. Stamps take the brush's colour or are pressed. */
 export const TOOLS = ['paint', 'carve'];
 export const BRUSHES = [0.8, 1.6, 2.8, 4.4];
-export const STAMP_SIZE = [0.4, 1.8];
+export const STAMP_SIZE = [0.4, 2.4];
 export const STAMPS = ['cloud', 'crane', 'bamboo', 'plum', 'koi', 'wave', 'mountain', 'moon', 'leaf', 'lotus', 'cat', 'bun', 'tea', 'zen'];
 /** Patterns that wrap round the body as a band; a pot takes up to eight. */
 export const BANDS = ['dots', 'zigzag', 'waves', 'scales', 'flowers', 'stripes'];
@@ -105,13 +105,13 @@ export function volume(pot) {
 // shape and parts, in bare clay, their strokes moved into the body's units.
 const OLD_SHAPES = {
   xishi: ['xishi', 'curve', 'inverted', 'inset', 'ball'], shipiao: ['shipiao', 'straight', 'triangle', 'pressed', 'bridge'],
-  fanggu: ['fanggu', 'curve', 'ear', 'pressed', 'button'], panhu: ['panhu', 'straight', 'ear', 'inset', 'flat'],
+  fanggu: ['fanggu', 'long', 'ear', 'pressed', 'button'], panhu: ['panhu', 'stubby', 'ear', 'inset', 'flat'],
   bamboo: ['bamboo', 'bamboo', 'bamboo', 'pressed', 'bamboo'], lotus: ['lotus', 'curve', 'ear', 'pressed', 'bud'],
   dragon: ['xishi', 'curve', 'ear', 'pressed', 'ball'], celadon: ['panhu', 'curve', 'ear', 'pressed', 'ball'],
 };
 const V1 = {
   body: { xishi: 'xishi', shipiao: 'shipiao', fanggu: 'fanggu', panhu: 'panhu', bamboo: 'bamboo', lotus: 'lotus', duoqiu: 'duoqiu', pear: 'pear' },
-  spout: { straight: 'straight', curve: 'curve', swan: 'swan', three: 'long', duck: 'stubby', bamboo: 'straight' },
+  spout: { straight: 'straight', curve: 'curve', swan: 'swan', three: 'long', duck: 'stubby', bamboo: 'bamboo' },
   handle: { ear: 'ear', inverted: 'inverted', triangle: 'triangle', bamboo: 'bamboo', overhead: 'loop' },
   lid: { pressed: 'dome', inset: 'flat', cut: 'dome' },
   knob: { ball: 'ball', button: 'button', flat: 'button', bridge: 'ring', bud: 'bud', bamboo: 'bud', toad: 'ball', bun: 'bun' },
