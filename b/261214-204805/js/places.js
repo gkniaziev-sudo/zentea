@@ -5,6 +5,8 @@
 // then a short line from Bun.
 // The art is generated into js/art/places/<place>-<day|night>.js by tools/gen_places.py and loaded
 // only when shown. What moves is a pure function of the clock, drawn from js/ambient.js's frame.
+import { nightSky, fireflies } from './night.js';
+import { terraceSky, ridge, cloudMotion, cityArt, garden, lampLight } from './scenery.js';
 import { sceneLight } from './light.js';
 import { valleyFront } from './valley.js';
 import { woodFront } from './wood.js';
@@ -24,7 +26,19 @@ export const PLACE = Object.fromEntries(PLACES.map((p) => [p.id, p]));
 
 // The terrace's front art with the valley redrawn (js/valley.js) wood on the deck, railing and beams (js/wood.js) and the arch's carved band (js/walls.js), made once.
 const fronts = {};
-export const terraceFront = (night) => (fronts[night ? 'n' : 'd'] ??= wallsFront(woodFront(valleyFront(night ? TERRACE_NIGHT_FRONT : TERRACE_DAY_FRONT, night), night), night));
+export function terraceBack(night) {
+  const sky = terraceSky(night ? TERRACE_NIGHT_BACK : TERRACE_DAY_BACK, night);
+  return night ? sky.replace('</svg>', nightSky + '</svg>') : sky;
+}
+export function terraceFront(night) {
+  const key = night ? 'n' : 'd';
+  if (!fronts[key]) {
+    const art = ridge(night ? TERRACE_NIGHT_FRONT : TERRACE_DAY_FRONT, night);
+    const front = wallsFront(woodFront(valleyFront(art, night), night), night);
+    fronts[key] = night ? front.replace(/<\/svg>$/, fireflies + '</svg>') : front;
+  }
+  return fronts[key];
+}
 export const isOpen = (s, id) => s.days.length >= (PLACE[id] || PLACES[0]).days;
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -35,9 +49,10 @@ const NS = 'http://www.w3.org/2000/svg';
 let shown = null;     // { id, night, art, slots: {name: element} }
 let mounting = 0;
 
-function load(id, night) {
+export async function load(id, night) {
   const p = PLACE[id];
-  return import(`./art/places/${p.module}-${night ? 'night' : 'day'}.js`);
+  const art = await import(`./art/places/${p.module}-${night ? 'night' : 'day'}.js`);
+  return cityArt(art, id, night);
 }
 
 /** Starts loading a place's art early (the places sheet calls it for open places). */
@@ -85,7 +100,7 @@ export async function mount(stage, id, night, state) {
   for (const p of PLACES) stage.classList.toggle(`place-${p.id}`, p.id === id);
   if (id === 'terrace') {
     // Both times of day stay in the page, as before places: CSS shows the one in use.
-    back.innerHTML = `<div class="layer scene day">${TERRACE_DAY_BACK}</div><div class="layer scene night">${TERRACE_NIGHT_BACK}</div>`;
+    back.innerHTML = `<div class="layer scene day">${terraceBack(false)}</div><div class="layer scene night">${terraceBack(true)}</div>`;
     front.innerHTML = `<div class="layer scene day">${terraceFront(false)}</div><div class="layer scene night">${terraceFront(true)}</div>`;
     lanterns.innerHTML = `${floorGlow('terrace', ['day', 'night'])}<div class="layer scene day lanterns">${LANTERNS_DAY}</div><div class="layer scene night lanterns">${LANTERNS_NIGHT}</div>`;
   } else {
@@ -100,7 +115,7 @@ export async function mount(stage, id, night, state) {
   if (lo) lo.innerHTML = light.over;
   const slots = {};
   for (const el of front.querySelectorAll('.place-slot')) slots[el.dataset.slot] = el;
-  shown = { id, night, art, slots, data: art ? art.DATA : null };
+  shown = { id, night, art, slots, drift: cloudMotion(back), data: art ? art.DATA : null };
   build(state);
   return true;
 }
@@ -158,12 +173,12 @@ function drawRoom() {
   const st = data.styles, r = room;
   const [x, y, w, h] = data.window;
   const clip = `<defs><clipPath id="thWin"><rect x="${x}" y="${y}" width="${w}" height="${h}"/></clipPath></defs>`;
-  slots.thWall.innerHTML = clip + (st.walls[r.thWall] || '') + `<g clip-path="url(#thWin)">${st.gardens[r.thWindow] || ''}</g>`;
+  slots.thWall.innerHTML = clip + (st.walls[r.thWall] || '') + `<g clip-path="url(#thWin)">${garden(st.gardens[r.thWindow] || '', r.thWindow, night)}</g>`;
   slots.thFrame.innerHTML = (st.frames[`${r.thFrame}.${r.thShelves}`] || '') + (st.toppers[r.thTopper] || '') + (st.ceilings[r.thShelves] || '') + (st.shelves[r.thShelves] || '');
   slots.thLower.innerHTML = data.keepsakes + data.glow + (st.floors[r.thFloor] || '') + (st.cabinets[r.thShelves] || '') + (st.plants[r.thPlants] || '');
   // The two lamps sway on their cords like the Moon terrace's lanterns (iOS PalaceLantern).
   data.lampTies.forEach(([tx, ty], i) => {
-    slots[`lamp${i}`].innerHTML = `<g class="sway-lantern" style="transform-origin:${tx}px ${ty}px;animation-duration:${(5.8 + 1.4 * i).toFixed(1)}s;animation-delay:-${(2.3 * i).toFixed(1)}s">${st[`lamps${i}`][r.thLamps] || ''}</g>`;
+    slots[`lamp${i}`].innerHTML = `<g class="sway-lantern" style="transform-origin:${tx}px ${ty}px;animation-duration:${(5.8 + 1.4 * i).toFixed(1)}s;animation-delay:-${(2.3 * i).toFixed(1)}s">${st[`lamps${i}`][r.thLamps] || ''}${lampLight(i, night)}</g>`;
   });
   // What falls past the window: rain, snow or petals (iOS FallingPastWindow), clipped to the glass.
   const kind = r.thWindow;
@@ -278,8 +293,10 @@ const f1 = (v) => v.toFixed(1), f2 = (v) => v.toFixed(2);
 
 /** Draws what moves for the time `t` (seconds). Called at 30 fps by js/ambient.js. */
 export function tick(t, force = false) {
-  if (!shown || !shown.art) return;
+  if (!shown) return;
   const still = reduce.matches;
+  shown.drift(t, still);
+  if (!shown.art) return;
   const { id, slots, data } = shown;
   if (id === 'hongKong') {
     // HarbourBoats: the junk and the Star Ferry cross the harbour in opposite directions.

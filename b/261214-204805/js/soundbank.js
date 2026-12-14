@@ -391,7 +391,50 @@ function toBuffer(ctx, key, make, rate) {
   return buf;
 }
 export const effect = (ctx, name) => (EFFECTS[name] ? toBuffer(ctx, `e:${name}`, EFFECTS[name], EFFECT_RATE) : null);
-export const loop = (ctx, name) => toBuffer(ctx, `l:${name}`, LOOPS[name], LOOP_RATE);
+export const loopSamples = name => LOOPS[name]();
+
+// Keep at most one worker alive, even when the first tap requests both wind and
+// music. Reuse an in-flight job when switching back to a place during synthesis.
+const loops = new Map();
+let queue = Promise.resolve();
+let workerUnavailable = false;
+
+function prepareLoop(name) {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL('./loop-worker.js', import.meta.url), { type: 'module' });
+    const timer = setTimeout(fail, 10000);
+    function finish() {
+      clearTimeout(timer);
+      worker.terminate();
+    }
+    function fail() {
+      finish();
+      reject(new Error('Audio worker unavailable'));
+    }
+    worker.onerror = event => { event.preventDefault(); fail(); };
+    worker.onmessageerror = fail;
+    worker.onmessage = event => { finish(); resolve(event.data); };
+    worker.postMessage(name);
+  });
+}
+
+export function loop(ctx, name) {
+  if (!loops.has(name)) {
+    const job = queue.then(async () => {
+      let samples;
+      if (!workerUnavailable) {
+        try { samples = await prepareLoop(name); }
+        catch { workerUnavailable = true; }
+      }
+      // Older WebViews may block module workers. Yield between fallback loops.
+      if (!samples) await new Promise(resolve => setTimeout(resolve, 50));
+      return toBuffer(ctx, `l:${name}`, () => samples ?? loopSamples(name), LOOP_RATE);
+    });
+    loops.set(name, job);
+    queue = job.catch(() => loops.delete(name));
+  }
+  return loops.get(name);
+}
 export const note = (ctx, index) => {
   const i = Math.min(Math.max(index, 0), SCALE.length - 1);
   return toBuffer(ctx, `n:${i}`, () => pluck(SCALE[i]), EFFECT_RATE);
