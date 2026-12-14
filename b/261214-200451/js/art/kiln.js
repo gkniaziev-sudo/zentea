@@ -93,14 +93,15 @@ function coloured(art, c, base, raw) {
 export const bandMark = (b, base, raw = false) => coloured((col) => bandShapes(b.k, b.y, b.s || 1, col), b.c, base, raw);
 /** A band's swatch for its button: the pattern across a small square. */
 export const bandSwatch = (kind, c) => `<g transform="translate(0 0)">${bandShapes(kind, 0, 1.6, c)}</g>`;
-/** A stamp: in a colour, raised a little; or with no colour, pressed into the body. */
+/** A stamp: in a colour, raised a little; or with no colour, pressed into the body. Turned by `r` degrees and
+ *  mirrored when `f` (since the stamps became stickers, Dec 10, 2026); its shadow keeps falling down-right. */
 export function stampMark(m, base, raw = false) {
-  const inner = m.c && raw
-    ? `<g transform="translate(0.35 0.4)" opacity="0.35">${stampShapes(m.k, shade(rawGlaze(m.c), 0.6))}</g>${stampShapes(m.k, rawGlaze(m.c))}`
-    : m.c
-    ? `<g transform="translate(0.45 0.5)" opacity="0.45">${stampShapes(m.k, shade(COLOURS[m.c] || COLOURS.milk, 0.5))}</g>${stampShapes(m.k, m.c === 'gold' ? '#E2AE3E' : COLOURS[m.c] || COLOURS.milk)}`
-    : pressed(m.k, base);
-  return `<g transform="translate(${m.x} ${m.y}) scale(${m.s || 1})">${inner}</g>`;
+  const s = m.s || 1;
+  const T = (dx, dy) => `translate(${n2(m.x + dx * s)} ${n2(m.y + dy * s)})${m.r ? ` rotate(${n1(m.r)})` : ''} scale(${m.f ? -s : s} ${s})`;
+  const lay = (dx, dy, o, c) => `<g transform="${T(dx, dy)}"${o < 1 ? ` opacity="${o}"` : ''}>${stampShapes(m.k, c)}</g>`;
+  if (m.c && raw) return lay(0.35, 0.4, 0.35, shade(rawGlaze(m.c), 0.6)) + lay(0, 0, 1, rawGlaze(m.c));
+  if (m.c) return lay(0.45, 0.5, 0.45, shade(COLOURS[m.c] || COLOURS.milk, 0.5)) + lay(0, 0, 1, m.c === 'gold' ? '#E2AE3E' : COLOURS[m.c] || COLOURS.milk);
+  return lay(0.45, 0.5, 0.7, mix(base, '#ffffff', 0.35)) + lay(0, 0, 1, shade(base, 0.6));
 }
 
 /** Everything painted on the body, in its units. */
