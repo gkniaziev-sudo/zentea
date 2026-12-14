@@ -109,13 +109,38 @@ const mist = (k, cx, cy, rx, ry, o = 1) => `<ellipse cx="${cx}" cy="${cy}" rx="$
 const SLOPE_L = 'M44 284 C58 290 72 330 84 400 C96 450 120 506 160 528';
 const SLOPE_R = 'M346 288 C332 300 316 352 304 410 C292 460 270 508 232 528';
 
-function pagoda(c) {
-  // Three roofs with turned-up eaves on the middle peak, where the design's small one stood.
-  const eave = (y, w) => `M${f(210 - w / 2)} ${f(y + 0.6)} Q${f(210 - w / 2 + 3.6)} ${f(y - 0.3)} ${f(210 - w / 2 + 5)} ${f(y - 2.2)} H${f(210 + w / 2 - 5)} Q${f(210 + w / 2 - 3.6)} ${f(y - 0.3)} ${f(210 + w / 2)} ${f(y + 0.6)} Q${f(210 + w / 4)} ${f(y + 1.5)} 210 ${f(y + 1.5)} Q${f(210 - w / 4)} ${f(y + 1.5)} ${f(210 - w / 2)} ${f(y + 0.6)}Z`;
-  return `<g fill="${c.pagoda}"><rect x="204.5" y="338.5" width="11" height="8"/><rect x="205.8" y="331" width="8.4" height="6"/><rect x="207" y="324.5" width="6" height="5"/></g>`
-    + `<path d="${eave(338.5, 24)}${eave(331, 19)}${eave(324.5, 14)}" fill="${c.roof}"/>`
-    + `<path d="M210 322.4 V316.5" stroke="${c.roof}" stroke-width="0.9"/><circle cx="210" cy="318.6" r="0.9" fill="${c.roof}"/>`
-    + `<rect x="208.8" y="341" width="2.4" height="3.6" rx="0.6" fill="${c.lamp}"/><rect x="209.2" y="333" width="1.6" height="2.6" rx="0.4" fill="${c.lamp}" opacity="0.8"/>`;
+// Keep the temple small against the ridge. The fog moves independently of the rocks.
+function temple(n,k){
+ const roof=n?'#292348':'#765579',wood=n?'#51405e':'#986f83',trim=n?'#b39280':'#f9b779'
+ let s=`<defs><radialGradient id="${k}lan"><stop stop-color="#ffb344" stop-opacity=".78"/><stop offset="1" stop-color="#ffab42" stop-opacity="0"/></radialGradient></defs>
+ <g transform="translate(216 344) scale(.51)"><path d="M-21 7L-10 -2H9L19 6Z" fill="${roof}"/><path d="M-13 0H13V2H-13ZM-10 -1V-2H10V-1Z" fill="${trim}"/>
+ <path d="M0 -29V-40" stroke="${roof}" stroke-width="1"/><circle cy="-38" r="1.25" fill="${trim}"/>`
+ for(let i=0;i<3;i++){
+ const w=10-i*1.9,h=w+6,y=-i*9
+ s+=`<g transform="translate(0 ${y})"><rect x="${-w}" y="-8" width="${w*2}" height="8" fill="${wood}"/><path d="M0 0H${-w}V-8H0Z" fill="${roof}" opacity=".57"/>`
+ for(let j=-1;j<=1;j++){
+ const x=j*w*.67
+ s+=`<rect x="${x-1.25}" y="-5.6" width="2.5" height="${!i&&!j?5.7:3.7}" rx=".45" fill="${n?'#edb975':'#ecb888'}"/>`
+ }
+ const d=`M${-h} -9Q${-h+4} -7 ${-w+1} -10L${i===2?0:-w*.5} ${i===2?-16:-12}H${i===2?0:w*.5}L${w-1} -10Q${h-4} -7 ${h} -9`
+ s+=`<path d="${d}Q${h-3} -5 0 -6Q${-h+3} -5 ${-h} -9Z" fill="${roof}"/><path d="${d}" stroke="${trim}" stroke-width=".66" fill="none"/><path d="M${-w-2} -.6h${w*2+4}" stroke="${roof}" stroke-width="1.3"/></g>`
+ }
+ return s+(n?`<ellipse cy="-11" rx="25" ry="26" fill="url(#${k}lan)" opacity=".21"/>`:'')+'</g>'
+}
+function mountains(k,n){
+ const dark=n?'#242343':'#664e89',warm=n?'#969ad2':'#ffce99',mid=n?'#33325a':'#9174a4'
+ const face=`<defs><linearGradient id="${k}stone" x2="0" y2="1"><stop stop-color="${dark}"/><stop offset="1" stop-color="${mid}" stop-opacity="0"/></linearGradient></defs>
+ <path d="M200 351L192 375L193 380L184 403L192 399L188 414L157 438L155 422L176 391L177 375L182 386Z M212 353L201 399L212 383L211 395L223 369Z M273 369L260 420L283 401Z" fill="url(#${k}stone)" opacity=".66"/>
+ <path d="M216 353L229 380L225 377L238 401L218 383L220 371Z M177 377L167 413L177 396Z M273 370L290 405L278 394Z" fill="${warm}" opacity=".37"/>
+ <path d="M219 347q-8 5 -5 8t-9 5q-7 2 0 4t-4 5l-8 5" fill="none" stroke="${warm}" stroke-width=".64" opacity=".46"/>
+ <g class="valley-mist">${mist(k,207,387,90,9,.86)+mist(k,158,395,76,6,.83)}</g>`
+ const valley=`<path d="M196 415L191 439L179 454L182 442L157 480L106 495L105 420Q131 466 166 440C180 430 188 418 196 415Z M198 416L205 430L209 449L215 454L228 483L182 499L199 460L196 449Z" fill="url(#${k}stone)" opacity=".88"/>
+ <path d="M199 414L221 438L212 433L231 465L206 441Z M163 443L153 468L123 481Z" fill="${warm}" opacity=".32"/>
+ <g class="valley-mist slow">${mist(k,161,461,128,14,.91)+mist(k,242,454,84,8,.95)+mist(k,227,474,128,18,.98)}</g>
+ <path d="M64 424Q101 420 133 461T200 498Q241 479 256 457T323 418V540H62Z" fill="${dark}" opacity=".77"/>
+ <path d="M72 432Q111 428 126 470T184 506L112 544Z M321 434Q279 445 262 478L214 514L309 511Z" fill="${n?'#181834':'#48365f'}" opacity=".51"/>
+ <g class="valley-mist">${mist(k,188,491,105,14,1)+mist(k,236,485,84,7,.96)}</g>`
+ return {face,valley}
 }
 
 /** The terrace's front art with the valley redrawn. `night` picks the colours. */
@@ -133,8 +158,9 @@ export function valleyFront(svg, night) {
   const shade = `<path d="M144 362 L141 371 L135 384 L129 381 L122 386 L114 382 L108 393 L100 388 L88 400 C66 424 38 462 6 492 L112 492 C118 446 132 400 144 362Z M301 356 L313 375 L324 371 C348 396 372 432 398 470 L398 492 L324 492 C318 446 310 398 301 356Z" fill="url(#${k}vShade)"/>`;
   v = v.replace('<path d="M114 382 L120 372', `${shade}<path d="M114 382 L120 372`);
 
+  const extra = mountains(k, night);
   // The pagoda redrawn. (Groves of firs along the crests were tried and taken out, the user's call.)
-  v = v.replace(/<g fill="#(9A82B0|3E3866)"><rect x="207" y="333".*?<\/g><circle cx="210" cy="339" r="1.2" fill="#FFD36A" \/>/, pagoda(c));
+  v = v.replace(/<g fill="#(9A82B0|3E3866)"><rect x="207" y="333".*?<\/g><circle cx="210" cy="339" r="1.2" fill="#FFD36A" \/>/, extra.face + temple(night, k));
 
   // Mist at the foot of the far peaks, and the warm air round the sun over everything far.
   v = v.replace(/<ellipse cx="195" cy="462"[^>]*\/>/,
@@ -142,7 +168,7 @@ export function valleyFront(svg, night) {
 
   // The near ridge's mist.
   v = v.replace(/<ellipse cx="195" cy="508"[^>]*\/>/,
-    mist(k, 195, 510, 190, 22) + mist(k, 120, 498, 90, 10, 0.7) + mist(k, 276, 500, 96, 10, 0.7));
+    extra.valley + mist(k, 195, 510, 190, 22) + mist(k, 120, 498, 90, 10, 0.7) + mist(k, 276, 500, 96, 10, 0.7));
 
   // Pines down the near slopes' inner edges, big at the top, smaller toward the valley floor.
   let lit = '', dark = '';

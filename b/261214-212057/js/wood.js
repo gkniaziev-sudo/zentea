@@ -12,7 +12,7 @@ const C = {
     beam: '#3A2416', beamLit: '#5E3C26', beamDark: '#1E120A', beamGrain: '#2E1C10',
   },
   night: {
-    boards: ['#5A3A24', '#64422D', '#553521', '#6A4832', '#5E3D28'], gap: '#3A2414', lit: '#8A6244', grain: '#44291A', knot: '#3A2214',
+    boards: ['#673b19', '#754a25', '#603717', '#825629', '#73421c'], gap: '#3A2414', lit: '#8A6244', grain: '#44291A', knot: '#3A2214',
     rail: '#4E1A10', railLit: '#7A2C1C', railDark: '#2E0C06', post: '#5A1E12', postLit: '#74301E',
     beam: '#241510', beamLit: '#3A2418', beamDark: '#100806', beamGrain: '#1C100A',
   },

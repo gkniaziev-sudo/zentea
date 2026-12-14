@@ -1,10 +1,12 @@
-// Small synthesised sounds, like the iOS game: no audio files. Audio starts only after a tap.
+// Synthesised gameplay effects and the shared mixer for location tracks. Audio starts only after a tap.
 // Two buses, as in iOS: sounds (effects and ambience) and music, each switched in Settings.
 import * as B from './soundbank.js';
 let ctx = null;
 let sfx = null, music = null;
 let soundVol = 1, musicVol = 1;
 let muted = false;
+let paused = false;
+export const isPaused = () => paused || document.hidden;
 const listeners = [];
 
 export function unlock() {
@@ -18,7 +20,7 @@ export function unlock() {
     music = ctx.createGain(); music.gain.value = musicVol * musicVol; music.connect(ctx.destination);
     listeners.forEach((fn) => fn());
   }
-  if (ctx.state === 'suspended' && !document.hidden) ctx.resume();
+  if (ctx.state === 'suspended' && !isPaused()) ctx.resume();
 }
 
 /** Called once the audio context exists (the soundscape starts then). */
@@ -53,6 +55,7 @@ export function saveVolume(which, v) {
 
 /** The page went to the background or came back: nothing plays while it's hidden. */
 export function pause(hidden) {
+  paused = hidden;
   if (!ctx) return;
   if (hidden) ctx.suspend();
   else ctx.resume();
