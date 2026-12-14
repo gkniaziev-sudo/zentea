@@ -1,5 +1,5 @@
 // The terrace's slow life, ported from the iOS game (Home/SkyLife.swift, Home/AmbientLayers.swift):
-// the design's three clouds drift sideways, each at its own speed, wrapping round behind the arch;
+// clouds drift in the background layers via places.tick;
 // a flock of 2–4 cranes crosses the sky every 20–60 s, three slow wing beats then a glide; at night
 // a star falls every 1–3 minutes. The railing cat is awake by day (blinks every 4–7 s, an ear
 // twitch about every 11 s, a small head turn about every 17 s, two slow dips of the paw every 7 s
@@ -12,8 +12,8 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const random = (i, salt = 0) => { const x = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453; return x - Math.floor(x); };
 const wave = (t, period, phase = 0) => Math.sin(2 * Math.PI * (t / period + phase));
 
-let sky = null, catLayer = null, guardLayer = null, night = false, running = false, last = 0;
-// Which place is shown: the terrace's clouds and cranes stay on the terrace; Hong Kong keeps the
+let sky = null, catLayer = null, guardLayer = null, night = false, pendingFrame = null, last = 0;
+// Which place is shown: the terrace's cranes stay on the terrace; Hong Kong keeps the
 // night's shooting stars (iOS). `placeTick` draws the place's own moving parts (js/places.js).
 let place = 'terrace', placeTick = null;
 const SKY_CLIP = {
@@ -23,18 +23,7 @@ const SKY_CLIP = {
 
 // ---------------------------------------------------------------- the sky
 
-const CLOUDS = [[122, 292, 42, 6, 0.6, 1.8], [300, 262, 32, 5, 0.5, 1.2], [180, 246, 24, 4, 0.4, 0.8]];
 const CRANE = { slot: 40, jitter: 10, from: 20, to: 370, still: [[122, 262, 1], [146, 252, 0.85], [164, 266, 0.7]], stillTime: 10 };
-
-function cloudsAt(t) {
-  return CLOUDS.map(([x, y, rx, ry, op, speed]) => {
-    if (!reduce.matches) {
-      const left = 58 - rx, span = 332 + rx - left;
-      x = left + (((x - left) + speed * t) % span);
-    }
-    return { x, y, rx, ry, op };
-  });
-}
 
 /** How high the wing arcs stand (negative is up): three slow beats, then a glide. */
 function wing(t) {
@@ -110,7 +99,6 @@ function buildSky(el) {
   el.innerHTML = `<defs><linearGradient id="shootG" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="0.95"/></linearGradient>
     <clipPath id="archClip"><path class="sky-clip" d="${SKY_CLIP.terrace}"/></clipPath></defs>
     <g clip-path="url(#archClip)">
-      ${CLOUDS.map(() => '<ellipse class="sky-cloud"/>').join('')}
       <path class="sky-cranes" fill="none" stroke="#5E4E6E" stroke-width="1.6" stroke-linecap="round"/>
       <line class="sky-star" stroke="url(#shootG)" stroke-width="1.4" stroke-linecap="round" opacity="0"/>
     </g>`;
@@ -121,14 +109,6 @@ function drawSky(t) {
   const shows = terrace || (place === 'hongKong' && night);
   sky.style.display = shows ? '' : 'none';
   if (!shows) return;
-  const clouds = sky.querySelectorAll('.sky-cloud');
-  cloudsAt(t).forEach((c, i) => {
-    const e = clouds[i];
-    e.setAttribute('cx', c.x.toFixed(1)); e.setAttribute('cy', c.y);
-    e.setAttribute('rx', c.rx); e.setAttribute('ry', c.ry);
-    e.setAttribute('opacity', terrace ? c.op : 0);
-    e.setAttribute('fill', night ? '#6E66A0' : '#FFD2C4');
-  });
   const cranes = sky.querySelector('.sky-cranes');
   const c = night || !terrace ? { d: '', opacity: 0 } : cranesAt(t);
   cranes.setAttribute('d', c.d || 'M0 0');
@@ -374,8 +354,7 @@ function drawCats(t) {
 // ---------------------------------------------------------------- the loop
 
 function frame(ms) {
-  if (!running) return;
-  requestAnimationFrame(frame);
+  pendingFrame = requestAnimationFrame(frame);
   if (ms - last < 33) return;   // 30 fps, as the iOS ambient layers
   last = ms;
   const t = Date.now() / 1000;
@@ -389,12 +368,17 @@ export function start(skyEl, catEl, guardEl, isNight) {
   sky = skyEl; catLayer = catEl; guardLayer = guardEl; night = isNight;
   buildSky(sky);
   buildCat();
-  running = true;
-  requestAnimationFrame(frame);
-  document.addEventListener('visibilitychange', () => {
-    running = !document.hidden;
-    if (running) requestAnimationFrame(frame);
-  });
+  setActive(!document.hidden);
+}
+
+// A suspended WebView may keep an already scheduled callback until the next foreground frame.
+export function setActive(active) {
+  if (!active && pendingFrame !== null) {
+    cancelAnimationFrame(pendingFrame);
+    pendingFrame = null;
+  } else if (active && pendingFrame === null) {
+    pendingFrame = requestAnimationFrame(frame);
+  }
 }
 
 export function setNight(n) {

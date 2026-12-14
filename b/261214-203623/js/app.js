@@ -846,14 +846,28 @@ async function boot() {
   $('dayBtn').addEventListener('click', () => { $('dayBtn').classList.remove('pulse'); openSheet('day', ctx); });
   $('backdrop').addEventListener('click', () => closeSheet(ctx));
 
-  setInterval(everySecond, 1000);
-  setInterval(save, 5000);
-  document.addEventListener('visibilitychange', () => (document.hidden ? onHide() : onShow()));
-  addEventListener('pagehide', onHide);
-  P.onActiveChange((active) => (active ? onShow() : onHide()));
+  // Telegram can minimise the Mini App without hiding the document. Resume only
+  // when both agree, and account for time away once, even if both send events.
+  let telegramActive = true, pagePresent = true, active = true;
+  function syncActivity() {
+    const next = telegramActive && pagePresent && !document.hidden;
+    if (active === next) return;
+    active = next;
+    AM.setActive(active);
+    if (active) onShow();
+    else onHide();
+  }
+  document.addEventListener('visibilitychange', syncActivity);
+  addEventListener('pagehide', () => { pagePresent = false; syncActivity(); });
+  addEventListener('pageshow', () => { pagePresent = true; syncActivity(); });
+  P.onActiveChange(value => { telegramActive = value; syncActivity(); });
+  syncActivity();
+  setInterval(() => { if (active) everySecond(); }, 1000);
+  setInterval(() => { if (active) save(); }, 5000);
   // A blink every 4–7 s.
   (function blink() {
     setTimeout(() => {
+      if (!active) return blink();
       const b = $('bunBody');
       b.classList.add('blink');
       setTimeout(() => b.classList.remove('blink'), 150);

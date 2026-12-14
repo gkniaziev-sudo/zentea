@@ -182,7 +182,8 @@ export function fire(s, draft, now, rand = Math.random) {
     texture: textureOf(draft), parts, colours: cleanColours(draft.colours, cup ? 'cup' : 'pot'),
     marks: (draft.marks || []).filter((x) => TOOLS.includes(x.t) && colourOk(x.c) && x.p?.length >= 2)
       .map((x) => ({ t: x.t, c: x.t === 'carve' ? null : x.c, w: x.w, p: x.p.slice() })),
-    stamps: (draft.stamps || []).map(({ k: kind, x, y, s: sc, c }) => ({ k: pick(STAMPS, kind), x, y, s: sc, c: colourOk(c) ? c || null : null })),
+    stamps: (draft.stamps || []).map(({ k: kind, x, y, s: sc, c, r, f }) => ({ k: pick(STAMPS, kind), x, y, s: sc, c: colourOk(c) ? c || null : null,
+      ...(Number.isFinite(r) && Math.round(r) % 360 ? { r: ((Math.round(r) % 360) + 360) % 360 } : {}), ...(f ? { f: true } : {}) })),
     bands: (draft.bands || []).filter((b) => BANDS.includes(b.k)).slice(0, MAX_BANDS).map(({ k: kind, y, s: sc, c }) => ({ k: kind, y, s: sc, c: colourOk(c) ? c || null : null })),
     seal: { shape: pick(SEAL_SHAPES, seal.shape), ch: String(seal.ch || '').slice(0, 2) || null },
     name: null, seed: Math.floor(rand() * 1e9), at: now,

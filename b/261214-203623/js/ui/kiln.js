@@ -134,55 +134,103 @@ const rnd = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; 
 /**
  * The background, behind the header and the pot (the user: "just the teapot on a table and a warm brick wall,
  * so it's seen large"; a room with a kiln, a window and a shelf was drawn first and dropped): a wall of old
- * bricks, each a slightly different warm tone with a lit top edge, a soft warm light behind the pot that
- * breathes like a fire nearby, darker toward the edges and the top so the header reads.
+ * bricks, each a slightly different warm tone, lit on its top edge and shaded under it, set in recessed mortar.
+ * Given depth and a light of its own (Dec 10, 2026, the user: the kiln looked unlike the greenhouse): late sun
+ * comes in from a window up on the right, off the screen, in a soft shaft with dust drifting in it, and lays the
+ * window's round lattice on the bricks to the left, above the handle; the wall darkens toward the far side and where it meets
+ * the table; the kiln's glow still breathes behind the pot.
  */
+let wallMarkup;
 function backdrop() {
-  let bricks = '';
+  if (wallMarkup) return wallMarkup;
+  // The wall never changes. Batch its disjoint rounded bricks by paint so
+  // rebuilding the bench does not mount 450 individual SVG rectangles.
+  const byColor = new Map();
+  let chips = '';
   for (let r = 0; r < 30; r++) {
     for (let c = -1; c < 14; c++) {
       const i = r * 20 + c + 40;
       const x = c * 30 + (r % 2) * 15, y = r * 14;
       const v = rnd(i, 1);
-      // close tones, mortar only a little darker: the first wall was busy and fought the pale clay (the experts' review)
       const col = v < 0.2 ? '#93533A' : v < 0.45 ? '#98563B' : v < 0.7 ? '#9C5A3E' : v < 0.88 ? '#A05D40' : '#955439';
-      bricks += `<rect x="${x + 1}" y="${y + 1}" width="28" height="12" rx="1.6" fill="${col}"/>`;
-      if (rnd(i, 2) < 0.35) bricks += `<rect x="${x + 3 + rnd(i, 3) * 14}" y="${y + 3 + rnd(i, 4) * 6}" width="${3 + rnd(i, 5) * 6}" height="1.4" rx="0.7" fill="#000" opacity="0.07"/>`;
+      const brick = `M${x + 2.6} ${y + 1}h24.8a1.6 1.6 0 0 1 1.6 1.6v8.8a1.6 1.6 0 0 1 -1.6 1.6h-24.8a1.6 1.6 0 0 1 -1.6 -1.6v-8.8a1.6 1.6 0 0 1 1.6 -1.6Z`;
+      byColor.set(col, (byColor.get(col) || '') + brick);
+      if (rnd(i, 2) < 0.35) chips += `<rect x="${x + 3 + rnd(i, 3) * 14}" y="${y + 3 + rnd(i, 4) * 6}" width="${3 + rnd(i, 5) * 6}" height="1.4" rx="0.7"/>`;
+      if (rnd(i, 6) < 0.08) chips += `<path d="M${x + 1} ${y + 1 + rnd(i, 7) * 4} l${2 + rnd(i, 8) * 3} -0.6 l0.6 ${2 + rnd(i, 9) * 2}Z"/>`;   // a chipped corner
     }
   }
-  return `<svg class="kl-back" viewBox="0 0 390 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  const bricks = Array.from(byColor, ([color, d]) => `<path fill="${color}" d="${d}"/>`).join('');
+  // dust in the sun, drifting slowly
+  let dust = '';
+  for (let i = 0; i < 14; i++) {
+    const t = rnd(i, 21), x = 330 - t * 250 + rnd(i, 22) * 50, y = 20 + t * 260 + rnd(i, 23) * 40;
+    dust += `<circle class="kl-mote" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(0.6 + rnd(i, 24) * 0.9).toFixed(2)}" fill="#FFE6B8" style="--d:${(9 + rnd(i, 25) * 8).toFixed(1)}s;--dl:${(-rnd(i, 26) * 12).toFixed(1)}s;--dx:${(rnd(i, 27) * 14 - 4).toFixed(1)}px;--dy:${(-6 - rnd(i, 28) * 10).toFixed(1)}px" opacity="${(0.35 + rnd(i, 29) * 0.45).toFixed(2)}"/>`;
+  }
+  wallMarkup = `<svg class="kl-back" viewBox="0 0 390 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
     <defs>
-      <radialGradient id="klWarm" cx="0.5" cy="0.62" r="0.62"><stop offset="0" stop-color="#FFB060" stop-opacity="0.55"/><stop offset="0.45" stop-color="#FF8A40" stop-opacity="0.22"/><stop offset="1" stop-color="#FF8A40" stop-opacity="0"/></radialGradient>
-      <radialGradient id="klVig" cx="0.5" cy="0.6" r="0.75"><stop offset="0.5" stop-color="#140804" stop-opacity="0"/><stop offset="1" stop-color="#140804" stop-opacity="0.85"/></radialGradient>
+      <radialGradient id="klVig" cx="0.55" cy="0.58" r="0.8"><stop offset="0.5" stop-color="#140804" stop-opacity="0"/><stop offset="1" stop-color="#140804" stop-opacity="0.85"/></radialGradient>
       <linearGradient id="klTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#140804" stop-opacity="0.8"/><stop offset="0.3" stop-color="#140804" stop-opacity="0"/></linearGradient>
-      <linearGradient id="klLit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.07"/><stop offset="0.25" stop-color="#fff" stop-opacity="0"/></linearGradient>
-      <pattern id="klLitP" width="30" height="14" patternUnits="userSpaceOnUse"><rect x="1" y="1" width="28" height="12" fill="url(#klLit)"/></pattern>
+      <linearGradient id="klSide" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#140804" stop-opacity="0"/><stop offset="0.55" stop-color="#140804" stop-opacity="0"/><stop offset="1" stop-color="#140804" stop-opacity="0.32"/></linearGradient>
+      <linearGradient id="klFoot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#140804" stop-opacity="0"/><stop offset="1" stop-color="#140804" stop-opacity="0.55"/></linearGradient>
+      <linearGradient id="klLit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE2C0" stop-opacity="0.16"/><stop offset="0.22" stop-color="#fff" stop-opacity="0"/><stop offset="0.75" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.16"/></linearGradient>
+      <pattern id="klLitP" width="30" height="28" patternUnits="userSpaceOnUse"><rect x="1" y="1" width="28" height="12" rx="1.6" fill="url(#klLit)"/><rect x="16" y="15" width="28" height="12" rx="1.6" fill="url(#klLit)"/><rect x="-14" y="15" width="28" height="12" rx="1.6" fill="url(#klLit)"/></pattern>
+      <linearGradient id="klShaft" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB45A" stop-opacity="0.5"/><stop offset="0.6" stop-color="#F09A40" stop-opacity="0.2"/><stop offset="1" stop-color="#FFC070" stop-opacity="0"/></linearGradient>
+      <radialGradient id="klSun"><stop offset="0" stop-color="#FFB45A"/><stop offset="0.75" stop-color="#F09A40"/><stop offset="1" stop-color="#E08830" stop-opacity="0.5"/></radialGradient>
+      <filter id="klSoft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="0.9"/></filter>
+      <filter id="klSofter" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>
+      <mask id="klLattice" maskUnits="userSpaceOnUse" x="0" y="0" width="390" height="420">
+        <ellipse cx="78" cy="246" rx="50" ry="44" fill="#fff"/>
+        <g stroke="#000" stroke-width="4.5"><path d="M53 190 V305 M78 190 V305 M103 190 V305 M20 231 H140 M20 262 H140"/></g>
+      </mask>
     </defs>
-    <rect width="390" height="420" fill="#7A4430"/>
+    <rect width="390" height="420" fill="#5E3020"/>
     ${bricks}
+    <g fill="#000" opacity="0.08">${chips}</g>
     <rect width="390" height="420" fill="url(#klLitP)"/>
-    <rect class="kl-warm" width="390" height="420" fill="url(#klWarm)" style="mix-blend-mode:screen"/>
+    <g style="mix-blend-mode:screen">
+      <path d="M330 -10 H420 L150 310 L20 290Z" fill="url(#klShaft)" filter="url(#klSofter)"/>
+      <g filter="url(#klSoft)"><g transform="translate(78 246) skewX(14) translate(-78 -246)"><rect x="20" y="196" width="118" height="100" fill="url(#klSun)" mask="url(#klLattice)" opacity="0.75"/></g></g>
+    </g>
+    <rect width="390" height="420" fill="url(#klSide)" transform="translate(390 0) scale(-1 1)"/>
+    <rect y="292" width="390" height="56" fill="url(#klFoot)"/>
     <rect width="390" height="420" fill="url(#klVig)"/>
     <rect width="390" height="420" fill="url(#klTop)"/>
+  </svg>
+  <svg class="kl-back kl-air" viewBox="0 0 390 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs><radialGradient id="klWarm" cx="0.5" cy="0.62" r="0.62"><stop offset="0" stop-color="#FFB060" stop-opacity="0.45"/><stop offset="0.45" stop-color="#FF8A40" stop-opacity="0.18"/><stop offset="1" stop-color="#FF8A40" stop-opacity="0"/></radialGradient></defs>
+    <rect class="kl-warm" width="390" height="420" fill="url(#klWarm)" style="mix-blend-mode:screen"/>
+    <g>${dust}</g>
   </svg>`;
+  return wallMarkup;
 }
 
-/** The table the pot stands on, across the bottom of the box (390×320): a warm top in perspective with long
- *  grain and a lit band, a thick front edge with a lit lip, and the pot's soft shadow. */
+/** The table the pot stands on, across the bottom of the box (390×320): a top in perspective of three long
+ *  planks with grain and knots, darker at the back where the wall shades it, the sun from the window lying on
+ *  it in a soft patch, a thick front edge with a lit lip, and the pot's soft shadow cast to the right. */
 const tableSVG = () => `<svg class="kl-table" viewBox="0 0 390 320" preserveAspectRatio="none" aria-hidden="true">
   <defs>
-    <linearGradient id="klTopW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7A4C2E"/><stop offset="1" stop-color="#B07A4E"/></linearGradient>
+    <linearGradient id="klTopW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5E3822"/><stop offset="0.35" stop-color="#86553A"/><stop offset="1" stop-color="#B07A4E"/></linearGradient>
     <linearGradient id="klFrontW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6E4228"/><stop offset="1" stop-color="#3A2214"/></linearGradient>
-    <radialGradient id="klShadow"><stop offset="0" stop-color="#000" stop-opacity="0.45"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+    <radialGradient id="klShadow"><stop offset="0" stop-color="#000" stop-opacity="0.5"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+    <radialGradient id="klPatch"><stop offset="0" stop-color="#FFD9A0" stop-opacity="0.38"/><stop offset="1" stop-color="#FFD9A0" stop-opacity="0"/></radialGradient>
+    <linearGradient id="klSideT" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity="0.18"/><stop offset="0.25" stop-color="#000" stop-opacity="0"/><stop offset="0.7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.3"/></linearGradient>
   </defs>
   <path d="M-10 246 H400 V284 H-10Z" fill="url(#klTopW)"/>
-  <g fill="none" stroke="#5A3420" stroke-width="0.8" opacity="0.4"><path d="M-10 254 C80 252 200 256 400 253"/><path d="M-10 263 C120 261 260 265 400 262"/><path d="M-10 273 C90 271 230 275 400 272"/></g>
-  <path d="M-10 266 C100 264 300 268 400 265" stroke="#FFD9A8" stroke-width="5" opacity="0.08" fill="none"/>
-  <path d="M-10 246 H400" stroke="#3A2214" stroke-width="1.4" opacity="0.6"/>
-  <ellipse cx="195" cy="266" rx="150" ry="11" fill="url(#klShadow)"/>
+  <g fill="none" stroke="#3E2414" stroke-width="0.9" opacity="0.55"><path d="M-10 258 C100 257 260 259 400 257.5"/><path d="M-10 271 C120 270 270 272.5 400 270.5"/></g>
+  <g fill="none" stroke="#5A3420" stroke-width="0.6" opacity="0.4"><path d="M-10 251 C60 250 150 252.5 230 251 S350 250.5 400 251.5"/><path d="M-10 254.5 C90 254 180 255.5 260 254 S370 254.5 400 255"/><path d="M-10 263.5 C70 262.5 160 265 250 263.5 S360 263 400 264"/><path d="M-10 266.5 C110 266 200 267.5 290 266.5 S380 266 400 267"/><path d="M-10 276 C80 275 190 277.5 280 276 S370 275.5 400 276.5"/><path d="M-10 280 C120 279.5 230 281 330 280 S390 280 400 280.5"/></g>
+  <g fill="none" stroke="#4A2A18" stroke-width="0.7" opacity="0.5"><ellipse cx="72" cy="264.5" rx="5" ry="1.6"/><ellipse cx="72" cy="264.5" rx="2.4" ry="0.8"/><ellipse cx="318" cy="276" rx="4" ry="1.3"/></g>
+  <g stroke="#3E2414" stroke-width="0.8" opacity="0.5"><path d="M148 258.5 V271 M262 246 V258"/></g>
+  <ellipse cx="120" cy="268" rx="110" ry="15" fill="url(#klPatch)" style="mix-blend-mode:screen"/>
+  <path d="M-10 246 H400 V284 H-10Z" fill="url(#klSideT)"/>
+  <path d="M-10 246 H400" stroke="#2A160C" stroke-width="1.6" opacity="0.7"/>
+  <path d="M-10 248 H400" stroke="#000" stroke-width="3" opacity="0.12"/>
+  <ellipse cx="190" cy="266" rx="150" ry="11" fill="url(#klShadow)"/>
   <path d="M-10 284 H400 V330 H-10Z" fill="url(#klFrontW)"/>
   <path d="M-10 284 H400" stroke="#D9A070" stroke-width="2"/>
+  <path d="M-10 285.6 H400" stroke="#FFE2B8" stroke-width="0.6" opacity="0.35"/>
+  <g fill="none" stroke="#2A160C" stroke-width="0.7" opacity="0.35"><path d="M-10 292 C90 291 200 293 400 291.5"/><path d="M-10 308 C120 307 260 309.5 400 307.5"/></g>
   <path d="M-10 300 C100 298 280 302 400 299" stroke="#2A160C" stroke-width="1" opacity="0.5" fill="none"/>
+  <path d="M-10 284 H400 V330 H-10Z" fill="url(#klSideT)"/>
 </svg>`;
 
 // ------------------------------------------------------------------ the screen
@@ -328,7 +376,7 @@ export function kilnSheet(el, ctx) {
   }
 
   const sq = (c, cls = '') => `<span class="kl-sw${cls}" style="--c:${c}"></span>`;
-  const swatch = (id) => (id === 'gold' ? sq('#E9B53A', ' gold') : sq(COLOURS[id], ' gloss'));
+  const swatch = (id) => (id === 'gold' ? sq(COLOURS.gold, ' gold') : sq(COLOURS[id]));
 
   function colourTools() {
     if (!has(part)) part = 'body';
@@ -360,7 +408,7 @@ export function kilnSheet(el, ctx) {
     const body = tool === 'brush'
       ? `<div class="kl-row">${sizes}</div><p class="kl-hint">${t('Draw with a finger. Spread two fingers or tap ＋ to zoom in.')}</p>`
       : tool === 'stamp'
-        ? `<div class="kl-stamps">${stamps}</div>${size}<p class="kl-hint">${t(`Pick a stamp. Drag it on the ${thing}, pull its corner to resize.`)}</p>`
+        ? `<div class="kl-stamps">${stamps}</div>${size}<p class="kl-hint">${t(`Pick a stamp. Drag it on the ${thing}, pull its gold corner to turn or resize it.`)}</p>`
         : `<div class="kl-stamps six">${bands}</div>${size}<p class="kl-hint">${t(`Tap the ${thing} where the band goes round.`)}</p>`;
     return `<div class="kl-kind" role="tablist">${tab('brush', 'Brush')}${tab('stamp', 'Stamps')}${tab('band', 'Bands')}</div>
       <div class="kl-grid">${cols}${carveB}</div>${body}`;
@@ -399,18 +447,22 @@ export function kilnSheet(el, ctx) {
   const held = () => (d.step === 'decor' && stamp && sel != null && d.stamps[sel] ? d.stamps[sel] : null);
   const STAMP_R = 7.6;   // a stamp's half-width at size 1, in the body's units
   /** Where the held stamp's frame, corner and cross lie, in the box's units. */
+  const WORDS = ['tea', 'zen'];   // characters: never mirrored
   function selGeo() {
     const m = held();
     if (!m || !geo) return null;
     const cx = geo.ox + m.x * geo.k, cy = geo.oy + m.y * geo.k, R = STAMP_R * m.s * geo.k, u = 1 / zoom.z;
-    return { cx, cy, R, u, size: [cx + R, cy + R], del: [cx + R, cy - R] };
+    const a = ((m.r || 0) * Math.PI) / 180, at = (dx, dy) => [cx + dx * Math.cos(a) - dy * Math.sin(a), cy + dx * Math.sin(a) + dy * Math.cos(a)];
+    return { cx, cy, R, u, r: m.r || 0, size: at(R, R), del: at(R, -R), flip: WORDS.includes(m.k) ? null : at(-R, -R) };
   }
   function selShapes() {
     const g = selGeo();
     if (!g) return '';
-    const { cx, cy, R, u } = g, [hx, hy] = g.size, [dx, dy] = g.del;
+    const { cx, cy, R, u } = g, [hx, hy] = [cx + R, cy + R], [dx, dy] = [cx + R, cy - R], [fx, fy] = [cx - R, cy - R];
     const N = (v) => n2(v);
-    return `<g class="kl-sel" pointer-events="none">
+    const flip = g.flip ? `<circle cx="${N(fx)}" cy="${N(fy)}" r="${N(2.3 * u)}" fill="#5E9C82" stroke="#FFF6E4" stroke-width="${N(0.35 * u)}"/>
+      <path d="M${N(fx)} ${N(fy - 1.2 * u)} V${N(fy + 1.2 * u)} M${N(fx - 0.4 * u)} ${N(fy - 0.7 * u)} L${N(fx - 1.3 * u)} ${N(fy)} L${N(fx - 0.4 * u)} ${N(fy + 0.7 * u)}Z M${N(fx + 0.4 * u)} ${N(fy - 0.7 * u)} L${N(fx + 1.3 * u)} ${N(fy)} L${N(fx + 0.4 * u)} ${N(fy + 0.7 * u)}" fill="#FFF6E4" stroke="#FFF6E4" stroke-width="${N(0.3 * u)}" stroke-linejoin="round" stroke-linecap="round"/>` : '';
+    return `<g class="kl-sel" pointer-events="none"${g.r ? ` transform="rotate(${n1(g.r)} ${N(cx)} ${N(cy)})"` : ''}>${flip}
       <rect x="${N(cx - R)}" y="${N(cy - R)}" width="${N(2 * R)}" height="${N(2 * R)}" rx="${N(1.2 * u)}" fill="none" stroke="#2B2420" stroke-opacity="0.35" stroke-width="${N(0.9 * u)}"/>
       <rect x="${N(cx - R)}" y="${N(cy - R)}" width="${N(2 * R)}" height="${N(2 * R)}" rx="${N(1.2 * u)}" fill="none" stroke="#FFF6E4" stroke-width="${N(0.45 * u)}" stroke-dasharray="${N(1.6 * u)} ${N(1.1 * u)}"/>
       <circle cx="${N(hx)}" cy="${N(hy)}" r="${N(2.5 * u)}" fill="#F2B652" stroke="#4A2E1E" stroke-width="${N(0.35 * u)}"/>
@@ -418,6 +470,12 @@ export function kilnSheet(el, ctx) {
       <circle cx="${N(dx)}" cy="${N(dy)}" r="${N(2.3 * u)}" fill="#C8452E" stroke="#FFF6E4" stroke-width="${N(0.35 * u)}"/>
       <path d="M${N(dx - 0.85 * u)} ${N(dy - 0.85 * u)} L${N(dx + 0.85 * u)} ${N(dy + 0.85 * u)} M${N(dx + 0.85 * u)} ${N(dy - 0.85 * u)} L${N(dx - 0.85 * u)} ${N(dy + 0.85 * u)}" stroke="#FFF6E4" stroke-width="${N(0.4 * u)}" stroke-linecap="round"/>
     </g>`;
+  }
+  /** A turn in whole degrees, 0–359, caught at upright and the quarters when within 6°. */
+  function snapTurn(r) {
+    let v = ((Math.round(r) % 360) + 360) % 360;
+    for (const q of [0, 90, 180, 270, 360]) if (Math.abs(v - q) < 6) v = q % 360;
+    return v || undefined;
   }
   /** The stamp under a point in the body's units, the topmost first. */
   function stampAt(x, y) {
@@ -574,7 +632,8 @@ export function kilnSheet(el, ctx) {
       if (d.step === 'decor' && ptrs.size === 2 && held()) {
         // two fingers on a held stamp: they size it
         drag = null; down = null;
-        pinch = { sticker: true, d0: Math.max(20, mid().dist), s0: held().s };
+        const [a, b] = [...ptrs.values()];
+        pinch = { sticker: true, d0: Math.max(20, mid().dist), s0: held().s, a0: Math.atan2(b.y - a.y, b.x - a.x), r0: held().r || 0 };
         return;
       }
       if (d.step === 'decor' && ptrs.size === 2) {
@@ -596,12 +655,13 @@ export function kilnSheet(el, ctx) {
         const q = toBox(svg, e), [x, y] = toBody(q), g = selGeo();
         const near = (p, r) => g && Math.hypot(q.x - p[0], q.y - p[1]) < r * g.u;
         if (near(g?.del, 4.2)) { dropStamp(sel); down = null; return; }
+        if (g?.flip && near(g.flip, 4.2)) { held().f = !held().f || undefined; S.play('pop', 0.5); P.haptic('light'); setPot(); save(); down = null; return; }
         const sizing = near(g?.size, 4.6);
         const i = sizing ? sel : stampAt(x, y);
         if (i != null) {
           const m = d.stamps[i];
           if (sel !== i) { sel = i; stamp = lastStamp = m.k; stampSize = m.s; setPot(); }
-          drag = { i, sizing, x0: x, y0: y, mx: m.x, my: m.y, s0: m.s, r0: Math.max(1, Math.max(Math.abs(x - m.x), Math.abs(y - m.y))) };
+          drag = { i, sizing, x0: x, y0: y, mx: m.x, my: m.y, s0: m.s, d0: Math.max(1, Math.hypot(x - m.x, y - m.y)), a0: Math.atan2(y - m.y, x - m.x), r0: m.r || 0 };
         }
         return;
       }
@@ -618,15 +678,21 @@ export function kilnSheet(el, ctx) {
       ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pinch?.sticker && ptrs.size === 2) {
         const m = held();
-        if (m) { m.s = n1(Math.max(K.STAMP_SIZE[0], Math.min(K.STAMP_SIZE[1], pinch.s0 * mid().dist / pinch.d0))); stampSize = m.s; redraw(); }
+        if (m) {
+          const [a, b] = [...ptrs.values()];
+          m.s = n1(Math.max(K.STAMP_SIZE[0], Math.min(K.STAMP_SIZE[1], pinch.s0 * mid().dist / pinch.d0))); stampSize = m.s;
+          m.r = snapTurn(pinch.r0 + (Math.atan2(b.y - a.y, b.x - a.x) - pinch.a0) * 180 / Math.PI);
+          redraw();
+        }
         return;
       }
       if (drag) {
         const [x, y] = toBody(toBox(svg, e)), m = d.stamps[drag.i];
         if (!m) return;
         if (drag.sizing) {
-          const r = Math.max(Math.abs(x - m.x), Math.abs(y - m.y));
-          m.s = n1(Math.max(K.STAMP_SIZE[0], Math.min(K.STAMP_SIZE[1], drag.s0 * r / drag.r0))); stampSize = m.s;
+          // the gold corner turns it and sizes it at once, as a sticker's does
+          m.s = n1(Math.max(K.STAMP_SIZE[0], Math.min(K.STAMP_SIZE[1], drag.s0 * Math.hypot(x - m.x, y - m.y) / drag.d0))); stampSize = m.s;
+          m.r = snapTurn(drag.r0 + (Math.atan2(y - m.y, x - m.x) - drag.a0) * 180 / Math.PI);
         } else {
           m.x = n1(Math.max(-geo.maxR, Math.min(geo.maxR, drag.mx + x - drag.x0)));
           m.y = n1(Math.max(-geo.h, Math.min(0, drag.my + y - drag.y0)));
