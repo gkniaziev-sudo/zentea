@@ -140,26 +140,33 @@ const rnd = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; 
  * window's round lattice on the bricks to the left, above the handle; the wall darkens toward the far side and where it meets
  * the table; the kiln's glow still breathes behind the pot.
  */
+let wallMarkup;
 function backdrop() {
-  let bricks = '', chips = '';
+  if (wallMarkup) return wallMarkup;
+  // The wall never changes. Batch its disjoint rounded bricks by paint so
+  // rebuilding the bench does not mount 450 individual SVG rectangles.
+  const byColor = new Map();
+  let chips = '';
   for (let r = 0; r < 30; r++) {
     for (let c = -1; c < 14; c++) {
       const i = r * 20 + c + 40;
       const x = c * 30 + (r % 2) * 15, y = r * 14;
       const v = rnd(i, 1);
       const col = v < 0.2 ? '#93533A' : v < 0.45 ? '#98563B' : v < 0.7 ? '#9C5A3E' : v < 0.88 ? '#A05D40' : '#955439';
-      bricks += `<rect x="${x + 1}" y="${y + 1}" width="28" height="12" rx="1.6" fill="${col}"/>`;
+      const brick = `M${x + 2.6} ${y + 1}h24.8a1.6 1.6 0 0 1 1.6 1.6v8.8a1.6 1.6 0 0 1 -1.6 1.6h-24.8a1.6 1.6 0 0 1 -1.6 -1.6v-8.8a1.6 1.6 0 0 1 1.6 -1.6Z`;
+      byColor.set(col, (byColor.get(col) || '') + brick);
       if (rnd(i, 2) < 0.35) chips += `<rect x="${x + 3 + rnd(i, 3) * 14}" y="${y + 3 + rnd(i, 4) * 6}" width="${3 + rnd(i, 5) * 6}" height="1.4" rx="0.7"/>`;
       if (rnd(i, 6) < 0.08) chips += `<path d="M${x + 1} ${y + 1 + rnd(i, 7) * 4} l${2 + rnd(i, 8) * 3} -0.6 l0.6 ${2 + rnd(i, 9) * 2}Z"/>`;   // a chipped corner
     }
   }
+  const bricks = Array.from(byColor, ([color, d]) => `<path fill="${color}" d="${d}"/>`).join('');
   // dust in the sun, drifting slowly
   let dust = '';
   for (let i = 0; i < 14; i++) {
     const t = rnd(i, 21), x = 330 - t * 250 + rnd(i, 22) * 50, y = 20 + t * 260 + rnd(i, 23) * 40;
     dust += `<circle class="kl-mote" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(0.6 + rnd(i, 24) * 0.9).toFixed(2)}" fill="#FFE6B8" style="--d:${(9 + rnd(i, 25) * 8).toFixed(1)}s;--dl:${(-rnd(i, 26) * 12).toFixed(1)}s;--dx:${(rnd(i, 27) * 14 - 4).toFixed(1)}px;--dy:${(-6 - rnd(i, 28) * 10).toFixed(1)}px" opacity="${(0.35 + rnd(i, 29) * 0.45).toFixed(2)}"/>`;
   }
-  return `<svg class="kl-back" viewBox="0 0 390 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  wallMarkup = `<svg class="kl-back" viewBox="0 0 390 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
     <defs>
       <radialGradient id="klVig" cx="0.55" cy="0.58" r="0.8"><stop offset="0.5" stop-color="#140804" stop-opacity="0"/><stop offset="1" stop-color="#140804" stop-opacity="0.85"/></radialGradient>
       <linearGradient id="klTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#140804" stop-opacity="0.8"/><stop offset="0.3" stop-color="#140804" stop-opacity="0"/></linearGradient>
@@ -194,6 +201,7 @@ function backdrop() {
     <rect class="kl-warm" width="390" height="420" fill="url(#klWarm)" style="mix-blend-mode:screen"/>
     <g>${dust}</g>
   </svg>`;
+  return wallMarkup;
 }
 
 /** The table the pot stands on, across the bottom of the box (390×320): a top in perspective of three long
