@@ -72,8 +72,8 @@ function reflections() {
   const r = random(61);
   return [62,114,158,210,254,286,328].map((x,i) => {
     const c = ['#ff92ab','#ffd68a','#86eeff'][i%3];
-    return glow('rip'+i,x,500,18,53,c,.32)
-      + path(many(20,j => `M${x+Math.floor(r()*13)-8} ${475+j*3}h${Math.floor(r()*11)+1}v1h-4Z`),c,.7);
+    return `<g class="hk-water" style="animation-delay:-${i*1.67}s">` + glow('rip'+i,x,500,18,53,c,.32)
+      + path(many(20,j => `M${x+Math.floor(r()*13)-8} ${475+j*3}h${Math.floor(r()*11)+1}v1h-4Z`),c,.7) + '</g>';
   }).join('');
 }
 
@@ -86,6 +86,7 @@ export function cityArt(art, id, night) {
   if (id === 'hongKong') {
     const sky = glow('sunset',230,395,247,143,night?'#5659ae':'#ff8667',.85) + stars(227)
       + cloud(132,252,.93,tint('#ed92ac'),.34,1.1) + cloud(296,226,.53,tint('#bf85b5'),.45,.8)
+      + (night ? '' : glow('hkSun',169,356,65,56,'#ffb552',.6)+'<circle cx="169" cy="356" r="13" fill="#ffdfa1"/>')
       + cloud(247,345,.9,tint('#ffc397'),.52,1.6)
       + path('M0 395Q42 365 86 377T149 365Q176 354 201 365T251 371Q310 346 390 381V440H0Z',night?'#333160':'#835188')
       + glow('mist',224,386,158,26,night?'#7774bb':'#ffae84',.76);

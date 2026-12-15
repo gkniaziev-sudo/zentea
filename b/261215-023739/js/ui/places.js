@@ -3,7 +3,7 @@
 import { garden, lampLight } from '../scenery.js';
 import * as PL from '../places.js';
 import { t } from '../i18n.js';
-import { LANTERNS_DAY, LANTERNS_NIGHT, VINE_DAY, VINE_NIGHT } from '../art/designs.js';
+import { lanterns, vine } from '../pavilion.js';
 
 const LOCK_ICON = '<svg viewBox="0 0 12 14" width="20" height="23" aria-hidden="true"><rect x="1.5" y="6" width="9" height="7" rx="1.6" fill="#F3E6CF"/><path d="M3.5 6 V4.2 a2.5 2.5 0 0 1 5 0 V6" fill="none" stroke="#F3E6CF" stroke-width="1.6"/></svg>';
 
@@ -17,9 +17,8 @@ export async function sceneParts(id, { night = false, look = PL.TH_START } = {})
   if (id === 'terrace') {
     // The flowering vines down the walls sway on the terrace in their own layer (js/scene.js), so the still
     // picture gets them here at their place: 60 by 200 at (20, 186), the right one mirrored.
-    const vine = inner(night ? VINE_NIGHT : VINE_DAY);
-    const vines = `<svg><svg x="20" y="186" width="60" height="200" viewBox="0 0 60 200">${vine}</svg><g transform="translate(370 0) scale(-1 1)"><svg x="0" y="186" width="60" height="200" viewBox="0 0 60 200">${vine}</svg></g></svg>`;
-    return night ? [PL.terraceBack(true), PL.terraceFront(true), vines, LANTERNS_NIGHT] : [PL.terraceBack(false), PL.terraceFront(false), vines, LANTERNS_DAY];
+    const vines = `<svg><g transform="translate(20 186)">${inner(vine(night,false))}</g><g transform="translate(370 186) scale(-1 1)">${inner(vine(night,true))}</g></svg>`;
+    return [PL.terraceBack(night), PL.terraceFront(night), vines, lanterns(night)];
   }
   const art = await PL.load(id, night);
   return [art.BACK, ...art.FRONT.map((l) => (typeof l === 'string' ? l : l.svg || roomPiece(art.DATA, l.slot, look, night)))];

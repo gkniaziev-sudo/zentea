@@ -1,3 +1,6 @@
+import { harbour } from './harbour.js';
+import { lanterns as templeLamps, pavilion, vine } from './pavilion.js';
+import { VINE_DAY, VINE_NIGHT } from './art/designs.js';
 // Places, as in the iOS game (Places/HongKongScene.swift, TeaHouseScene.swift, BangkokScene.swift):
 // the Temple terrace, Hong Kong after 7 days with the tea of the day, the Tea house after 14,
 // Bangkok after 21. The scene behind Bun changes; Bun, his cushion, the altar, the plant, the tea
@@ -5,6 +8,7 @@
 // then a short line from Bun.
 // The art is generated into js/art/places/<place>-<day|night>.js by tools/gen_places.py and loaded
 // only when shown. What moves is a pure function of the clock, drawn from js/ambient.js's frame.
+import { nightSky, fireflies } from './night.js';
 import { terraceSky, ridge, cloudMotion, cityArt, garden, lampLight } from './scenery.js';
 import { sceneLight } from './light.js';
 import { valleyFront } from './valley.js';
@@ -13,7 +17,7 @@ import { wallsFront } from './walls.js';
 import * as A from './art/art.js';
 import * as G from './core/game.js';
 import { TEAS, VESSELS, CUPS, BY_ID } from './core/catalog.js';
-import { TERRACE_DAY_BACK, TERRACE_DAY_FRONT, TERRACE_NIGHT_BACK, TERRACE_NIGHT_FRONT, LANTERNS_DAY, LANTERNS_NIGHT } from './art/designs.js';
+import { TERRACE_DAY_BACK, TERRACE_DAY_FRONT, TERRACE_NIGHT_BACK, TERRACE_NIGHT_FRONT } from './art/designs.js';
 
 export const PLACES = [
   { id: 'terrace', name: 'Temple terrace', note: "Mountains and a valley. Bun's home.", days: 0, line: 'Home. My cushion remembers me.' },
@@ -25,8 +29,19 @@ export const PLACE = Object.fromEntries(PLACES.map((p) => [p.id, p]));
 
 // The terrace's front art with the valley redrawn (js/valley.js) wood on the deck, railing and beams (js/wood.js) and the arch's carved band (js/walls.js), made once.
 const fronts = {};
-export const terraceBack = night => terraceSky(night ? TERRACE_NIGHT_BACK : TERRACE_DAY_BACK, night);
-export const terraceFront = (night) => (fronts[night ? 'n' : 'd'] ??= wallsFront(woodFront(valleyFront(ridge(night ? TERRACE_NIGHT_FRONT : TERRACE_DAY_FRONT, night), night), night), night));
+export function terraceBack(night) {
+  const sky = terraceSky(night ? TERRACE_NIGHT_BACK : TERRACE_DAY_BACK, night);
+  return night ? sky.replace('</svg>', nightSky + '</svg>') : sky;
+}
+export function terraceFront(night) {
+  const key = night ? 'n' : 'd';
+  if (!fronts[key]) {
+    const art = ridge(night ? TERRACE_NIGHT_FRONT : TERRACE_DAY_FRONT, night);
+    const front = wallsFront(woodFront(valleyFront(art, night), night), night);
+    fronts[key] = front.replace(/<\/svg>$/, (night ? fireflies : '') + pavilion(night) + '</svg>');
+  }
+  return fronts[key];
+}
 export const isOpen = (s, id) => s.days.length >= (PLACE[id] || PLACES[0]).days;
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -40,7 +55,8 @@ let mounting = 0;
 export async function load(id, night) {
   const p = PLACE[id];
   const art = await import(`./art/places/${p.module}-${night ? 'night' : 'day'}.js`);
-  return cityArt(art, id, night);
+  const city = cityArt(art, id, night);
+  return id === 'hongKong' ? harbour(city,night) : city;
 }
 
 /** Starts loading a place's art early (the places sheet calls it for open places). */
@@ -86,15 +102,22 @@ export async function mount(stage, id, night, state) {
   }
   if (ticket !== mounting) return false;
   for (const p of PLACES) stage.classList.toggle(`place-${p.id}`, p.id === id);
+  if (shown?.id !== id) {
+    for (const el of stage.querySelectorAll('.prop.vine')) {
+      const right = el.classList.contains('right');
+      el.querySelector('.day').innerHTML = id === 'terrace' || id === 'hongKong' ? vine(false,right) : VINE_DAY;
+      el.querySelector('.night').innerHTML = id === 'terrace' || id === 'hongKong' ? vine(true,right) : VINE_NIGHT;
+    }
+  }
   if (id === 'terrace') {
     // Both times of day stay in the page, as before places: CSS shows the one in use.
     back.innerHTML = `<div class="layer scene day">${terraceBack(false)}</div><div class="layer scene night">${terraceBack(true)}</div>`;
     front.innerHTML = `<div class="layer scene day">${terraceFront(false)}</div><div class="layer scene night">${terraceFront(true)}</div>`;
-    lanterns.innerHTML = `${floorGlow('terrace', ['day', 'night'])}<div class="layer scene day lanterns">${LANTERNS_DAY}</div><div class="layer scene night lanterns">${LANTERNS_NIGHT}</div>`;
+    lanterns.innerHTML = `${floorGlow('terrace', ['day', 'night'])}<div class="layer scene day lanterns">${templeLamps(false)}</div><div class="layer scene night lanterns">${templeLamps(true)}</div>`;
   } else {
     back.innerHTML = art.BACK ? svgLayer(art.BACK) : '';
     front.innerHTML = art.FRONT.map((l) => (typeof l === 'string' ? svgLayer(l) : l.svg ? svgLayer(l.svg, `place-slot" data-slot="${l.slot}`) : slotSVG(l.slot))).join('');
-    lanterns.innerHTML = floorGlow(id, [night ? 'night' : 'day']) + (id === 'hongKong' ? `<div class="layer lanterns">${night ? LANTERNS_NIGHT : LANTERNS_DAY}</div>` : '');
+    lanterns.innerHTML = floorGlow(id, [night ? 'night' : 'day']) + (id === 'hongKong' ? `<div class="layer lanterns">${templeLamps(night)}</div>` : '');
     if (id === 'hongKong') shiftLanterns(lanterns);
   }
   const light = sceneLight(id);
@@ -128,7 +151,12 @@ function build(state) {
   const { id, slots, data, night } = shown;
   if (id === 'hongKong') {
     slots.boats.innerHTML = `<g class="hk-junk">${data.junk}</g><g class="hk-ferry">${data.ferry}</g>`;
-    slots.wheel.innerHTML = `<g class="hk-wheel">${data.wheel}</g><path class="hk-cabins" fill="#CFE6FF"/>${data.hub}`;
+    slots.wheel.innerHTML = `<path d="M300 536L318 498L336 536Z" fill="none" stroke="#92b9e8" stroke-width="2"/>
+      <g transform="translate(318 498) scale(.96) translate(-330 -498)">
+        <g class="hk-wheel">${data.wheel}<path d="M330 498H356" stroke="#ffb365" stroke-width="1.7"/></g>
+        <path class="hk-cabins" fill="#ecf8ff" stroke="#3165ac" stroke-width=".6"/>
+        <rect class="hk-gold" x="-3" y="-2.5" width="6" height="5" rx="1" fill="#ffb04e" stroke="#fff1b1"/>
+        ${data.hub}</g>`;
   } else if (id === 'teaHouse') {
     drawRoom();
     drawShelves(state);
@@ -297,16 +325,17 @@ export function tick(t, force = false) {
       }
       el.setAttribute('transform', `translate(${f1(x)} ${f2(y)})`);
     };
-    boat(slots.boats.querySelector('.hk-junk'), [92, 516], 1.7, 0.1);
-    boat(slots.boats.querySelector('.hk-ferry'), [252, 506], -2.6, 0.6);
-    // The observation wheel turns once in 4 minutes with its cabins upright.
-    const turn = still ? 0 : (t / 240 % 1) * 360;
+    boat(slots.boats.querySelector('.hk-junk'), [151, 515], 3.2, 0.1);
+    boat(slots.boats.querySelector('.hk-ferry'), [201, 490], -4.6, 0.6);
+    // The observation wheel turns once in one minute with its cabins upright.
+    const turn = still ? 0 : (t / 60 % 1) * 360;
     slots.wheel.querySelector('.hk-wheel').setAttribute('transform', `rotate(${f2(turn)} 330 498)`);
     let d = '';
     for (let n = 0; n < 16; n++) {
       const a = (turn + n * 22.5) * Math.PI / 180;
       const x = 330 + 28 * Math.cos(a), y = 498 + 28 * Math.sin(a);
-      d += `M${f2(x - 1.6)} ${f2(y - 1.3)}h3.2v2.6h-3.2z`;
+      if (!n) slots.wheel.querySelector('.hk-gold').setAttribute('transform', `translate(${f2(x)} ${f2(y)})`);
+      else d += `M${f2(x - 2.3)} ${f2(y - 2)}h4.6v4h-4.6z`;
     }
     slots.wheel.querySelector('.hk-cabins').setAttribute('d', d);
   } else if (id === 'teaHouse') {

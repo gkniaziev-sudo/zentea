@@ -65,12 +65,19 @@ export function buildStage(stage) {
 
 let bunKey = '';
 /** Redraws Bun when his outfit changes. Eyes blink by CSS; `closed` keeps them shut. */
-export function drawBun(stage, outfit) {
-  const key = JSON.stringify(outfit);
+export function drawBun(stage, outfit, night = false) {
+  const key = JSON.stringify([outfit,night]);
   if (key === bunKey) return;
   bunKey = key;
   const robe = BY_ID.robe[outfit.robe] || BY_ID.robe.saffron;
   stage.querySelector('#bunBody').innerHTML = A.bunSVG(robe, outfit, { blink: true, size: 160 });
+ const gradient=stage.querySelector('#bunBody svg').querySelector('radialGradient[id^="dough"]')
+ gradient.setAttribute('cx','43%')
+ gradient.setAttribute('cy','34%')
+ gradient.setAttribute('r','70%')
+ const colors=night ? ['#fff2dc','#f3d9b2','#dbab79','#ffce83']:['#fff8e9','#f7e3c2','#e1b481','#ffe1a3']
+ gradient.innerHTML=colors.map((c,i)=>`<stop offset="${[0,.55,.9,1][i]}" stop-color="${c}"/>`).join('')
+ stage.querySelector('#bunBody path[d^="M30 72"]').setAttribute('opacity',night ? '.34':'.52')
 }
 
 // ------------------------------------------------------------------ the plant
