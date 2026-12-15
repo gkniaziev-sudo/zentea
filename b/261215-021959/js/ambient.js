@@ -1,19 +1,22 @@
+import { dressCat } from './pavilion.js';
 // The terrace's slow life, ported from the iOS game (Home/SkyLife.swift, Home/AmbientLayers.swift):
-// the design's three clouds drift sideways, each at its own speed, wrapping round behind the arch;
+// clouds drift in the background layers via places.tick;
 // a flock of 2–4 cranes crosses the sky every 20–60 s, three slow wing beats then a glide; at night
-// a star falls every 1–3 minutes. The railing cat is awake by day (blinks every 4–7 s, an ear
+// a star falls every 19–32 seconds. The railing cat is awake by day (blinks every 4–7 s, an ear
 // twitch about every 11 s, a small head turn about every 17 s, two slow dips of the paw every 7 s
 // with a wobble of the bell) and curled up asleep at night, his side rising and falling.
 // Everything is a pure function of the clock, redrawn at 30 fps while the page is visible.
 // Reduce Motion: clouds stay put, a flock fades in at the design's cranes, the cat only blinks.
+
+import { meteor } from './night.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const random = (i, salt = 0) => { const x = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453; return x - Math.floor(x); };
 const wave = (t, period, phase = 0) => Math.sin(2 * Math.PI * (t / period + phase));
 
-let sky = null, catLayer = null, guardLayer = null, night = false, running = false, last = 0;
-// Which place is shown: the terrace's clouds and cranes stay on the terrace; Hong Kong keeps the
+let sky = null, catLayer = null, guardLayer = null, night = false, pendingFrame = null, last = 0;
+// Which place is shown: the terrace's cranes stay on the terrace; Hong Kong keeps the
 // night's shooting stars (iOS). `placeTick` draws the place's own moving parts (js/places.js).
 let place = 'terrace', placeTick = null;
 const SKY_CLIP = {
@@ -23,29 +26,23 @@ const SKY_CLIP = {
 
 // ---------------------------------------------------------------- the sky
 
-const CLOUDS = [[122, 292, 42, 6, 0.6, 1.8], [300, 262, 32, 5, 0.5, 1.2], [180, 246, 24, 4, 0.4, 0.8]];
-const CRANE = { slot: 40, jitter: 10, from: 20, to: 370, still: [[122, 262, 1], [146, 252, 0.85], [164, 266, 0.7]], stillTime: 10 };
+const CRANE = { slot: 40, jitter: 10 };
+const craneArt = `<g stroke-linejoin="round" opacity="0">
+ <path class="far" fill="#80607a"/>
+ <path d="M-5 0L-16 1.5M-5 0L-15 2.8" fill="none" stroke="#4b354e" stroke-linecap="round" stroke-width=".85"/>
+ <path d="M-9 .7Q-5 -3 1 -2Q5 -1 10 -2Q12 -4 13 -2L17 -1.5L12 -1Q6 -.3 2 1Q-3 3 -9 .7" fill="#50394c"/>
+ <path d="M-8 0Q-5 -3 1 -2Q4 -1 10 -2Q7 -.7 2 .3Q-3 1 -8 0" fill="#fff1cd"/>
+ <circle cx="11.6" cy="-2.7" r=".92" fill="#c8452e"/>
+ <path class="wing" fill="#4a3451"/>
+ <path class="cover" fill="#ffefce" stroke="#80516a" stroke-width=".45"/></g>`;
+let birds = [];
 
-function cloudsAt(t) {
-  return CLOUDS.map(([x, y, rx, ry, op, speed]) => {
-    if (!reduce.matches) {
-      const left = 58 - rx, span = 332 + rx - left;
-      x = left + (((x - left) + speed * t) % span);
-    }
-    return { x, y, rx, ry, op };
-  });
-}
-
-/** How high the wing arcs stand (negative is up): three slow beats, then a glide. */
-function wing(t) {
-  const into = t % 5.5;
-  return into < 3 ? -1.5 + 4.5 * Math.sin((2 * Math.PI * into) / 1.2) : -1.5;
-}
-
-/** The design's crane, `M0 0 q6 -5 12 0 q6 -5 12 0 M12 0 l5 -5`, with moving wings, as path data. */
-function bird(x, y, k, facing, w, tip) {
-  const P = (px, py) => `${(x + (px - 12) * k * facing).toFixed(1)} ${(y + py * k).toFixed(1)}`;
-  return `M${P(0, tip)} Q${P(6, w)} ${P(12, 0)} Q${P(18, w)} ${P(24, tip)} M${P(12, 0)} L${P(17, -5)}`;
+function poseBird(g, x, y, scale, facing, a) {
+  const h = -3 - 9 * a, k = -2 - 5 * a;
+  g.setAttribute('transform', `translate(${x.toFixed(2)} ${(y-a*.65).toFixed(2)}) scale(${scale*facing} ${scale})`);
+ g.querySelector('.far').setAttribute('d',`M-4 0Q1 ${k} 11 ${h*.86}L8 ${h*.46}Q6 ${k*.45} 1 1Z`)
+ g.querySelector('.wing').setAttribute('d',`M2 0 Q0 ${k*1.5} -6 ${k*1.42}L-13 ${h}L-11 ${h*.7}L-14 ${h*.73}L-11 ${h*.45}L-13 ${h*.48}Q-8 ${k*.18} -4 1Z`)
+ g.querySelector('.cover').setAttribute('d',`M2 0Q0 ${k*1.5} -6 ${k*1.42}L-8 ${k*.85}Q-6 ${k*.2} -4 1Z`)
 }
 
 /** When the next flock sets off after `t` (seconds of Date.now), for the cranes' call (iOS SkyCranes.nextFlock). */
@@ -58,34 +55,47 @@ export function nextFlock(t) {
   }
 }
 
-function cranesAt(t) {
-  let d = '', opacity = 1;
-  const n = Math.floor(t / CRANE.slot);
-  for (const k of [n - 1, n, n + 1]) {
-    const seed = k % 9973;
-    const since = t - (k * CRANE.slot + CRANE.jitter * (2 * random(seed, 11) - 1));
-    if (since < 0) continue;
-    if (reduce.matches) {
-      if (since >= CRANE.stillTime) continue;
-      opacity = Math.sin((Math.PI * since) / CRANE.stillTime);
-      for (const [x, y, s] of CRANE.still) d += bird(x, y, s, 1, -5, 0);
-      continue;
+function drawCranes(t, visible) {
+  // Keep the call and flight on the same schedule. At least 20 s separate flights.
+  const since = t - nextFlock(t - 19);
+  const seed = Math.floor((t - since + 20) / CRANE.slot) % 9973;
+  const still = reduce.matches;
+  const count = visible && since >= 0 && since < (still ? 10 : 18)
+    ? 2 + Math.floor(3 * random(seed, 12)) : 0;
+  const facing = random(seed, 13) < .5 ? 1 : -1;
+  const height = 250 + 44 * random(seed, 14);
+  birds.forEach((g, i) => {
+    if (i >= count) {
+      if (g.getAttribute('opacity') !== '0') g.setAttribute('opacity', 0);
+      return;
     }
-    const count = 2 + Math.floor(3 * random(seed, 12));
-    const facing = random(seed, 13) < 0.5 ? 1 : -1;
-    const height = 226 + 90 * random(seed, 14);
-    const speed = 20 + 10 * random(seed, 15);
-    for (let i = 0; i < count; i++) {
-      const r = (salt) => random(seed * 7 + i, salt);
-      const along = speed * (0.9 + 0.2 * r(16)) * since - i * (16 + 16 * r(17));
-      if (along < 0 || along > CRANE.to - CRANE.from) continue;
-      const x = facing > 0 ? CRANE.from + along : CRANE.to - along;
-      const y = height + 26 * (r(18) - 0.5) + 2 * Math.sin(since * 0.5 + 6 * r(19));
-      const w = wing(since + 5.5 * r(20));
-      d += bird(x, y, 0.6 + 0.4 * r(21), facing, w, 0.6 * w);
-    }
+    const progress = still ? 6.6 : since;
+    const x = 30 + progress * 26 - i * 36;
+    const y = height + [0, -13, 10, -5][i] - (progress - 6.6) * 2 + 2 * Math.sin(progress * 1.3 + i);
+    const beat = (progress + i * .42) % 5;
+    const wing = beat < 3.6 ? Math.sin(beat * 2 * Math.PI / 1.2) : 0;
+    g.setAttribute('opacity', still ? Math.sin(Math.PI * since / 10) : 1);
+    poseBird(g, facing > 0 ? x : 390 - x, y, [1, .82, .7, .64][i], facing, wing);
+  });
+}
+
+const trajectories = [[208,217,149], [126,248,32], [257,223,156], [212,241,151]];
+let nextMeteor = 0, trajectory = 0;
+function drawMeteor(t, visible) {
+  const el = sky.querySelector('.valley-meteor');
+  if (!visible) nextMeteor = 0;
+  else if (!nextMeteor || t > nextMeteor + 1.75) {
+    nextMeteor = t + (nextMeteor ? 17.25 + 13 * Math.random() : 2.2);
+    trajectory = (trajectory + 1) % trajectories.length;
   }
-  return { d, opacity };
+  if (!visible || t < nextMeteor) {
+    if (el.getAttribute('opacity') !== '0') el.setAttribute('opacity', 0);
+    return;
+  }
+  const p = (t - nextMeteor) / 1.75;
+  const [x,y,angle] = trajectories[trajectory];
+  el.setAttribute('transform', `translate(${x} ${y}) rotate(${angle}) translate(${reduce.matches ? 54 : p * 115} 0)`);
+  el.setAttribute('opacity', Math.sin(Math.PI * p));
 }
 
 /** Every 1 to 3 minutes a star falls, slowly for a shooting star, behind the valley. 1.6 s. */
@@ -110,10 +120,11 @@ function buildSky(el) {
   el.innerHTML = `<defs><linearGradient id="shootG" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="0.95"/></linearGradient>
     <clipPath id="archClip"><path class="sky-clip" d="${SKY_CLIP.terrace}"/></clipPath></defs>
     <g clip-path="url(#archClip)">
-      ${CLOUDS.map(() => '<ellipse class="sky-cloud"/>').join('')}
-      <path class="sky-cranes" fill="none" stroke="#5E4E6E" stroke-width="1.6" stroke-linecap="round"/>
+      <g class="sky-cranes">${craneArt.repeat(4)}</g>
+      ${meteor}
       <line class="sky-star" stroke="url(#shootG)" stroke-width="1.4" stroke-linecap="round" opacity="0"/>
     </g>`;
+  birds = Array.from(el.querySelectorAll(".sky-cranes > g"));
 }
 
 function drawSky(t) {
@@ -121,20 +132,10 @@ function drawSky(t) {
   const shows = terrace || (place === 'hongKong' && night);
   sky.style.display = shows ? '' : 'none';
   if (!shows) return;
-  const clouds = sky.querySelectorAll('.sky-cloud');
-  cloudsAt(t).forEach((c, i) => {
-    const e = clouds[i];
-    e.setAttribute('cx', c.x.toFixed(1)); e.setAttribute('cy', c.y);
-    e.setAttribute('rx', c.rx); e.setAttribute('ry', c.ry);
-    e.setAttribute('opacity', terrace ? c.op : 0);
-    e.setAttribute('fill', night ? '#6E66A0' : '#FFD2C4');
-  });
-  const cranes = sky.querySelector('.sky-cranes');
-  const c = night || !terrace ? { d: '', opacity: 0 } : cranesAt(t);
-  cranes.setAttribute('d', c.d || 'M0 0');
-  cranes.setAttribute('opacity', c.d ? c.opacity : 0);
+  drawCranes(t, !night && terrace);
+  drawMeteor(t, night && terrace);
   const star = sky.querySelector('.sky-star');
-  const s = night ? shootingStarAt(t) : null;
+  const s = night && !terrace ? shootingStarAt(t) : null;
   if (s) {
     star.setAttribute('x1', s.x1); star.setAttribute('y1', s.y1); star.setAttribute('x2', s.x2); star.setAttribute('y2', s.y2);
     star.setAttribute('opacity', s.opacity.toFixed(2));
@@ -323,6 +324,7 @@ function buildCat() {
   const pose = (awake) => `${awake}${asleep(c)}`;
   catLayer.innerHTML = steps ? '' : `<g class="cat-pose" transform="translate(30 0)">${pose(railing(c))}</g>`;
   guardLayer.innerHTML = steps ? `<g transform="${MINI}"><g class="cat-pose" transform="${ON_STEPS}">${pose(guardian(c))}</g></g>` : '';
+  if (!steps && (place === 'terrace' || place === 'hongKong')) dressCat(catLayer, night);
   drawCats(Date.now() / 1000);   // at once, so both poses never show together for a frame
 }
 
@@ -337,7 +339,7 @@ function drawCat(root, t, asleepNow) {
     const rise = still ? 0 : 0.5 + 0.5 * wave(t, 6);
     q('.cat-side').setAttribute('transform', `translate(66 546) scale(${1 + 0.015 * rise} ${1 + 0.05 * rise}) translate(-66 -546)`);
     const into = t % 9.5, twitch = still || into >= 0.5 ? 0 : Math.sin((Math.PI * into) / 0.5);
-    q('.cat-near-ear').setAttribute('transform', rot(-14 * twitch, 51, 524));
+    q('.cat-near-ear').setAttribute('transform', rot(-14 * twitch, 51, q('.nap') ? 500 : 524));
     return;
   }
   const into = t % 7, beckon = !still && into < 2.8 ? into / 2.8 : null;
@@ -374,8 +376,7 @@ function drawCats(t) {
 // ---------------------------------------------------------------- the loop
 
 function frame(ms) {
-  if (!running) return;
-  requestAnimationFrame(frame);
+  pendingFrame = requestAnimationFrame(frame);
   if (ms - last < 33) return;   // 30 fps, as the iOS ambient layers
   last = ms;
   const t = Date.now() / 1000;
@@ -389,12 +390,17 @@ export function start(skyEl, catEl, guardEl, isNight) {
   sky = skyEl; catLayer = catEl; guardLayer = guardEl; night = isNight;
   buildSky(sky);
   buildCat();
-  running = true;
-  requestAnimationFrame(frame);
-  document.addEventListener('visibilitychange', () => {
-    running = !document.hidden;
-    if (running) requestAnimationFrame(frame);
-  });
+  setActive(!document.hidden);
+}
+
+// A suspended WebView may keep an already scheduled callback until the next foreground frame.
+export function setActive(active) {
+  if (!active && pendingFrame !== null) {
+    cancelAnimationFrame(pendingFrame);
+    pendingFrame = null;
+  } else if (active && pendingFrame === null) {
+    pendingFrame = requestAnimationFrame(frame);
+  }
 }
 
 export function setNight(n) {
@@ -405,7 +411,9 @@ export function setNight(n) {
 
 /** The place shown (js/places.js), and what draws its moving parts each frame. */
 export function setPlace(id, tick) {
+  const changed = place !== id;
   place = id;
+  if (changed && catLayer) buildCat();
   placeTick = tick || null;
   const clip = sky && sky.querySelector('.sky-clip');
   if (clip) clip.setAttribute('d', SKY_CLIP[id] || SKY_CLIP.terrace);

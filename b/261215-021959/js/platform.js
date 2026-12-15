@@ -26,6 +26,7 @@ export function setup() {
 /** Telegram's own "the Mini App went to the background / came back" (Bot API 8.0). */
 export function onActiveChange(fn) {
   if (!tg || !has('8.0')) return;
+  if (tg.isActive === false) fn(false);
   tg.onEvent('activated', () => fn(true));
   tg.onEvent('deactivated', () => fn(false));
 }

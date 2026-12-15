@@ -1,8 +1,9 @@
 // The places sheet, as iOS PlacesSheet: a card per place with a small still preview of its scene,
 // its name and a line about it, and Here, Go, or Locked with the days so far ("5 / 7 days").
+import { garden, lampLight } from '../scenery.js';
 import * as PL from '../places.js';
 import { t } from '../i18n.js';
-import { TERRACE_DAY_BACK, TERRACE_DAY_FRONT, LANTERNS_DAY, TERRACE_NIGHT_BACK, TERRACE_NIGHT_FRONT, LANTERNS_NIGHT, VINE_DAY, VINE_NIGHT } from '../art/designs.js';
+import { lanterns, vine } from '../pavilion.js';
 
 const LOCK_ICON = '<svg viewBox="0 0 12 14" width="20" height="23" aria-hidden="true"><rect x="1.5" y="6" width="9" height="7" rx="1.6" fill="#F3E6CF"/><path d="M3.5 6 V4.2 a2.5 2.5 0 0 1 5 0 V6" fill="none" stroke="#F3E6CF" stroke-width="1.6"/></svg>';
 
@@ -16,12 +17,11 @@ export async function sceneParts(id, { night = false, look = PL.TH_START } = {})
   if (id === 'terrace') {
     // The flowering vines down the walls sway on the terrace in their own layer (js/scene.js), so the still
     // picture gets them here at their place: 60 by 200 at (20, 186), the right one mirrored.
-    const vine = inner(night ? VINE_NIGHT : VINE_DAY);
-    const vines = `<svg><svg x="20" y="186" width="60" height="200" viewBox="0 0 60 200">${vine}</svg><g transform="translate(370 0) scale(-1 1)"><svg x="0" y="186" width="60" height="200" viewBox="0 0 60 200">${vine}</svg></g></svg>`;
-    return night ? [TERRACE_NIGHT_BACK, PL.terraceFront(true), vines, LANTERNS_NIGHT] : [TERRACE_DAY_BACK, PL.terraceFront(false), vines, LANTERNS_DAY];
+    const vines = `<svg><g transform="translate(20 186)">${inner(vine(night,false))}</g><g transform="translate(370 186) scale(-1 1)">${inner(vine(night,true))}</g></svg>`;
+    return [PL.terraceBack(night), PL.terraceFront(night), vines, lanterns(night)];
   }
-  const art = await import(`../art/places/${PL.PLACE[id].module}-${night ? 'night' : 'day'}.js`);
-  return [art.BACK, ...art.FRONT.map((l) => (typeof l === 'string' ? l : l.svg || roomPiece(art.DATA, l.slot, look)))];
+  const art = await PL.load(id, night);
+  return [art.BACK, ...art.FRONT.map((l) => (typeof l === 'string' ? l : l.svg || roomPiece(art.DATA, l.slot, look, night)))];
 }
 
 /** The layers in one SVG, cropped to `viewBox`, as an image URL (big scenes would otherwise sit in the page twice). */
@@ -59,15 +59,15 @@ export async function cardPreview(id) {
  * from the same pieces, in the starting look or the player's; without this its card was a black square
  * (a player's bug report).
  */
-function roomPiece(D, slot, look = PL.TH_START) {
+function roomPiece(D, slot, look, night) {
   if (!D || !D.styles) return '';
   const st = D.styles, r = { ...PL.TH_START, ...look };
   const [x, y, w, h] = D.window;
   const svg = (inner) => `<svg viewBox="0 0 390 844">${inner}</svg>`;
-  if (slot === 'thWall') return svg(`<defs><clipPath id="plThWin"><rect x="${x}" y="${y}" width="${w}" height="${h}"/></clipPath></defs>${st.walls[r.thWall] || ''}<g clip-path="url(#plThWin)">${st.gardens[r.thWindow] || ''}</g>`);
+  if (slot === 'thWall') return svg(`<defs><clipPath id="plThWin"><rect x="${x}" y="${y}" width="${w}" height="${h}"/></clipPath></defs>${st.walls[r.thWall] || ''}<g clip-path="url(#plThWin)">${garden(st.gardens[r.thWindow] || '', r.thWindow, night)}</g>`);
   if (slot === 'thFrame') return svg((st.frames[`${r.thFrame}.${r.thShelves}`] || '') + (st.toppers[r.thTopper] || '') + (st.ceilings[r.thShelves] || '') + (st.shelves[r.thShelves] || ''));
   if (slot === 'thLower') return svg(D.keepsakes + D.glow + (st.floors[r.thFloor] || '') + (st.cabinets[r.thShelves] || '') + (st.plants[r.thPlants] || ''));
-  if (slot === 'lamp0' || slot === 'lamp1') return svg(st[`lamps${slot.slice(-1)}`][r.thLamps] || '');
+  if (slot === 'lamp0' || slot === 'lamp1') return svg((st[`lamps${slot.slice(-1)}`][r.thLamps] || '') + lampLight(Number(slot.slice(-1)), night));
   return '';
 }
 
