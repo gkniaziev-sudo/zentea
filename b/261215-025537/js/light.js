@@ -90,31 +90,11 @@ function hkShadows() {
     <g class="scene night">${set(0.85)}</g>`;
 }
 
-/** The dusk sky and the city's lights as a sheen on the stone, strongest just in front of the railing. */
-function hkFloorLight() {
-  return `<defs>
-      <linearGradient id="hfSheen" x1="0" y1="588" x2="0" y2="844" gradientUnits="userSpaceOnUse">
-        <stop offset="0" stop-color="#E07AB8" stop-opacity="0.42"/><stop offset="0.45" stop-color="#9A6AD0" stop-opacity="0.16"/><stop offset="1" stop-color="#9A6AD0" stop-opacity="0"/></linearGradient>
-      <linearGradient id="hfSheenN" x1="0" y1="588" x2="0" y2="844" gradientUnits="userSpaceOnUse">
-        <stop offset="0" stop-color="#6A7AE0" stop-opacity="0.3"/><stop offset="0.45" stop-color="#5A5AC0" stop-opacity="0.1"/><stop offset="1" stop-color="#5A5AC0" stop-opacity="0"/></linearGradient>
-      <radialGradient id="hfBack" cx="195" cy="530" r="130" gradientUnits="userSpaceOnUse">
-        <stop offset="0" stop-color="#FF9AD0" stop-opacity="0.32"/><stop offset="0.55" stop-color="#C080E0" stop-opacity="0.12"/><stop offset="1" stop-color="#C080E0" stop-opacity="0"/></radialGradient>
-      <filter id="hfSoft" filterUnits="userSpaceOnUse" x="-120" y="520" width="630" height="400"><feGaussianBlur stdDeviation="14"/></filter>
-    </defs>
-    <g class="scene day">
-      <ellipse cx="195" cy="530" rx="160" ry="120" fill="url(#hfBack)"/>
-      <g filter="url(#hfSoft)"><path d="M30 588 H360 L420 844 H-30Z" fill="url(#hfSheen)"/></g>
-    </g>
-    <g class="scene night">
-      <g filter="url(#hfSoft)"><path d="M30 588 H360 L420 844 H-30Z" fill="url(#hfSheenN)"/></g>
-    </g>`;
-}
-
 const svg = (cls, body) => `<svg class="layer ${cls}" viewBox="0 0 390 844" aria-hidden="true">${body}</svg>`;
 
 /** The three layers' markup for a place: { under: shadows and floor light, over: the lamps' glow }. */
 export function sceneLight(id) {
-  if (id === 'hongKong') return { under: svg('light-shade', hkShadows()) + svg('light-floor', hkFloorLight()), over: svg('light-lamps', lampGlow([70, 320], 262)) };
+  if (id === 'hongKong') return { under: svg('light-shade', hkShadows()), over: svg('light-lamps', lampGlow([70, 320], 262)) };
   if (id !== 'terrace') return { under: '', over: '' };
   return { under: svg('light-shade', shadows()) + svg('light-floor', floorLight()), over: svg('light-lamps', lampGlow()) };
 }

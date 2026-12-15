@@ -327,7 +327,7 @@ export function renderScene() {
   syncPlace(night);
   app.classList.toggle('is-night', night);
   app.classList.toggle('is-day', !night);
-  SC.drawBun(stage, state.outfit);
+  SC.drawBun(stage, state.outfit, night);
   SC.drawAltar(stage, state.days.length, night);
   AM.setAltarDay(state.days.length);
   const d = DE.deck(state);

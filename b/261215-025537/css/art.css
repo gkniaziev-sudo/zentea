@@ -1,0 +1,59 @@
+/* Motion for the art (flames, lanterns), shared by the game and art.html. */
+.flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flicker 1.9s ease-in-out infinite; }
+.flame.g1 { animation-duration: 2.3s; } .flame.g2 { animation-duration: 1.6s; } .flame.g3 { animation-duration: 2.7s; }
+@keyframes flicker { 0%, 100% { transform: scale(1, 1) skewX(0deg); } 30% { transform: scale(0.96, 1.12) skewX(3deg); } 55% { transform: scale(1.02, 0.9) skewX(-2deg); } 80% { transform: scale(0.98, 1.06) skewX(1deg); } }
+.flame-glow { animation: glowbreath 4.2s ease-in-out infinite; }
+@keyframes glowbreath { 0%, 100% { opacity: 0.8; } 50% { opacity: 1; } }
+.lantern { animation: lanternsway 6.5s ease-in-out infinite; }
+@keyframes lanternsway { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+.lantern-light { animation: glowbreath 2.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .flame, .lantern { animation: none; }
+}
+
+/* Temple terrace. Glints fade independently, mist and fireflies drift only with motion enabled. */
+@keyframes valley-shine { 0%,100% {opacity:.08} 44% {opacity:.4} 60% {opacity:1} 78% {opacity:.28} }
+@keyframes valley-shimmer { 0%,100% {opacity:.3} 55% {opacity:1} }
+@keyframes glowbug { 0%,100%,74% {opacity:0} 32% {opacity:.92} 53% {opacity:.36} }
+@keyframes hoverfly { 0% {transform:translate(0,0)} 50% {transform:translate(var(--dx),var(--dy))} 100% {transform:translate(1px,-24px)} }
+@keyframes valley-fog { from {transform:translateX(-22px)} to {transform:translateX(26px)} }
+@media (prefers-reduced-motion:no-preference) {
+  .valley-mist { animation:valley-fog 19s ease-in-out infinite alternate; }
+  .valley-mist.slow { animation-duration:26s; animation-direction:alternate-reverse; }
+  .pine-light { animation-name:hoverfly; animation-timing-function:ease-in-out; animation-iteration-count:infinite; animation-direction:alternate; }
+}
+.is-day .scene.night *, .is-night .scene.day * { animation-play-state:paused; }
+
+/* The temple cat sits on a small mat on the rail until he moves to the altar. */
+:is(.place-terrace,.place-hongKong) #catLayer .cat-awake { transform-origin:62px 548px; transform:translateY(-3px) scale(1.115); }
+:is(.place-terrace,.place-hongKong) #catLayer .cat-asleep { transform:translateY(-3px); }
+.is-night #bunBody { filter:brightness(.93); }
+@keyframes temple-thread { from { transform:rotate(-5deg); } to { transform:rotate(5deg); } }
+@media (prefers-reduced-motion:no-preference) {
+  .tassel { transform-origin:0 29px; animation:temple-thread 2.63s ease-in-out infinite alternate; }
+}
+
+.place-hongKong .prop.vine svg { transform:scale(.69); transform-origin:20% top; }
+@keyframes harbour-water { from { opacity:.48; } to { opacity:1; transform:translate(1px,1.5px); } }
+@media (prefers-reduced-motion:no-preference) {
+  .place-hongKong .hk-water { animation:harbour-water 3s ease-in-out infinite alternate; }
+}
+@keyframes quay-traffic { to { stroke-dashoffset:-50; } }
+@media (prefers-reduced-motion:no-preference) {
+  .place-hongKong .hk-cars { animation:quay-traffic 4s linear infinite; }
+}
+
+.sheet-settings .lang-seg.graphics-seg {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.stage-covered #stage *, .stage-covered #stage { animation-play-state:paused !important; }
+:is([data-graphics="standard"],[data-graphics="eco"]) #stage :is(.floor-glow,.light-lamps,.pine-light:nth-child(even),.hk-win:nth-child(even)) {
+  animation:none !important;
+}
+:is([data-graphics="standard"],[data-graphics="eco"]) .light-floor g[filter] { display:none; }
+[data-graphics="eco"] :is(.level-card,.zen-card,.place-pill) {
+  -webkit-backdrop-filter:none; backdrop-filter:none; background:#271a16ed;
+}
+[data-graphics="eco"] #stage :is(.place-box,#catLayer,#guardLayer,#altarMini,#seatLayer,#plantSpot,#lip,#tableLayer,#guestLayer) { filter:none; }
+[data-graphics="eco"] #stage :is(.hk-win,.hk-water,.tw,.night-stars *,.tassel,.valley-mist,.lantern-light) { animation:none !important; }
+[data-graphics="eco"] #stage :is(.pine-light,.light-floor) { display:none; }
