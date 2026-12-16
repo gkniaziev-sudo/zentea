@@ -123,3 +123,10 @@ export function woodFront(svg, night) {
   s = s.replace(/<rect y="604" width="390" height="240"[^>]*\/><path d="M128 604 L-40 844[^>]*\/>/, deck(c, r, night ? 'wn' : 'wd'));
   return s;
 }
+
+// A darker, redder walnut on Victoria Peak.
+export function walnut(night) {
+  const boards = night ? ['#543020','#603923','#4e291c','#693c24','#583120']
+    : ['#81452e','#955535','#733e2c','#965b40','#844a33'];
+  return deck({ ...(night ? C.night : C.day), boards }, rng(13), night ? 'hkN' : 'hkD');
+}

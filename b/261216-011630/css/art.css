@@ -25,10 +25,35 @@
 .is-day .scene.night *, .is-night .scene.day * { animation-play-state:paused; }
 
 /* The temple cat sits on a small mat on the rail until he moves to the altar. */
-.place-terrace #catLayer .cat-awake { transform-origin:62px 548px; transform:translateY(-3px) scale(1.115); }
-.place-terrace #catLayer .cat-asleep { transform:translateY(-3px); }
+:is(.place-terrace,.place-hongKong) #catLayer .cat-awake { transform-origin:62px 548px; transform:translateY(-3px) scale(1.115); }
+:is(.place-terrace,.place-hongKong) #catLayer .cat-asleep { transform:translateY(-3px); }
 .is-night #bunBody { filter:brightness(.93); }
 @keyframes temple-thread { from { transform:rotate(-5deg); } to { transform:rotate(5deg); } }
 @media (prefers-reduced-motion:no-preference) {
   .tassel { transform-origin:0 29px; animation:temple-thread 2.63s ease-in-out infinite alternate; }
 }
+
+.place-hongKong .prop.vine svg { transform:scale(.69); transform-origin:20% top; }
+@keyframes harbour-water { from { opacity:.48; } to { opacity:1; transform:translate(1px,1.5px); } }
+@media (prefers-reduced-motion:no-preference) {
+  .place-hongKong .hk-water { animation:harbour-water 3s ease-in-out infinite alternate; }
+}
+@keyframes quay-traffic { to { stroke-dashoffset:-50; } }
+@media (prefers-reduced-motion:no-preference) {
+  .place-hongKong .hk-cars { animation:quay-traffic 4s linear infinite; }
+}
+
+.sheet-settings .lang-seg.graphics-seg {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.stage-covered #stage *, .stage-covered #stage { animation-play-state:paused !important; }
+:is([data-graphics="standard"],[data-graphics="eco"]) #stage :is(.floor-glow,.light-lamps,.pine-light:nth-child(even),.hk-win:nth-child(even)) {
+  animation:none !important;
+}
+:is([data-graphics="standard"],[data-graphics="eco"]) .light-floor g[filter] { display:none; }
+[data-graphics="eco"] :is(.level-card,.zen-card,.place-pill) {
+  -webkit-backdrop-filter:none; backdrop-filter:none; background:#271a16ed;
+}
+[data-graphics="eco"] #stage :is(.place-box,#catLayer,#guardLayer,#altarMini,#seatLayer,#plantSpot,#lip,#tableLayer,#guestLayer) { filter:none; }
+[data-graphics="eco"] #stage :is(.hk-win,.hk-water,.tw,.night-stars *,.tassel,.valley-mist,.lantern-light) { animation:none !important; }
+[data-graphics="eco"] #stage :is(.pine-light,.light-floor) { display:none; }

@@ -1,3 +1,11 @@
+import { setCovered } from './ambient.js';
+
+const fullScreen = new Set(['wardrobe', 'altar', 'collection', 'greenhouse', 'kiln']);
+function coverStage(ctx, name) {
+  const hidden = fullScreen.has(name);
+  ctx.app.classList.toggle('stage-covered', hidden);
+  setCovered(hidden);
+}
 // Bottom sheets over the terrace: shop, wardrobe, altar, journal, settings.
 const builders = {};
 let current = null;
@@ -14,6 +22,7 @@ export function openSheet(name, ctx, arg) {
   el.hidden = false;
   ctx.$('backdrop').hidden = false;
   ctx.app.classList.add('sheet-up');
+  coverStage(ctx, name);
   current.cleanup = build(el, ctx, arg) || null;
 }
 
@@ -21,6 +30,7 @@ export function closeSheet(ctx) {
   if (!current) return;
   if (current.cleanup) current.cleanup();
   current = null;
+  coverStage(ctx, null);
   ctx.$('sheet').hidden = true;
   ctx.$('backdrop').hidden = true;
   ctx.app.classList.remove('sheet-up');

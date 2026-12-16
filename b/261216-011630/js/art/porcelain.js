@@ -173,8 +173,8 @@ function pattern(cup, o) {
     case 'goldCracks': {
       let s = '';
       for (let i = 0; i < 9; i++) s += `<ellipse cx="${f(16 + R() * 28)}" cy="${f(28 + R() * 14)}" rx="${f(2 + R() * 3)}" ry="${f(1.2 + R() * 1.6)}" fill="#5B6B7E" opacity="${f(0.25 + R() * 0.25)}"/>`;
-      const seams = 'M16 25 l1.6 3 l4.4 1.6 l-1 6 l7 3 l3 5.6 M22 29.6 l8 -3 l5 3.4 l7 -2 l2.6 2 M35 30 l-1 6 l5 1.2 l2.4 3.6 M27 38.2 l-3.4 3.6 M30.2 32.6 l0.8 -3.4';
-      s += st(seams, '#8E6A1E', 1.7) + st(seams, '#E9B949', 1.15) + st(seams, '#FFE9A8', 0.35, 'opacity="0.9"');
+      const seams = 'M16 25L19 28 22 29 21 34 23 37 28 38 29 41 33 46M22 29L27 31 29 30 34 33 38 31 40 27M34 33L33 36 36 39 36 45M27 38L24 40 22 44M38 31L42 32 44 35';
+      s += st(seams, '#8E6A1E', 1.27) + st(seams, '#ffbe37', .9) + st(seams, '#FFE9A8', 0.35, 'opacity="0.9"');
       s += fl('M38.4 24 l4.6 0 l-0.8 2.4 l-2.6 1 l-1.6 -1.4z', '#E9B949', 'stroke="#8E6A1E" stroke-width="0.4"') + st('M39 24.6 l2.8 0', '#FFE9A8', 0.4);
       return s;
     }
@@ -213,6 +213,9 @@ function pattern(cup, o) {
  * gold glow behind it, 4 (Lv 50) two small glints, 5 (Lv 100) a brighter glow and a third glint.
  */
 export function cupShapes(cup, { liquor = null, empty = false, steam = false, ms = 0 } = {}) {
+  const tones={longquan:['#77be9d','#24665d'],clay:['#cd7147','#7c3d2c'],jian:['#422627','#1c1117'],mended:['#203659','#0d192e'],jade:['#e7ebc7','#90ae93'],ru:['#a4d5dd','#547989'],cloisonne:['#11a69f','#115766'],zisha:['#824532','#462327']};
+  const hue=tones[cup.id];
+  if(hue) cup={...cup,glaze:hue[0],shade:hue[1]};
   const O = CUP_OUTLINE[cup.shape];
   const [body, rimY, rimX, rimRy, footY, hi] = O;
   const id = uid();
@@ -222,7 +225,10 @@ export function cupShapes(cup, { liquor = null, empty = false, steam = false, ms
   let s = `<defs><linearGradient id="cb${id}" x1="0" x2="1"><stop offset="0.04" stop-color="${light}"/><stop offset="0.3" stop-color="${cup.glaze}"/><stop offset="0.66" stop-color="${cup.glaze}"/><stop offset="1" stop-color="${deep}"/></linearGradient>`
     + `<linearGradient id="ci${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${mix(cup.inside, '#000000', dark ? 0.35 : 0.16)}"/><stop offset="0.6" stop-color="${cup.inside}"/></linearGradient>`
     + `<clipPath id="cc${id}"><path d="${body}"/></clipPath>`;
-  if (liquor) s += `<radialGradient id="cl${id}" cx="0.45" cy="0.4" r="0.7"><stop offset="0.5" stop-color="${liquor}"/><stop offset="1" stop-color="${mix(liquor, '#000000', 0.3)}"/></radialGradient>`;
+  s+=`<linearGradient id="wash${id}" x1=".42" y1="0" x2=".55" y2="1">
+    <stop stop-color="#422337" stop-opacity=".21"/><stop offset=".32" stop-color="#fce9b2" stop-opacity=".09"/>
+    <stop offset=".8" stop-color="#251632" stop-opacity=".23"/><stop offset="1" stop-color="#ffd383" stop-opacity=".32"/></linearGradient>
+    <radialGradient id="cl${id}" cx=".48" cy=".72" r=".76"><stop stop-color="#ffdd70"/><stop offset=".56" stop-color="${liquor||'#dd8125'}"/><stop offset="1" stop-color="#8d3917"/></radialGradient>`;
   if (cup.pattern === 'haresFur') s += `<linearGradient id="ji${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0.3" stop-color="#7A4424"/><stop offset="1" stop-color="#7A4424" stop-opacity="0"/></linearGradient>`;
   if (cup.pattern === 'cloisonne') s += `<linearGradient id="cg${id}" x1="0" x2="1"><stop offset="0" stop-color="#FFE7A0"/><stop offset="0.35" stop-color="#E6B84A"/><stop offset="1" stop-color="#9A6A1E"/></linearGradient>`;
   s += '</defs>';
@@ -237,19 +243,27 @@ export function cupShapes(cup, { liquor = null, empty = false, steam = false, ms
   // The shadow under the bowl where it meets the foot, and the bare edge the cup stands on.
   if (footY) s += `<rect x="10" y="${footY}" width="40" height="0.9" fill="${deep}" opacity="0.45"/>`;
   if (!['haresFur', 'cloisonne'].includes(cup.pattern)) s += `<rect x="10" y="47.3" width="40" height="0.8" fill="${dark ? '#2A1A12' : mix(cup.glaze, '#C8B48E', 0.5)}" opacity="0.8"/>`;
+  s+=`<path d="${body}" fill="url(#wash${id})"/>
+    <path d="M${30-rimX+1} ${rimY+1} Q30 ${rimY+2*rimRy+3} ${30+rimX-1} ${rimY+1}" fill="none" stroke="#57313c" stroke-width="1" opacity=".23"/>
+    <path d="${body}" stroke="#fff1b1" fill="none" stroke-width="2.1" opacity=".42"/>`;
+  if(footY) s+=st(`M22 ${footY+1} Q29 ${footY+2.6} 38 ${footY+1}`,'#ffdea6',.55,'opacity=".72"');
+  if(!['clay','seal'].includes(cup.pattern)) s+=st(`M${30+rimX-2} ${rimY+4}q-.45 2.4 -1.5 4`,'#fff4c4',1.1,'opacity=".52"');
   // Glaze highlight on the lit side, and a soft reflected light on the shaded side.
-  s += st(hi, '#ffffff', jade ? 2.6 : 1.8, `opacity="${jade ? 0.35 : dark ? 0.32 : 0.55}"`) + st(hi, '#ffffff', 0.6, `opacity="${jade ? 0.4 : 0.75}"`);
+  s += st(hi, '#ffffff', jade ? 2.6 : 1.8, `opacity="${jade ? 0.29 : dark ? 0.22 : 0.34}"`) + st(hi, '#ffffff', 0.6, `opacity="${jade ? 0.32 : 0.57}"`);
   s += `<path d="${body}" fill="none" stroke="${mix(cup.glaze, '#ffffff', 0.4)}" stroke-width="0.8" opacity="0.25" transform="translate(-0.6 0)"/></g>`;
   if (ms >= 2) s += `<rect x="0" y="45.6" width="60" height="1.5" fill="#F2C94C" clip-path="url(#cc${id})"/>`;
-  s += `<path d="${body}" fill="none" stroke="${cup.line}" stroke-width="1.6" stroke-linejoin="round"/>`;
+  s += `<path d="${body}" fill="none" stroke="${mix(cup.line,deep,.45)}" stroke-width="1.05" stroke-linejoin="round"/>`;
   // The opening: the inner wall darker at the back, then the tea.
   s += `<ellipse cx="30" cy="${rimY}" rx="${rimX}" ry="${rimRy}" fill="url(#ci${id})"/>`;
   if (ms >= 2) s += `<ellipse cx="30" cy="${rimY + 0.6}" rx="${rimX - 1.2}" ry="${Math.max(0.6, rimRy - 0.9)}" fill="#B9823F" opacity="0.32"/>`;
   if (liquor) {
     s += `<g class="liquor" opacity="${empty ? 0 : 1}"><ellipse cx="30" cy="${rimY + 0.5}" rx="${rimX - 1.6}" ry="${rimRy - 0.75}" fill="url(#cl${id})"/>`
-      + `<ellipse cx="${f(30 - rimX * 0.35)}" cy="${f(rimY + 0.1)}" rx="${f(rimX * 0.3)}" ry="${f(Math.max(0.4, rimRy * 0.22))}" fill="#fff" opacity="0.28"/></g>`;
+      + `<ellipse cx="${f(30 - rimX * 0.35)}" cy="${f(rimY + 0.1)}" rx="${f(rimX * 0.3)}" ry="${f(Math.max(0.4, rimRy * 0.22))}" fill="#fff" opacity="0.31"/>
+      <path d="M${30-rimX*.69} ${rimY+.45}q1.4 -.84 5.2 -.89m1.3 0h1.1" stroke="#fff5c3" stroke-width=".58" stroke-linecap="round" fill="none"/>
+      <circle cx="${30+rimX*.55}" cy="${rimY+.24}" r=".47" fill="#ffe89a"/></g>`;
   }
-  s += `<ellipse cx="30" cy="${rimY}" rx="${rimX}" ry="${rimRy}" fill="none" stroke="${gold ? '#F2B652' : cup.line}" stroke-width="${ms >= 1 ? 1.9 : 1.4}"/>`;
+  if(cup.pattern==='peonies') s+=st('M22.8 32q1 -2 2.4 -.8q1 -1.6 2.2 .1M24.2 34q1.5 1 2.4 -.4M36.9 31q1 -.8 1.7 .1','#fff1d2',.45);
+  s += `<ellipse cx="30" cy="${rimY}" rx="${rimX}" ry="${rimRy}" fill="none"  stroke="${gold ? '#F2B652' : cup.line}" stroke-width="${ms >= 1 ? 1.5 : 1.05}"/>`;
   s += st(`M${f(30 - rimX * 0.8)} ${f(rimY + rimRy * 0.62)} Q30 ${f(rimY + rimRy * 1.35)} ${f(30 + rimX * 0.3)} ${f(rimY + rimRy * 0.98)}`, gold ? '#FFF0B8' : '#ffffff', 0.5, `opacity="${dark && !gold ? 0.35 : 0.7}"`);
   if (cup.pattern === 'clay') s += fl(`M${f(30 + rimX * 0.62)} ${f(rimY + rimRy * 0.75)} l1 0.9 l1.1 -0.5z`, '#E9C7A2');
   if (ms >= 4) for (const [x, y, r] of [[30 - rimX + 3, rimY - 1, 1.6], [30 + rimX - 6, rimY + 9, 1.2], ...(ms >= 5 ? [[30 + rimX + 1, rimY - 5, 1.3]] : [])])
@@ -268,7 +282,7 @@ const PORC = '#EAF1F4', PORC_LIGHT = '#FBFDFE', PORC_SHADE = '#B9CAD4';
  */
 export function gaiwanParts(dragon) {
   const id = uid(), line = dragon ? '#2B5596' : '#5D7FA8', blue = dragon ? BLUE : '#5D7FA8';
-  const defs = `<defs><linearGradient id="gb${id}" x1="0" x2="1"><stop offset="0.05" stop-color="${PORC_LIGHT}"/><stop offset="0.35" stop-color="${PORC}"/><stop offset="0.7" stop-color="${PORC}"/><stop offset="1" stop-color="${PORC_SHADE}"/></linearGradient>`
+  const defs = `<defs><linearGradient id="gb${id}" x1="0" x2="1"><stop offset="0.05" stop-color="#fff5dd"/><stop offset="0.35" stop-color="${PORC}"/><stop offset="0.65" stop-color="#e4edfa"/><stop offset="1" stop-color="${PORC_SHADE}"/></linearGradient>`
     + `<radialGradient id="gl${id}" cx="0.36" cy="0.3" r="0.8"><stop offset="0" stop-color="#ffffff"/><stop offset="0.45" stop-color="${PORC}"/><stop offset="1" stop-color="${PORC_SHADE}"/></radialGradient>`
     + `<linearGradient id="gk${id}" x1="0" x2="1"><stop offset="0" stop-color="${mix(blue, '#ffffff', 0.45)}"/><stop offset="0.5" stop-color="${blue}"/><stop offset="1" stop-color="${mix(blue, '#000000', 0.3)}"/></linearGradient>`
     + `<clipPath id="gc${id}"><path d="M10 27 h40 q-3 22 -20 22 t-20 -22z"/></clipPath>`
@@ -287,8 +301,8 @@ export function gaiwanParts(dragon) {
   if (dragon) deco += dragonArt(blue) + ruyi(28, 45, 0.5, blue, WASH, 0.45) + ruyi(14.6, 44.2, 0.42, blue, WASH, 0.45) + ruyi(44.6, 43.8, 0.42, blue, WASH, 0.45);
   else deco += orchidSprig(blue);
   const bowl = `<path d="M10 27 h40 q-3 22 -20 22 t-20 -22z" fill="url(#gb${id})"/>`
-    + `<g clip-path="url(#gc${id})">${deco}${st('M13.6 31 q1.4 8 6.4 12.4', '#ffffff', 1.6, 'opacity="0.6"')}</g>`
-    + `<path d="M10 27 h40 q-3 22 -20 22 t-20 -22z" fill="none" stroke="${line}" stroke-width="1.5" stroke-linejoin="round"/>`;
+    + `<g clip-path="url(#gc${id})">${deco}<path d="M9 29Q30 34 51 29V25H9Z" fill="#203d6e" opacity=".22"/><path d="M15 38Q30 51 45 38L43 50H18Z" fill="#8f7591" opacity=".16"/>${st('M13.6 31 q1.4 8 6.4 12.4', '#ffffff', 1.6, 'opacity="0.6"')}</g>`
+    + `<path d="M10 27 h40 q-3 22 -20 22 t-20 -22z" fill="none" stroke="${line}" stroke-width="1.02" stroke-linejoin="round"/>`;
   // The open bowl seen from above, for the brewing screen.
   const rim = `<ellipse cx="30" cy="27" rx="20" ry="3.6" fill="${mix(PORC, PORC_SHADE, 0.55)}" stroke="${line}" stroke-width="1.2"/>`;
 
@@ -303,7 +317,7 @@ export function gaiwanParts(dragon) {
   }
   const lid = `<path d="M7 27 q23 -17 46 0z" fill="url(#gl${id})"/>`
     + `<g clip-path="url(#gd${id})">${lidDeco}${st('M12.6 22.8 q6 -5.4 13 -6.8', '#ffffff', 1.4, 'opacity="0.75"')}</g>`
-    + `<path d="M7 27 q23 -17 46 0z" fill="none" stroke="${line}" stroke-width="1.5" stroke-linejoin="round"/>`
+    + `<path d="M7 27 q23 -17 46 0z" fill="none" stroke="${line}" stroke-width="1.02" stroke-linejoin="round"/>`
     + `<path d="M7 27 q23 3.4 46 0 q-23 1.6 -46 0z" fill="${PORC_SHADE}" stroke="${line}" stroke-width="0.9"/>`
     + `<ellipse cx="30" cy="18.6" rx="5.6" ry="1.5" fill="${PORC_SHADE}" stroke="${line}" stroke-width="0.8"/>`
     + `<path d="M26.4 18.4 q-0.6 -6.4 3.6 -6.6 q4.2 0.2 3.6 6.6 q-3.6 1.2 -7.2 0z" fill="url(#gk${id})" stroke="${mix(blue, '#000000', 0.2)}" stroke-width="0.6"/>`
