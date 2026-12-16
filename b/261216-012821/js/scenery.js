@@ -68,6 +68,15 @@ function stars(h) {
   });
 }
 
+function reflections() {
+  const r = random(61);
+  return [62,114,158,210,254,286,328].map((x,i) => {
+    const c = ['#ff92ab','#ffd68a','#86eeff'][i%3];
+    return `<g class="hk-water" style="animation-delay:-${i*1.67}s">` + glow('rip'+i,x,500,18,53,c,.32)
+      + path(many(20,j => `M${x+Math.floor(r()*13)-8} ${475+j*3}h${Math.floor(r()*11)+1}v1h-4Z`),c,.7) + '</g>';
+  }).join('');
+}
+
 // City clouds belong behind the buildings, the harbour glints behind the moving boats.
 export function cityArt(art, id, night) {
   if (id === 'teaHouse') return art;
@@ -82,6 +91,8 @@ export function cityArt(art, id, night) {
       + path('M0 395Q42 365 86 377T149 365Q176 354 201 365T251 371Q310 346 390 381V440H0Z',night?'#333160':'#835188')
       + glow('mist',224,386,158,26,night?'#7774bb':'#ffae84',.76);
     back = back.replace('</svg>', sky+'</svg>');
+    front[0] = front[0].replace(/<ellipse cx="120" cy="300"[^>]*><\/ellipse><ellipse cx="300" cy="320"[^>]*><\/ellipse>/,'')
+      .replace('</svg>', reflections()+'</svg>');
   } else if (id === 'bangkok') {
     const sky = glow('blue',115,160,197,135,'#366dd4',night?.18:.48)
       + glow('rose',217,310,264,114,night?'#745da3':'#ff7793',night?.32:.75) + stars(149)

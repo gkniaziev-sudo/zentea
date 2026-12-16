@@ -61,90 +61,59 @@ function pavilion(svg, night) {
 function skyline(night) {
   let seed = 891;
   const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  const svg = body => '<svg viewBox="0 0 390 844" aria-hidden="true">'+body+'</svg>';
+
   const stroke = (d,c,w=1) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
-  const bands = ['#ffc680','#fff0bd','#8dceff','#f78fa6','#8affef','#ffbc78'];
-  const windows = (x,y,w,h,step=3, paths=null) => {
-    const grouped = paths !== null;
-    paths ??= bands.map(()=>'');
-    for(let j=0;j<h-1;j+=step) for(let i=0;i<w-1;i+=step) {
-      if(rand() > (night?.57:.42)) continue;
-      const tone = Math.floor(rand()*6);
-      paths[tone]+=`M${x+i} ${y+j}h${step*.59}v${step*.42}h-${step*.59}Z`;
+  const bands = ['#ffc985','#fff1c4','#9dd6f4','#ffb277'];
+  function glass(id,colors) {
+    return `<linearGradient id="${id}">${colors.map((c,i)=>`<stop offset="${i/(colors.length-1)}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+  }
+  // Lit floors are drawn in long runs, broken by the vertical mullions.
+  function floors(x,y,w,h,spacing=5) {
+    const bins=['','','',''];
+    let panes='';
+    const tone=rand()<.52?0:2;
+    for(let j=2;j<h-1;j+=spacing) {
+      if(rand()<.24) continue;
+      const span=(.34+rand()*.57)*w;
+      const left=x+1+rand()*(w-span-2);
+      bins[rand()<.65?tone:Math.floor(rand()*4)]+=`M${left.toFixed(1)} ${y+j}h${span.toFixed(1)}`;
     }
-    return grouped ? '' : lights(paths);
-  };
-  const lights = paths => paths.map((d,i)=>`<path fill="${bands[i]}" d="${d}" ${i%2?'class="hk-win" style="animation-duration:'+ (6+i)+'s;animation-delay:-'+i+'s"':''}/>`).join('');
-  const skylineRow = (x,limit,base,lo,hi,palette,step) => {
-    const bins = bands.map(()=>'');
-    let row='';
-    while(x<limit){
-      const w=6+Math.floor(rand()*11), h=Math.floor(lo+rand()*(hi-lo)), y=base-h;
-      const c=palette[Math.floor(rand()*palette.length)];
-      row+=bar(x,y,w,h,c)+bar(x+w-4,y,4,h,'#10173544')+bar(x+2,y-3,w-5,3,c);
-      if(rand()>.59) row+=bar(x,y,w,1,bands[Math.floor(rand()*6)]);
-      row+=windows(x+1,y+3,w-2,h-4,step,bins);
-      x+=w+1;
-    }
-    return row+lights(bins);
-  };
-  const haze=night?['#292748','#343466','#24254b']:['#624169','#794b73','#503765'];
-  const dark=['#171b3b','#22234a','#292549'];
+    if(w>12) for(let m=4;m<w-1;m+=5) panes+='M'+(x+m)+' '+y+'v'+h;
+    return `<g stroke-linecap="round" opacity="${night?.82:.61}">${bins.map((d,i)=>`<path d="${d}" stroke="${bands[i]}" stroke-width="${spacing*(i%2?.28:.43)}" ${i%2?'class="hk-win" style="animation-duration:'+ (8+i)+'s"':''}/>`).join('')}${stroke(panes,'#1c274b99',1.25)}</g>`;
+  }
   let far=`<defs>
-    <linearGradient id="victoriaBay" x2="0" y2="1">
-    <stop stop-color="${night?'#204773':'#985580'}"/><stop offset=".46" stop-color="${night?'#103055':'#495886'}"/>
-    <stop offset="1" stop-color="#161b3d"/></linearGradient>
-    <radialGradient id="quayGlow"><stop stop-color="#ffae62" stop-opacity=".48"/><stop offset="1" stop-color="#ff7c54" stop-opacity="0"/></radialGradient>
-    </defs>
-    <path d="M0 399Q60 369 110 390T210 387T295 379L307 372L321 388L390 378V451H0Z" fill="${haze[0]}"/>`;
-  far+=skylineRow(28,357,438,27,56,haze,3);
-  // West Kowloon, with the notched crown of ICC.
-  far+=`<path d="M113 433L115 349L119 349V345H131V352H134L136 433Z" fill="#263052"/>
-    ${stroke('M114 423L116 350H121V346H130V353H133L135 423','#7bd4ed')}
-    ${stroke('M119 352V430M130 355V430','#647599')}
-    ${windows(120,356,10,70,3)}
-    ${bar(117,354,15,2,'#bdfbff')}`;
-  far+=skylineRow(25,357,439,12,35,dark,2);
-  far+=bar(0,439,390,127,'url(#victoriaBay)')+bar(0,439,390,1.3,'#ffb579');
-  far+='<ellipse cx="187" cy="440" rx="162" ry="15" fill="url(#quayGlow)"/>';
-  far+=repeat(21,i=>{
-    const x=38+16*i, c=bands[i%6];
-    const d=repeat(24,j=>`M${x+Math.floor(rand()*14)-7} ${441+j*(2+i%3)}h${1+Math.floor(rand()*8)}`);
-    return `<g class="hk-water" style="animation-delay:-${(i*.79).toFixed(2)}s"><g opacity=".33">${stroke(d,c,.8)}</g>${bar(x,436,3,2,c)}</g>`;
-  });
-  far+=stroke(repeat(86,i=>`M${30+Math.floor(rand()*330)} ${444+Math.floor(rand()*78)}h${2+i%14}`),'#a2dcff59',.6);
-  let near=`<path d="M0 481Q115 537 201 524T390 492V605H0Z" fill="#161c38" stroke="#ffaf66" stroke-width="2"/>
-    <path d="M0 489Q115 545 201 532T390 500" fill="none" stroke="#617393" stroke-width="4"/>
-    <path class="hk-cars" d="M0 489Q115 545 201 532T390 500" fill="none" stroke="#ffcb83" stroke-width="1.7" stroke-dasharray="3 4 2 14 3 24"/>
-    <path d="M130 517V499H139V521M184 526V507H193V528" fill="#32334b" stroke="#e9b46b"/>`;
-  near+=skylineRow(24,92,555,85,144,dark,4);
-  // Two IFC and its fluted silver crown.
-  near+=`<path d="M74 551V374L77 359L81 352L83 348H94L97 353L101 361L104 374V551Z" fill="#192242"/>
-    ${bar(78,373,11,166,'#28355c')}
-    ${windows(77,380,25,142,4)}
-    ${stroke('M74 529V373L77 359L81 352M104 529V373L101 359L97 352M79 378V361L84 347M99 378V361L94 347M84 372V349M94 372V349M89 371V347','#9ce6fa',1.25)}
-    ${stroke('M75 372H103M75 375H103M75 411H103M75 447H103M75 483H103','#9be6f8')}
-    ${stroke('M79 377V527M89 377V527M99 377V527','#8ecbde88',.8)}`;
-  // Bank of China Tower, a folded glass facade with unequal heights.
-  near+=`<path d="M222 553V416L240 395L260 416V553Z" fill="#20294e"/>
-    <path d="M222 416L241 437L222 457ZM260 416L241 437L260 457ZM222 457L260 498H222Z" fill="#42517b"/>
-    ${windows(224,419,34,104,4)}
-    ${stroke('M236 400V375M243 399V375M222 553V416L240 395L260 416V551M222 416L260 457L222 498L260 539M260 416L222 457L260 498L222 539M222 416H260M222 457H260M222 498H260','#d5edff',1.35)}
-    ${bar(235,374,2,2,'#ff7177')}${bar(242,374,2,2,'#ff7177')}
-    <path d="M262 550V396L276 371L289 396V550Z" fill="#24203f"/>
-    ${windows(264,401,24,122,4)}
-    ${stroke('M262 550V396L276 371L289 396V550M276 371V352M262 396H289M268 385H283M276 371V396M267 398V537M284 398V537','#ffca74')}
-    <circle class="hk-water" cx="276" cy="352" r="2" fill="#ff7660"/>
-    <path d="M290 516H348V550H290Z" fill="#17223c"/>
-    ${bar(290,516,61,2,'#ffb763')}
-    ${windows(292,521,55,18,4)}`;
-  near+=skylineRow(90,130,552,22,47,dark,3)+skylineRow(184,286,555,23,48,dark,3);
-  return [svg(far), svg(near)];
+    ${glass('hkMiddle',night?['#172043','#33416a','#232448']:['#37335d','#635177','#343454'])}
+  </defs>`;
+  far+=`<path d="M111 470L115 313H121V306H139V316H144L147 470Z" fill="url(#hkMiddle)"/>
+    ${stroke('M113 436L116 314H122V308H138V317H143L145 445','#96daff',1.4)}
+    ${bar(118,321,24,3,'#9bdbeb')}
+    ${floors(118,327,23,105,5)}
+    ${stroke('M123 326V429M137 326V432','#191d4199',2)}`;
+  let near=`<defs>
+    ${glass('hkGlass',['#14203f','#3a6690','#243f60','#132345'])}
+  </defs>`;
+  // Two IFC
+  near+=`<path d="M61 550V365Q61 339 76 320H96Q111 338 111 365V550Z" fill="url(#hkGlass)"/>
+    ${floors(65,362,42,158,5)}
+    ${stroke('M62 517V363Q62 341 76 320M110 515V363Q110 341 96 320M71 357Q71 331 80 319M101 357Q101 331 92 319M80 356L84 317M92 356L88 317','#9ce6fa',1.5)}
+    ${stroke('M62 357H110M62 361H110M62 411H110M62 463H110','#b1ecff',1.5)}
+    ${stroke('M71 362V517M81 362V517M91 362V517M101 362V517','#1d3255aa',2)}
+    ${stroke('M73 362V517M99 362V517','#9adbf077',1.1)}`;
+  return [far,near];
 }
 
 export function harbour(art, night) {
   const front = [...art.FRONT];
-  [front[0],front[2]]=skyline(night);
+  const [icc,ifc]=skyline(night);
+  front[0] = front[0].replace(/<path d="M123 304 v-8"[^>]+><\/path>|<circle cx="123" cy="296"[^>]+><\/circle>|<path d="M116 318 l7 -14 l7 14z"[^>]+><\/path>/g,'').replace('</svg>',icc+'</svg>');
+  front[2] = front[2].replace('</svg>',ifc+'</svg>');
+  // Follow the curved crown and vertical ribs of Central Plaza.
+  front[2] = front[2].replace('</svg>', `<g fill="none" stroke="#ffcd84" stroke-width=".85">
+    <path d="M253 380Q255 370 259 367L266 353L273 367Q277 370 279 380ZM266 353V380M258 371H274"/>
+    <path d="M256 380V546M276 380V546" opacity=".54"/>
+    <path stroke="#90d5ff" opacity=".55" d="M197 420L227 420M200 472H229M215 421V543"/>
+    </g><path fill="#ffda92" opacity=".8" d="${repeat(34,i=>`M${258+(i*7%5)*3} ${386+i*4.5}h2v1.6h-2Z`)}"/>
+    <g class="hk-water" fill="#ff7a66"><circle cx="266" cy="340" r="1.5"/><circle cx="266" cy="340" r="5" opacity=".22"/></g></svg>`);
   front[4] = pavilion(front[4],night);
   const wake = '<path d="M-19 6h38M-14 8h19M9 8h5M-6 10h14" stroke="#ffda98" opacity=".64"/>';
   const lantern = '<circle cx="11" cy="-2" r="4" fill="#ffae4d" opacity=".29"/><circle cx="11" cy="-2" r="1.5" fill="#ffdc84"/>';

@@ -528,13 +528,24 @@ function onCupTap(e) {
   DY.count(state, 'sips');
   saveSoon();
   if (Math.random() < 0.5) say(line(LINES.sip), 2200);
-  renderScene();
+  const liquid = $('tableLayer').querySelector(`.cup-on-table[data-place="${i}"] .liquor`);
+  if (liquid) {
+    liquid.setAttribute('opacity', '0');
+    liquid.classList.add('tea-sip');
+    $('steamLayer').querySelector(`[data-steam="${i}"]`)?.remove();
+  } else refreshTea(); // handmade cups have their own shapes
+}
+
+function refreshTea() {
+  const look = DE.deck(state), empty = ui.emptyCups;
+  $('tableLayer').innerHTML = SC.tableSVG(state, now(), { night:isNight(), empty, look });
+  $('steamLayer').innerHTML = SC.steamSVG(state, { empty, look });
 }
 
 function refillCups() {
   let changed = false;
   ui.refillAt.forEach((at, i) => { if (ui.emptyCups[i] && now() >= at) { ui.emptyCups[i] = false; changed = true; } });
-  if (changed) renderScene();
+  if (changed) refreshTea();
 }
 
 // ---------------------------------------------------------------- the tea of the day
@@ -567,7 +578,7 @@ function drawBrewStep() {
   const v = BY_ID.teaware[state.vessel];
   brew.art = { tea: brew.tea, vessel: v, cup: BY_ID.cup[state.table.find(Boolean) || 'clay'],
     patina: G.toadPatina(state), nextPatina: Math.min(1, (state.toadPours + 1) / 60) };
-  // a still picture per step, fading in over the last
+  // A new tap replaces the step and cancels any remaining pour.
   const stage = $('brewStage');
   stage.innerHTML = TD.teaDaySVG(step, brew.art);
   stage.classList.remove('step-in'); void stage.offsetWidth; stage.classList.add('step-in');

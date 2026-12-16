@@ -145,6 +145,7 @@ export function tableSVG(s, now, { night = false, empty = [], look = null } = {}
   const liquor = A.liquorOf(main && BY_ID.tea[main]);
   // At night only the place behind dims: the table, the tea set and the guest in front of Bun stay
   // lit (the user's call), as if by the lamps.
+  const contact = (x,y,w) => `<ellipse cx="${x}" cy="${y}" rx="${w}" ry="2.15" fill="#210d12" opacity=".44"/>`;
   let g = A.tableShapes(L.table, false);
   if (shelf) g += A.shelfShapes(L.shelf);
   if (chaban) g += A.trayShapes(L.tray);
@@ -154,6 +155,7 @@ export function tableSVG(s, now, { night = false, empty = [], look = null } = {}
     if (!id) return;
     const x = T.cupCenters[i], y = T.top - (i < 2 ? lift : 0) - 48 * k;
     // a cup of one's own from the kiln, in place of this one's looks: on the kiln bench's scale, its base on the table
+    g += contact(x,T.top - (i < 2 ? lift : 0),9);
     const own = cupLookAt(s, i);
     if (own) {
       // no wider than a bought cup (the first two stand 24 apart), and no taller than 22
@@ -173,6 +175,7 @@ export function tableSVG(s, now, { night = false, empty = [], look = null } = {}
     const rest = G.restLeftHours(s, id, now);
     const aged = rest > 0 || !s.unpacked[id] ? 0 : Math.min(1, (now - s.unpacked[id]) / (56 * 86400e3));
     const top = sp.base - A.JAR_BOTTOM[tea.jar.shape] * sp.scale;
+    g += contact(sp.x,sp.base,10);
     g += A.place(A.jarSVG(tea, { size: 40, aged }), sp.x - 20 * sp.scale, top, 40 * sp.scale, 50 * sp.scale);
     if (rest > 0) {
       const label = t('Resting {n}h', { n: Math.ceil(rest) });
@@ -182,6 +185,7 @@ export function tableSVG(s, now, { night = false, empty = [], look = null } = {}
   }
   const v = BY_ID.teaware[s.vessel];
   const p = G.patina(G.upgradeLevel(s, 'vessel', v.id));
+  g += contact(T.vesselX,T.top - lift,22);
   const own = lookPot(s);
   if (own) {
     const kk = T.teapotScale;
@@ -211,9 +215,9 @@ export function steamSVG(s, { empty = [], look = null } = {}) {
   s.table.forEach((id, i) => {
     if (!id || empty[i]) return;
     const x = T.cupCenters[i], y = T.top - (i < 2 ? lift : 0) - 18;
-    g += wisp(x - 2.5, y, n++, 9) + wisp(x + 2.5, y, n++, 9);
+    g += `<g data-steam="${i}">${wisp(x - 2.5, y, n++, 9)}${wisp(x + 2.5, y, n++, 8)}</g>`;
   });
-  return `<g fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round">${g}</g>`;
+  return `<g fill="none" stroke="#fff0d6" stroke-width="1.3" stroke-linecap="round">${g}</g>`;
 }
 
 // ------------------------------------------------------------------ today's guest
@@ -254,7 +258,7 @@ export function guestSVG(g, liquor, room = { feet: GUEST_AT[1], top: 0, h: 99 },
     <ellipse cx="${x}" cy="${y}" rx="36" ry="8" fill="${c1}"/><ellipse cx="${x}" cy="${y - 1.6}" rx="31" ry="5.6" fill="${c2}"/>
     <path d="M${x - 31} ${y - 1.6} a31 5.6 0 0 0 62 0" fill="none" stroke="${trim}" stroke-width="0.9" opacity="0.85"/>
     <ellipse cx="${x - 9}" cy="${y - 3}" rx="12" ry="1.6" fill="#FFFFFF" opacity="0.22"/>`;
-  out += `<g class="guest-bob">${A.guestShapes(g.id, x, y - 1, h)}</g>`;
+  out += `<g class="guest-bob visitor-${g.id}${g.served ? ' contented' : ''}">${A.guestShapes(g.id, x, y - 1, h)}</g>`;
   // A bowl Bun made for this guest (js/core/presents.js) stands beside them in place of the clay cup (the
   // user's idea), from the moment it's given; it fills when they have tea.
   const own = bowl;

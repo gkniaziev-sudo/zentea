@@ -1,3 +1,4 @@
+import * as graphics from '../graphics.js';
 // The altar view, the journal (from the level card) and settings.
 import * as G from '../core/game.js';
 import { LEVELS } from '../core/catalog.js';
@@ -151,6 +152,12 @@ export function settingsSheet(el, ctx) {
       <input type="range" min="0" max="100" step="1" value="${Math.round(v * 100)}" data-vol-slider="${which}" aria-label="${t(label)}">
       <button class="vol-end" data-vol="${which}" data-to="100" aria-label="${t('Turn {x} all the way up', { x: t(label) })}">${SPEAKER_ON}</button></div>
       <div class="set-note">${t(note)}</div></div>`;
+  const modes = isRu
+    ? { auto: 'Авто', eco: 'Экономный', standard: 'Стандартный', high: 'Высокий' }
+    : { auto: 'Auto', eco: 'Eco', standard: 'Standard', high: 'High' };
+  const hint = () => graphics.preference === 'auto'
+    ? (isRu ? 'Эффекты подстраиваются под плавность игры.' : 'Effects adjust automatically to keep the game smooth.')
+    : (isRu ? 'Анимация фона до ' + graphics.rates[graphics.level] + ' кадров/с.' : 'Background animation up to ' + graphics.rates[graphics.level] + ' fps.');
   const langs = [['system', t('As the phone')], ['en', 'English'], ['ru', 'Русский']];
   el.innerHTML = `
     <div class="a-head"><div class="a-title">${t('Settings')}</div><button class="sh-close" data-close aria-label="${t('Close')}">×</button></div>
@@ -158,6 +165,11 @@ export function settingsSheet(el, ctx) {
     <div class="set-card">
       <div class="set-card-head"><span>${t('Language')}</span><span class="set-value">${isRu ? 'Русский' : 'English'}</span></div>
       <div class="lang-seg">${langs.map(([k, label]) => `<button data-lang="${k}" aria-pressed="${k === choice}">${label}</button>`).join('')}</div>
+    </div>
+    <div class="set-card" role="group" aria-labelledby="graphicsTitle">
+      <div class="set-card-head" id="graphicsTitle">${isRu ? 'Графика' : 'Graphics'}</div>
+      <div class="lang-seg graphics-seg">${Object.entries(modes).map(([k, label]) => `<button data-graphics-mode="${k}" aria-pressed="${k === graphics.preference}">${label}</button>`).join('')}</div>
+      <div class="set-note" data-graphics-note aria-live="polite">${hint()}</div>
     </div>
     ${volumeCard('sound', 'Sounds', 'Birds, wind, tea and the little things', vol.sound)}
     ${volumeCard('music', 'Music', 'A quiet plucked string over a soft drone', vol.music)}
@@ -174,6 +186,14 @@ export function settingsSheet(el, ctx) {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.close != null) { ctx.close(); return; }
+    if (b.dataset.graphicsMode) {
+      if (graphics.preference !== b.dataset.graphicsMode) graphics.select(b.dataset.graphicsMode);
+      for (const option of el.querySelectorAll('[data-graphics-mode]')) {
+        option.setAttribute('aria-pressed', String(option === b));
+      }
+      el.querySelector('[data-graphics-note]').textContent = hint();
+      return;
+    }
     if (b.dataset.lang) {
       if (b.dataset.lang === choice) return;
       if (b.dataset.lang === 'system') localStorage.removeItem('zentea.lang'); else localStorage.setItem('zentea.lang', b.dataset.lang);

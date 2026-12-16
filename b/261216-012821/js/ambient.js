@@ -1,3 +1,4 @@
+import * as graphics from './graphics.js';
 import { dressCat } from './pavilion.js';
 // The terrace's slow life, ported from the iOS game (Home/SkyLife.swift, Home/AmbientLayers.swift):
 // clouds drift in the background layers via places.tick;
@@ -5,7 +6,7 @@ import { dressCat } from './pavilion.js';
 // a star falls every 19–32 seconds. The railing cat is awake by day (blinks every 4–7 s, an ear
 // twitch about every 11 s, a small head turn about every 17 s, two slow dips of the paw every 7 s
 // with a wobble of the bell) and curled up asleep at night, his side rising and falling.
-// Everything is a pure function of the clock, redrawn at 30 fps while the page is visible.
+// Everything is a pure function of the clock, redrawn at up to 30 fps while the page is visible.
 // Reduce Motion: clouds stay put, a flock fades in at the design's cranes, the cat only blinks.
 
 import { meteor } from './night.js';
@@ -309,7 +310,7 @@ export function shopCatSVG({ happy = false, size = 70 } = {}) {
 }
 const watched = new Set();
 /** Moves the cat inside `el` with the deck's clock until `el` leaves the page. */
-export function watch(el) { watched.add(el); drawCat(el, Date.now() / 1000, false); }
+export function watch(el) { watched.add(el); syncLoop(); drawCat(el, Date.now() / 1000, false); }
 
 let altarDay = 0;
 /** From day 90 he leaves the railing and sits on the shrine's steps (iOS TerraceScenery). */
@@ -365,8 +366,15 @@ function drawCat(root, t, asleepNow) {
   lid.setAttribute('transform', `translate(${look.toFixed(2)} 0)`);
 }
 
+let covered = false, foreground = false;
+export function setCovered(value) {
+  covered = value;
+  syncLoop();
+  graphics.resetSample();
+}
+
 function drawCats(t) {
-  drawCat(altarDay >= 90 ? guardLayer : catLayer, t, night);
+  if (!covered) drawCat(altarDay >= 90 ? guardLayer : catLayer, t, night);
   for (const el of watched) {
     if (!el.isConnected) { watched.delete(el); continue; }
     drawCat(el, t, false);
@@ -376,17 +384,24 @@ function drawCats(t) {
 // ---------------------------------------------------------------- the loop
 
 function frame(ms) {
-  pendingFrame = requestAnimationFrame(frame);
-  if (ms - last < 33) return;   // 30 fps, as the iOS ambient layers
-  last = ms;
+  pendingFrame = null;
+  syncLoop();
+  if (!foreground || (covered && !watched.size)) return;
+  if (!covered) graphics.sample(ms);
+  const interval = 1000 / graphics.rates[graphics.level];
+  if (ms - last < interval - 0.5) return;
+  // Carry fractional time across frames so 24 updates fit a 60 Hz display.
+  last = ms - last > interval * 2 ? ms : last + interval;
   const t = Date.now() / 1000;
-  drawSky(t);
   drawCats(t);
+  if (covered) return;
+  drawSky(t);
   if (placeTick) placeTick(t);
 }
 
 /** Builds the sky and cat layers into the stage (once) and starts the clock. */
 export function start(skyEl, catEl, guardEl, isNight) {
+  graphics.init();
   sky = skyEl; catLayer = catEl; guardLayer = guardEl; night = isNight;
   buildSky(sky);
   buildCat();
@@ -395,6 +410,12 @@ export function start(skyEl, catEl, guardEl, isNight) {
 
 // A suspended WebView may keep an already scheduled callback until the next foreground frame.
 export function setActive(active) {
+  graphics.resetSample();
+  foreground = active;
+  syncLoop();
+}
+function syncLoop() {
+  const active = foreground && (!covered || watched.size > 0);
   if (!active && pendingFrame !== null) {
     cancelAnimationFrame(pendingFrame);
     pendingFrame = null;

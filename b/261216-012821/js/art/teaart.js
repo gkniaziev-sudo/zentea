@@ -53,7 +53,9 @@ export const JAR_BOTTOM = { tall: 47, round: 48.5, tin: 47, cake: 46 };
 function label(x, y, w, h, glyph, ink, size) {
   const r = 1.8;
   const d = `M${x + r} ${y} H${x + w - r} A${r} ${r} 0 0 0 ${x + w} ${y + r} V${y + h - r} A${r} ${r} 0 0 0 ${x + w - r} ${y + h} H${x + r} A${r} ${r} 0 0 0 ${x} ${y + h - r} V${y + r} A${r} ${r} 0 0 0 ${x + r} ${y}Z`;
-  return P(d, CREAM) + RS(x + 1.3, y + 1.3, w - 2.6, h - 2.6, 0.8, GOLD, 0.45, 0.9) + T(glyph, x + w / 2, y + h * 0.78, size, ink);
+  return P(d, '#fff0cc') + S(d, '#69361d', .55, {o:.5})
+    + R(x+w-4,y+h-4,2.4,2.6,.24,'#b53820') + S(`M${x+w-3.5} ${y+h-3}h1.3v.8`,'#fff0c1',.33)
+    + RS(x + 1.3, y + 1.3, w - 2.6, h - 2.6, 0.8, GOLD, 0.45, 0.9) + T(glyph, x + w / 2, y + h * 0.78, size, ink);
 }
 
 /** A five-pointed jasmine star of radius r. */
@@ -155,6 +157,14 @@ export function jarSVG(tea, { size = 40, aged = 0 } = {}) {
     const t = 0.35 * Math.min(1, aged);
     s = { ...s, body: mixHex(s.body, '#2E1E14', t), lid: mixHex(s.lid, '#2E1E14', t) };
   }
-  const art = { tin, round, tall, cake }[s.shape](s, tea.glyph);
+  const edges = {
+    tin: 'M8 7H31M8 11H32M9 45H31M29 16V41',
+    round: 'M14 18H26M11 45Q20 48 29 45M28 23Q35 29 32 39',
+    tall: 'M13 6H27M14 12H26M11 45H29M29 19V41',
+    cake: 'M6 22Q9 12 20 11M32 36Q29 41 21 43'
+  };
+  const art = { tin, round, tall, cake }[s.shape](s, tea.glyph)
+    + S(edges[s.shape], '#ffdda0', .72, {cap:'round',o:.75})
+    + S({tin:'M8 14H32M8 46H31',round:'M14 20Q20 21 26 20',tall:'M13 13H27M11 46H29',cake:'M6 32Q8 38 13 40'}[s.shape],'#39181b',1.25,{o:.34});
   return `<svg viewBox="0 0 40 50" width="${size}" height="${Math.round(size * 50 / 40)}" aria-hidden="true">${art}</svg>`;
 }

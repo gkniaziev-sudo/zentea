@@ -75,6 +75,7 @@ export function teaSurface(tea, [cx, cy, rx, ry], story, elapsed, rm, id) {
     const lx = x + drift;
     g += `<ellipse cx="${f(lx)}" cy="${y}" rx="${f(lrx * grow)}" ry="${f(lry * grow)}" transform="rotate(${f(rot + 12 * (1 - open))} ${f(lx)} ${y})" fill="${c.leaves[ci % c.leaves.length]}"/>`;
   });
+  g += '<path d="M137 211Q151 205 173 206M180 206h5M220 221q16 -1 24 -4" stroke="#fff1ba" fill="none" stroke-width="1.8" opacity=".68" stroke-linecap="round"/>';
   const k = 0.4 + 0.6 * open;
   for (const [x, y, rot] of SPRIGS) {
     g += `<path d="M${x} ${y} c-4 -6 -2 -14 4 -18 c2 6 2 12 -4 18z" transform="rotate(${rot} ${x} ${y}) translate(${x} ${y}) scale(${f(k)}) translate(${-x} ${-y})" fill="${c.leaves[2]}" stroke="${c.leaves[3]}" stroke-width="0.8"/>`;
@@ -86,6 +87,8 @@ export function teaSurface(tea, [cx, cy, rx, ry], story, elapsed, rm, id) {
 export function gaiwan(dragon) {
   const p = gaiwanParts(dragon), T = 'translate(72 101) scale(4.1)';
   return {
+    saucer: `<g transform="${T}">${p.defs}${p.saucer}</g>`,
+    bowl: `<g transform="${T}">${p.bowl}${p.rim}</g>`,
     body: `<g transform="${T}">${p.defs}${p.saucer}${p.bowl}${p.rim}</g>`,
     lid: `<g transform="translate(318 296) rotate(-62) scale(1.48) translate(-30 -27)">${p.lid}</g>`,   // set aside
     closedLid: `<g transform="${T}">${p.lid}</g>`,
@@ -113,12 +116,16 @@ export function kettle(pouring) {
   return `<defs><radialGradient id="brewKettleGlow"><stop offset="0" stop-color="#F2D9A8" stop-opacity="0.28"/><stop offset="1" stop-color="#F2D9A8" stop-opacity="0"/></radialGradient></defs>
     <ellipse cx="112" cy="72" rx="110" ry="90" fill="url(#brewKettleGlow)"/>
     <g transform="translate(${SPOUT[0]} ${SPOUT[1]}) rotate(${f(tilt - 28)}) scale(1.3) translate(${-SPOUT[0]} ${-SPOUT[1]})"><g transform="rotate(28 120 70)">
-      <path d="M88 36 q32 -34 64 0" fill="none" stroke="${edge}" stroke-width="7" stroke-linecap="round" opacity="0.55"/>
-      <path d="M88 36 q32 -34 64 0" fill="none" stroke="${handle}" stroke-width="5" stroke-linecap="round"/>
+      <path d="M86 56C75 0 165 0 154 56" fill="none" stroke="${edge}" stroke-width="7" stroke-linecap="round" opacity="0.55"/>
+      <path d="M86 56C75 0 165 0 154 56" fill="none" stroke="${handle}" stroke-width="5" stroke-linecap="round"/>
       <ellipse cx="120" cy="72" rx="44" ry="34" fill="none" stroke="${edge}" stroke-width="2.2" opacity="0.8"/>
       <path d="${spout}" fill="none" stroke="${edge}" stroke-width="2.2" stroke-linejoin="round" opacity="0.8"/>
       <ellipse cx="120" cy="72" rx="44" ry="34" fill="${iron}"/>
-      <ellipse cx="104" cy="60" rx="14" ry="8" fill="#8A807A" opacity="0.7"/>
+      <path d="M84 67Q91 47 108 45" stroke="#ada298" stroke-width="4" opacity=".58" stroke-linecap="round" fill="none"/>
+      <path d="M78 77Q118 93 161 77M80 82Q120 97 159 82" fill="none" stroke="#382928" stroke-width="1.4"/>
+      <path d="M84 81Q116 92 155 82" fill="none" stroke="#cb9958" stroke-width=".92"/>
+      <ellipse cx="120" cy="41" rx="23" ry="5" fill="#453737" stroke="#c89b5b"/>
+      <circle cx="120" cy="33" r="5" fill="#a77741"/><circle cx="118" cy="31" r="1.6" fill="#ffcf82"/>
       <path d="${spout}" fill="${iron}"/>
       <rect x="108" y="36" width="24" height="7" rx="3" fill="${handle}"/>
       ${[[96, 84], [108, 90], [122, 92], [136, 90]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2" fill="#7A706A"/>`).join('')}
@@ -137,7 +144,7 @@ export function brewSVG(tea, vessel, elapsed, rm) {
   const d = `M${tx} ${ty + 4} C${tx + 9} ${ty + 34} ${f(sx + 3)} ${f(sy - 50)} ${f(sx)} ${f(sy)}`;
   const ring = (elapsed % 0.9) / 0.9;
   const water = pouring > 0 ? `<path d="${d}" fill="none" stroke="#CFE7F2" stroke-width="5" stroke-linecap="round" opacity="${f(0.85 * pouring)}"/>
-    <path d="${d}" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity="${f(0.8 * pouring)}"/>
+    <path d="${d}" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="18 8 25 6" stroke-dashoffset="${f(-elapsed*105)}" opacity="${f(0.8 * pouring)}"/>
     <ellipse cx="${f(sx)}" cy="${f(sy)}" rx="${f(5 + 13 * ring)}" ry="${f(1.8 + 4 * ring)}" fill="none" stroke="#fff" stroke-width="1.2" opacity="${f(0.6 * (1 - ring) * pouring)}"/>` : '';
   const rise = rm ? 0 : (elapsed * 8) % 24;
   const steamOp = (rm ? 0.45 : 0.45 * (1 - rise / 30)) * Math.min(1, story / 1.5);

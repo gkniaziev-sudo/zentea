@@ -554,12 +554,18 @@ export { tableShapes, trayShapes, shelfShapes, furnitureSVG } from './furniture.
 export function toadShapes(patina, wet = 0) {
   const t = Math.min(1, patina + 0.25 * wet);
   const clay = mix('#8A4B33', '#3E2418', t), bump = mix('#A8664A', '#6A3A28', t);
-  return `<ellipse cx="119" cy="694" rx="10" ry="6.5" fill="${clay}"/>
-    <circle cx="114" cy="688" r="3" fill="${clay}"/><circle cx="124" cy="688" r="3" fill="${clay}"/>
-    <circle cx="114" cy="687.5" r="1.1" fill="#2B2420"/><circle cx="124" cy="687.5" r="1.1" fill="#2B2420"/>
-    <ellipse cx="116" cy="691" rx="4" ry="2" fill="${bump}" opacity="0.8"/><circle cx="119" cy="696" r="2.4" fill="#D9A04A"/>
-    <ellipse cx="115.5" cy="690" rx="2.6" ry="1.2" transform="rotate(-15 115.5 690)" fill="#fff" opacity="${Math.min(1, 0.08 + 0.55 * patina + 0.35 * wet)}"/>
-    <circle cx="113.4" cy="686.8" r="0.7" fill="#fff" opacity="${Math.min(1, 0.2 + 0.6 * patina + 0.4 * wet)}"/>`;
+  const id = uid(), shine = Math.min(1,.22+.44*patina+.42*wet);
+  return `<defs><radialGradient id="frog${id}" cx=".34" cy=".21" r=".82">
+    <stop stop-color="${mix(bump,'#ffd18d',.32)}"/><stop offset=".58" stop-color="${clay}"/><stop offset="1" stop-color="#43201a"/></radialGradient></defs>
+    <ellipse cx="119" cy="700" rx="11" ry="2" fill="#241111" opacity=".5"/>
+    <path d="M108 698Q108 686 119 687T130 698Q119 703 108 698" fill="url(#frog${id})" stroke="#43211a" stroke-width=".7"/>
+    <path d="M112 694Q119 697 126 694" fill="none" stroke="#411f17" stroke-width=".9"/>
+    ${[114,124].map(x=>`<circle cx="${x}" cy="688" r="3.45" fill="url(#frog${id})" stroke="#59291f" stroke-width=".5"/>
+    <circle cx="${x}" cy="687.9" r="2" fill="#ecb558"/><ellipse cx="${x}" cy="688" rx="1.15" ry="1.65" fill="#27180e"/>
+    <circle cx="${x-.53}" cy="687.3" r=".61" fill="white"/>
+    <ellipse cx="${x}" cy="699" rx="3" ry="1.65" fill="url(#frog${id})"/>`).join('')}
+    <circle cx="119" cy="696.6" r="2.9" fill="#fac154" stroke="#8c4822" stroke-width=".67"/><path d="M118 695.6h2v2h-2Z" fill="#77371b"/>
+    <path d="M110 695q.3 -2 2 -3M117.8 691q1 -.7 2 -.3M117 695.6l1 -1" stroke="#fff5c8" stroke-linecap="round" fill="none" opacity="${shine}"/>`;
 }
 
 /**
@@ -578,7 +584,8 @@ export function petShapes(id, patina, wet = 0) {
     + `<feComponentTransfer>${['R', 'G', 'B'].map(fn).join('')}</feComponentTransfer></filter>`
     + `<ellipse cx="119" cy="700" rx="10" ry="2.4" fill="#2B2420" opacity="0.25"/>`
     + `<g filter="url(#${f})">${guestShapes(id, 119, 700, PET_H[id])}</g>`
-    + `<ellipse cx="115" cy="${700 - PET_H[id] * 0.62}" rx="2.6" ry="1.3" transform="rotate(-20 115 ${700 - PET_H[id] * 0.62})" fill="#fff" opacity="${shine}"/>`;
+    + `<ellipse cx="115" cy="${700 - PET_H[id] * 0.62}" rx="2.6" ry="1.3" transform="rotate(-20 115 ${700 - PET_H[id] * 0.62})" fill="#fff" opacity="${shine}"/>
+      <path d="M111 696q-1 -2 0 -4M125 697l1.5 -1" stroke="#ffc98a" fill="none" opacity="${shine}" stroke-linecap="round"/>`;
 }
 /** A tea pet alone, for its card. */
 export function petSVG(id, patina, size = 44) {
@@ -648,7 +655,9 @@ function lanternShapes(x, top, i) {
     <ellipse class="lantern-light" cx="${x}" cy="${top + 12}" rx="5.5" ry="8" fill="#FFB347" opacity="0.45"/>
     <path d="M${x - 9} ${top + 12} H${x + 9} M${x} ${top + 1.5} V${top + 22.5}" stroke="#8E2C1C" stroke-width="0.7" opacity="0.7"/>
     <rect x="${x - 4}" y="${top + 21.6}" width="8" height="2.4" rx="0.8" fill="#D9A04A"/>
-    <path d="M${x} ${top + 24} v8" stroke="#C8452E" stroke-width="1.6" stroke-linecap="round"/></g>`;
+    <path d="M${x-4} ${top+3}q-6 8 0 18M${x+4} ${top+3}q6 8 0 18" fill="none" stroke="#ffcf75" stroke-width=".8"/>
+    <circle cx="${x}" cy="${top+26}" r="2" fill="#659d7b" stroke="#ffe098" stroke-width=".7"/>
+    <path d="M${x} ${top + 28} v6" stroke="#C8452E" stroke-width="1.6" stroke-linecap="round"/></g>`;
 }
 
 /**
@@ -670,14 +679,19 @@ export function altarShapes(day, { mini = false, night = false } = {}) {
     if (mini && e.svg.includes('静')) continue;
     s += altarTable(e.svg).replace(/url\(#lgL\)/g, `url(#lgL${id})`);
   }
+  const brass = day>=30?'#ffcd6d':'#cc8743';
+  const edge = day>=7?33:41;
+  s+=`<g fill="none" stroke="${brass}" stroke-width="1.2">
+    <path d="M${edge} 185h10v3h-5m${235 - 2 * edge} -3h-10v3h5"/>
+    <path d="M111 186l9 -2.2 9 2.2 -9 2.2Z" fill="${brass}" opacity=".79"/></g>`;
   if (day >= 90) s += SHRINE_STEPS;
   // Flames: every one flickers on its own (CSS), small ones in four groups.
   A.flames.forEach((f, i) => {
     if (f.from > day) return;
     const k = f.k;
     const group = k < 0.7 ? ` g${i % 4}` : '';
-    s += `<g transform="translate(${f.x} ${f.y})"><circle cx="0" cy="${-4 * k}" r="${9 * k * (night ? 1.3 : 1)}" fill="url(#fg${id})" class="flame-glow${group}" style="animation-delay:${-(i * 0.37) % 3}s"/>
-      <g transform="scale(${k})"><g class="flame${group}" style="animation-delay:${-(i * 0.53) % 2}s"><path d="M0 0 q-2.4 -4 0 -8 q2.4 4 0 8Z" fill="#FFC85A"/><path d="M0 0 q-1.1 -2.4 0 -4.4 q1.1 2.4 0 4.4Z" fill="#FFF3C8"/></g></g></g>`;
+    s += `<g transform="translate(${f.x} ${f.y})"><circle cx="0" cy="${-4 * k}" r="${13 * k * (night ? 1.32 : 1)}" fill="url(#fg${id})" class="flame-glow${group}" style="animation-delay:${-(i * 0.37) % 3}s"/>
+      <g transform="scale(${k})"><g class="flame${group}" style="animation-delay:${-(i * 0.53) % 2}s"><path d="M0 0C-4 -1 -2 -5 .7 -9Q.2 -6 1.8 -4Q3 0 0 0Z" fill="#FFC85A"/><path d="M0 0 q-1.1 -2.4 0 -4.4 q1.1 2.4 0 4.4Z" fill="#FFF3C8"/></g></g></g>`;
   });
   A.lanterns.forEach((l, i) => {
     if (l.from > day || (mini && day < 90)) return;
@@ -694,9 +708,38 @@ export function altarSVG(day, opts = {}) {
 // ------------------------------------------------------------------ plants and pots (iOS PlantArt)
 
 /** The pot with its shadow and soil (water under the lotus), in the plant's 100×120 box. */
-export const potShapes = (potId, plantId = 'pine') => (potId === 'none' ? ''
-  : DC.PLANT_SHADOW + (DC.POTS[potId] || DC.POTS.cobalt) + (plantId === 'lotus' ? '' : DC.SOIL));
-export const plantShapes = (plantId) => plantId === 'none' ? '' : PLANTS_DETAILED[plantId] || FRIEND_PLANTS[plantId] || DC.PLANTS[plantId] || DC.PLANTS.pine;
+export function potShapes(potId, plantId = 'pine') {
+  if (potId === 'none') return '';
+  const body = DC.POTS[potId] || DC.POTS.cobalt;
+  const glaze = uid(), matte = ['stone','terracotta','yixing'].includes(potId);
+  const surface = `<defs><linearGradient id="gl${glaze}">
+    <stop stop-color="#1f1019" stop-opacity=".38"/><stop offset=".18" stop-color="#fffadf" stop-opacity="${matte?.17:.46}"/>
+    <stop offset=".39" stop-color="#ffc372" stop-opacity=".06"/><stop offset=".86" stop-color="#231020" stop-opacity=".42"/>
+    <stop offset="1" stop-color="#f6bd79" stop-opacity=".22"/></linearGradient></defs>`;
+  const glazed = body.replace(/<path d="([^"]+)"[^>]*><\/path>/, (path,d) =>
+    path + `<path d="${d}" fill="url(#gl${glaze})" stroke="#351725" stroke-opacity=".35" stroke-width="1.1"/>`);
+  const gleam = matte ? 'M20 97l5 1m-2 2l2 .4M73 105l4 -1' : 'M19 96q.5 4 3 7m1 1.8l1 1M71 107l3 -2';
+  return DC.PLANT_SHADOW + surface + glazed + `<path d="${gleam}" stroke="#fff4d0" stroke-linecap="round" fill="none" stroke-width="1.6" opacity=".58"/>`
+    + (plantId === 'lotus' ? '' : DC.SOIL + '<path d="M25 89l4 -.6M35 90l2 -.3M66 89l2 .5" stroke="#be9566" stroke-width="1.2" stroke-linecap="round"/>');
+}
+
+// Use the existing leaf and bark paths. Bake the palette once per species.
+const foliage = new Map();
+export function plantShapes(plantId) {
+  if (plantId === 'none') return '';
+  if (foliage.has(plantId)) return foliage.get(plantId);
+  const source = PLANTS_DETAILED[plantId] || FRIEND_PLANTS[plantId] || DC.PLANTS[plantId] || DC.PLANTS.pine;
+  const art = source.replace(/#[0-9a-f]{6}\b/gi, c => {
+    const [r,g,b] = [1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+    if (g > r && g > b) return g > 137 ? mix(c,'#f8e988',.21) : mix(c,'#003b3c',.34);
+    if (r > b && r > g) return r > 165 ? mix(c,'#ffb261',.12) : mix(c,'#40151a',.19);
+    return c;
+  });
+  const base = plantId === 'lotus' ? '<path d="M18 89q6 -1.6 12 0m29 1q7 -2 17 0" stroke="#bcece3" fill="none"/>' :
+    '<path d="M23 90q3 -4 5 -2q3 -4 6 0q1 -2 5 1l-4 1.5ZM59 90q4 -3 7 -2q3 -3 5 .4l3 1Z" fill="#6c8c42"/><path d="M26 88l4 -1m34 1l3 -.5" stroke="#cdd783"/>';
+  foliage.set(plantId,base+art);
+  return foliage.get(plantId);
+}
 
 /** At night it dims like the tea table's things, and to 90% (iOS PlantArt). */
 const PLANT_NIGHT = '<filter id="plantNight" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.68 0 0 0 0  0 0.66 0 0 0  0 0 0.66 0 0  0 0 0 0.9 0"/></filter>';
@@ -718,7 +761,15 @@ export function plantSVG(plantId, potId, { night = false, sway = false, size = 1
 // ------------------------------------------------------------------ cushions and rugs (iOS CushionArt, RugArt)
 
 /** A cushion in its 140×56 box, with its shadow. Night dims it (iOS colorMultiply). */
-export const cushionShapes = (id, { shadow = true } = {}) => (shadow ? DC.CUSHION_SHADOW : '') + (CUSHIONS_DETAILED[id] || FRIEND_CUSHIONS[id] || DC.CUSHIONS[id] || DC.CUSHIONS.red);
+export function cushionShapes(id, {shadow=true}={}) {
+  const shape = CUSHIONS_DETAILED[id] || FRIEND_CUSHIONS[id] || DC.CUSHIONS[id] || DC.CUSHIONS.red;
+  const edge = id === 'imperial' ? 'M14 39H126' : id === 'lotus' || id === 'cloud' || id === 'lily'
+    ? 'M36 42Q70 51 104 42' : 'M10 35C15 49 125 49 130 35';
+  return (shadow ? DC.CUSHION_SHADOW : '') + shape + `<g fill="none" stroke-linecap="round">
+    <path d="${edge}" stroke="#381831" stroke-width="2.4" opacity=".34"/>
+    <path d="${edge}" stroke="#ffe0a2" stroke-dasharray="2.4 2.2" stroke-width="1.15" opacity=".88"/>
+    <path d="M29 27Q44 23 62 23M21 29l4 -.9" stroke="#fff1d2" stroke-width="1.7" opacity=".28"/></g>`;
+}
 export const CUSHION_NIGHT = '<filter id="cushNight" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.78 0 0 0 0  0 0.76 0 0 0  0 0 0.77 0 0  0 0 0 1 0"/></filter>';
 /** On the deck its top ellipse (r 62 at y 30 in its box) is r 68 at (195, 640) (iOS terraceCushionScale). */
 export const CUSHION_K = 68 / 62;
@@ -743,6 +794,15 @@ const RUG_COLOURS = {
 };
 /** A rug in the scene's units (box 25, 626, 340×124), or '' for none. */
 export function rugShapes(id) {
+  const base = wovenRug(id);
+  if (!base) return '';
+  const rx = id==='goldenCloud'?132:148;
+  return `<ellipse cx="195" cy="692" rx="151" ry="52" fill="#280e14" opacity=".42"/>` + base +
+    `<g fill="none" stroke="#ffe0a3" opacity=".72">
+      <ellipse cx="195" cy="688" rx="${rx}" ry="${rx*.32}" stroke-dasharray="1 3" stroke-width="1.4"/>
+      <path d="M66 688l9 -4 9 4 -9 4ZM306 688l9 -4 9 4 -9 4ZM177 724l18 5 18 -5M189 724l6 -3 6 3 -6 3Z" stroke-linejoin="round"/></g>`;
+}
+function wovenRug(id) {
   if (!id || id === 'none') return '';
   if (DC.RUGS_SHAPED[id]) return DC.RUGS_SHAPED[id];
   const c = RUG_COLOURS[id];

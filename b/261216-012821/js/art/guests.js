@@ -32,10 +32,10 @@ const PANDA = `
 <path d="M45 9.5 q3 -4 5 -1 q2 -3 5 1" fill="none" stroke="#9A9086" stroke-width="1.1" ${OUT}/>
 <ellipse cx="37.5" cy="33" rx="7.2" ry="9.6" fill="url(#guBlackP)" transform="rotate(28 37.5 33)"/>
 <ellipse cx="62.5" cy="33" rx="7.2" ry="9.6" fill="url(#guBlackP)" transform="rotate(-28 62.5 33)"/>
-<circle cx="38.5" cy="32" r="3.6" fill="#120E0C"/><circle cx="61.5" cy="32" r="3.6" fill="#120E0C"/>
+<g class="visitor-eyes"><circle cx="38.5" cy="32" r="3.6" fill="#120E0C"/><circle cx="61.5" cy="32" r="3.6" fill="#120E0C"/>
 <circle cx="39.8" cy="30.6" r="1.4" fill="#FFFFFF"/><circle cx="62.8" cy="30.6" r="1.4" fill="#FFFFFF"/>
 <circle cx="37.4" cy="33.6" r="0.6" fill="#FFFFFF"/><circle cx="60.4" cy="33.6" r="0.6" fill="#FFFFFF"/>
-<ellipse cx="50" cy="44" rx="9.5" ry="6.8" fill="#FFFFFF"/>
+</g><ellipse cx="50" cy="44" rx="9.5" ry="6.8" fill="#FFFFFF"/>
 <path d="M46.2 40.6 q3.8 -1.6 7.6 0 q-0.6 3.2 -3.8 4 q-3.2 -0.8 -3.8 -4z" fill="#2B2420"/>
 <path d="M50 44.6 v1.8 M50 46.4 q-2.4 2.2 -4.6 0.4 M50 46.4 q2.4 2.2 4.6 0.4" fill="none" stroke="#2B2420" stroke-width="1.1" ${OUT}/>
 <ellipse cx="30" cy="43" rx="4.4" ry="2.6" fill="#F0A096" opacity="0.55"/><ellipse cx="70" cy="43" rx="4.4" ry="2.6" fill="#F0A096" opacity="0.55"/>
@@ -77,14 +77,14 @@ const FROG = `
 <path d="M24 50 C34 60 66 60 76 50 C70 58 60 61 50 61 C40 61 30 58 24 50Z" fill="url(#guBellyF)"/>
 <circle cx="31" cy="27" r="12" fill="url(#guSkinF)" stroke="#2F5E48" stroke-width="1.3"/>
 <circle cx="69" cy="27" r="12" fill="url(#guSkinF)" stroke="#2F5E48" stroke-width="1.3"/>
-<circle cx="31" cy="27.5" r="8.4" fill="url(#guEyeF)" stroke="#6E4E22" stroke-width="0.8"/>
+<g class="visitor-eyes"><circle cx="31" cy="27.5" r="8.4" fill="url(#guEyeF)" stroke="#6E4E22" stroke-width="0.8"/>
 <circle cx="69" cy="27.5" r="8.4" fill="url(#guEyeF)" stroke="#6E4E22" stroke-width="0.8"/>
 <circle cx="32" cy="28.4" r="6.2" fill="#1A1412"/><circle cx="68" cy="28.4" r="6.2" fill="#1A1412"/>
 <circle cx="34.4" cy="25.6" r="2.6" fill="#FFFFFF"/><circle cx="70.4" cy="25.6" r="2.6" fill="#FFFFFF"/>
 <circle cx="29.6" cy="31" r="1.2" fill="#FFFFFF" opacity="0.9"/><circle cx="65.6" cy="31" r="1.2" fill="#FFFFFF" opacity="0.9"/>
-<path d="M24 20.6 C26.6 17.4 30 16.4 33 16.8" fill="none" stroke="#D6EDB4" stroke-width="1.3" ${OUT} opacity="0.8"/>
+</g><path d="M24 20.6 C26.6 17.4 30 16.4 33 16.8" fill="none" stroke="#D6EDB4" stroke-width="1.3" ${OUT} opacity="0.8"/>
 <circle cx="45.5" cy="40" r="1.1" fill="#2F5E48"/><circle cx="54.5" cy="40" r="1.1" fill="#2F5E48"/>
-<path d="M38 48 C44 53.5 56 53.5 62 48" fill="none" stroke="#2F5E48" stroke-width="1.6" ${OUT}/>
+<path d="M38 48Q50 64 62 48Q50 55 38 48Z" fill="#a15142"/><path d="M38 48 C44 53.5 56 53.5 62 48" fill="none" stroke="#2F5E48" stroke-width="1.6" ${OUT}/>
 <path d="M38 48 q-1.6 -0.6 -2.2 -2 M62 48 q1.6 -0.6 2.2 -2" fill="none" stroke="#2F5E48" stroke-width="1.3" ${OUT}/>
 <ellipse cx="27.5" cy="44.5" rx="4.6" ry="2.6" fill="#F49A8E" opacity="0.6"/><ellipse cx="72.5" cy="44.5" rx="4.6" ry="2.6" fill="#F49A8E" opacity="0.6"/>
 <ellipse cx="44" cy="31" rx="2.6" ry="1.6" fill="#3F6E4A" opacity="0.55"/><ellipse cx="57" cy="33.5" rx="2" ry="1.3" fill="#3F6E4A" opacity="0.55"/>
@@ -109,19 +109,19 @@ const BIRD = `
   <ellipse cx="60" cy="88" rx="17" ry="8" fill="#F7F2EA"/>
   <path d="M66 54 q4 2 6 0 M64 62 q4 2 7 0 M63 70 q4 2 7 0 M64 78 q3 1.6 6 0" fill="none" stroke="#C9672F" stroke-width="0.9" ${OUT} opacity="0.55"/>
 </g>
-<path d="M58 54 C52 46 36 48 28 58 C22 66 16 76 10 84 C20 84 30 83 40 80 C52 76 60 66 58 54Z" fill="url(#guWingB)" stroke="#264A84" stroke-width="1.1" ${OUT}/>
+<g class="visitor-wing"><path d="M58 54 C52 46 36 48 28 58 C22 66 16 76 10 84 C20 84 30 83 40 80 C52 76 60 66 58 54Z" fill="url(#guWingB)" stroke="#264A84" stroke-width="1.1" ${OUT}/>
 <path d="M14 83 C22 76 30 72 38 71 M19 83.4 C27 78 35 75 43 74.6 M25 82.6 C32 79 40 77.6 48 77" fill="none" stroke="#1F3F72" stroke-width="1" ${OUT} opacity="0.75"/>
 <path d="M57 56 C52 50 40 51 33 58 C38 60 44 62 50 66 C55 64 58 60 57 56Z" fill="#7FAEE6" opacity="0.9"/>
 <path d="M35 58.6 q2.6 2.6 5.4 0.6 q2.6 3 5.6 1.4 q2.4 3 5.4 2.2" fill="none" stroke="#3E6CB2" stroke-width="0.9" ${OUT} opacity="0.8"/>
 <path d="M30 62 C34 56 42 52 50 52" fill="none" stroke="#BFDBF8" stroke-width="1.3" ${OUT} opacity="0.8"/>
-<circle cx="62" cy="32" r="18" fill="url(#guBlueB)" stroke="#2D5596" stroke-width="1.3"/>
+</g><circle cx="62" cy="32" r="18" fill="url(#guBlueB)" stroke="#2D5596" stroke-width="1.3"/>
 <path d="M66 40 C74 40 80 44 80 48 C74 50 66 48 62 46Z" fill="url(#guBreastB)" opacity="0.95"/>
 <path d="M54 15 q2 -6 6 -5 q-1 3 1 5 q2 -4 6 -3" fill="url(#guBlueB)" stroke="#2D5596" stroke-width="1.1" ${OUT}/>
 <path d="M79 31 L92 34.4 L79.4 38.6 Z" fill="#3A3330" stroke="#241E1C" stroke-width="0.8" ${OUT}/>
 <path d="M79 31 L92 34.4 L79 35.2 Z" fill="#5A5048"/>
-<circle cx="70.5" cy="29" r="4.2" fill="#120E0C"/>
+<g class="visitor-eyes"><circle cx="70.5" cy="29" r="4.2" fill="#120E0C"/>
 <circle cx="72" cy="27.4" r="1.6" fill="#FFFFFF"/><circle cx="69.4" cy="30.6" r="0.6" fill="#FFFFFF"/>
-<path d="M66 25 q4 -3 8 0" fill="none" stroke="#2D5596" stroke-width="1" ${OUT} opacity="0.6"/>
+</g><path d="M66 25 q4 -3 8 0" fill="none" stroke="#2D5596" stroke-width="1" ${OUT} opacity="0.6"/>
 <ellipse cx="72" cy="38.6" rx="3.4" ry="1.8" fill="#F0A096" opacity="0.6"/>
 <path d="M50 22 C53 17 58 15 62 15" fill="none" stroke="#FFFFFF" stroke-width="2" ${OUT} opacity="0.6"/>`;
 

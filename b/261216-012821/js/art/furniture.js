@@ -69,8 +69,17 @@ function tableTop(id) {
 
 /** A table: its top in perspective, then the iOS front (edge, apron, legs) stretched to the web length. */
 export function tableShapes(id, night = false) {
-  if (!['bamboo', 'rosewood', 'lacquer', 'stone', 'root'].includes(id)) return tableTop(id) + lowWoodFront();
-  return tableTop(id) + stretch((TABLE_EDGE.r - 195) / 87, tableFront(id, night));
+  const special = ['bamboo','rosewood','lacquer','stone','root'].includes(id);
+  const front = special ? stretch((TABLE_EDGE.r - 195) / 87, tableFront(id, night)) : lowWoodFront();
+  const rim = id === 'stone' ? '#fff1cb' : id === 'lacquer' ? '#ffe095' : '#ffc784';
+  const bevel = S('M98 684L93 699H297L292 684',rim,1.15,{op:.64,join:'round'})
+    + S('M96 701H294','#ffcc89',.55,{op:.6}) + S('M98 702H292','#2e120c',.85,{op:.53});
+  const grain = ['stone','bamboo','lacquer'].includes(id) ? '' :
+    S('M103 689q19 -2 38 0t59 -.3M179 695q29 -2 54 0t48 -.6M201 687q17 -1 30 0t32 -.3M115 696q12 -1 24 0',rim,.55,{op:.38});
+  const ends = ['root','stone'].includes(id) ? '' : [0,1].map(side=>`<g transform="translate(${side?390:0} 0) scale(${side?-1:1} 1)">
+    ${R(97,700,7,5,'#8e552b',1)}${R(97,700,7,1.6,rim,.6)}${fill(circ(100.5,703,1),'#edb75d')}
+    ${S('M105 699l4 -14h9',rim,.8,{op:.62})}</g>`).join('');
+  return tableTop(id) + grain + front + bevel + ends;
 }
 
 /** The starting table's front, drawn at the web length (home-screen step 3, after the ChatGPT picture;
@@ -176,7 +185,12 @@ function trayTop(id) {
 
 /** A tray: its top face, then the iOS front stretched and set back on the table. */
 export function trayShapes(id) {
-  return trayTop(id) + stretch((TRAY_EDGE.r - 195) / 69, trayFront(id), TRAY_EDGE.dy);
+  const trim = id === 'celadon' ? '#eaffde' : id === 'stone' ? '#cdcad4' : '#ffda80';
+  return R(114,692,162,7,'#261315',3,.52) + trayTop(id)
+    + stretch((TRAY_EDGE.r - 195) / 69, trayFront(id), TRAY_EDGE.dy)
+    + S('M116 691H274M120 693v2h10m130 0h10v-2',trim,.82,{op:.78})
+    + S('M118 697H272','#220f0c',.8,{op:.63})
+    + P('M195 692l5 2 -5 2 -5 -2Z',trim,.88);
 }
 
 function trayFront(id) {

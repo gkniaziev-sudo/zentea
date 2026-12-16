@@ -1,3 +1,4 @@
+import { level as graphicsLevel } from './graphics.js';
 import { harbour } from './harbour.js';
 import { lanterns as templeLamps, pavilion, vine } from './pavilion.js';
 import { VINE_DAY, VINE_NIGHT } from './art/designs.js';
@@ -52,7 +53,20 @@ const NS = 'http://www.w3.org/2000/svg';
 let shown = null;     // { id, night, art, slots: {name: element} }
 let mounting = 0;
 
-export async function load(id, night) {
+// Retain the last two processed SVGs, including concurrent preload requests.
+const recent = new Map();
+export function load(id, night) {
+  const key = id + '/' + !!night;
+  const value = recent.get(key) || prepare(id, night).catch(error => {
+    if (recent.get(key) === value) recent.delete(key);
+    throw error;
+  });
+  recent.delete(key);
+  recent.set(key, value);
+  if (recent.size > 2) recent.delete(recent.keys().next().value);
+  return value;
+}
+async function prepare(id, night) {
   const p = PLACE[id];
   const art = await import(`./art/places/${p.module}-${night ? 'night' : 'day'}.js`);
   const city = cityArt(art, id, night);
@@ -151,8 +165,8 @@ function build(state) {
   const { id, slots, data, night } = shown;
   if (id === 'hongKong') {
     slots.boats.innerHTML = `<g class="hk-junk">${data.junk}</g><g class="hk-ferry">${data.ferry}</g>`;
-    slots.wheel.innerHTML = `<path d="M302 516L316 486L330 516Z" fill="none" stroke="#92b9e8" stroke-width="2"/>
-      <g transform="translate(316 486) scale(.86) translate(-330 -498)">
+    slots.wheel.innerHTML = `<path d="M300 536L318 498L336 536Z" fill="none" stroke="#92b9e8" stroke-width="2"/>
+      <g transform="translate(318 498) scale(.96) translate(-330 -498)">
         <g class="hk-wheel">${data.wheel}<path d="M330 498H356" stroke="#ffb365" stroke-width="1.7"/></g>
         <path class="hk-cabins" fill="#ecf8ff" stroke="#3165ac" stroke-width=".6"/>
         <rect class="hk-gold" x="-3" y="-2.5" width="6" height="5" rx="1" fill="#ffb04e" stroke="#fff1b1"/>
@@ -311,9 +325,14 @@ const f1 = (v) => v.toFixed(1), f2 = (v) => v.toFixed(2);
 export function tick(t, force = false) {
   if (!shown) return;
   const still = reduce.matches;
-  shown.drift(t, still);
+  if (force || still !== shown.still || (!still && t - shown.cloudTime >= .09) || t < shown.cloudTime) {
+    shown.drift(t, still);
+    shown.cloudTime = t;
+    shown.still = still;
+  }
   if (!shown.art) return;
   const { id, slots, data } = shown;
+  const density = graphicsLevel === 'eco' ? .4 : graphicsLevel === 'standard' ? .7 : 1;
   if (id === 'hongKong') {
     // HarbourBoats: the junk and the Star Ferry cross the harbour in opposite directions.
     const boat = (el, home, speed, seed) => {
@@ -325,8 +344,8 @@ export function tick(t, force = false) {
       }
       el.setAttribute('transform', `translate(${f1(x)} ${f2(y)})`);
     };
-    boat(slots.boats.querySelector('.hk-junk'), [151, 482], 3.2, 0.1);
-    boat(slots.boats.querySelector('.hk-ferry'), [201, 458], -4.6, 0.6);
+    boat(slots.boats.querySelector('.hk-junk'), [151, 515], 3.2, 0.1);
+    boat(slots.boats.querySelector('.hk-ferry'), [201, 490], -4.6, 0.6);
     // The observation wheel turns once in one minute with its cabins upright.
     const turn = still ? 0 : (t / 60 % 1) * 360;
     slots.wheel.querySelector('.hk-wheel').setAttribute('transform', `rotate(${f2(turn)} 330 498)`);
@@ -343,6 +362,11 @@ export function tick(t, force = false) {
     const [wx, wy, ww, wh] = data.window;
     if (room.thWindow === 'snow') {
       slots.rain.querySelectorAll('.th-snow circle').forEach((c, i) => {
+        if (i >= Math.round(40 * density)) {
+          if (c.style.display !== 'none') c.style.display = 'none';
+          return;
+        }
+        if (c.style.display) c.style.display = '';
         const fall = still ? random(i, 3) : mod1(t * (10 + 10 * random(i, 1)) / wh + random(i, 3));
         const x = wx + random(i, 4) * ww + (still ? 0 : 6 * wave(t, 5 + 4 * random(i, 5), random(i, 6)));
         c.setAttribute('cx', f1(x)); c.setAttribute('cy', f1(wy + fall * wh));
@@ -351,6 +375,11 @@ export function tick(t, force = false) {
     }
     if (room.thWindow === 'sakura') {
       slots.rain.querySelectorAll('.th-petals ellipse').forEach((e, i) => {
+        if (i >= Math.round(18 * density)) {
+          if (e.style.display !== 'none') e.style.display = 'none';
+          return;
+        }
+        if (e.style.display) e.style.display = '';
         const fall = still ? random(i, 3) : mod1(t * (8 + 8 * random(i, 1)) / wh + random(i, 3));
         const x = wx + random(i, 4) * ww + (still ? 0 : 10 * wave(t, 6 + 4 * random(i, 5), random(i, 6)));
         const y = wy + fall * wh, turn = still ? random(i, 7) * 180 : t * (40 + 40 * random(i, 7));
@@ -359,7 +388,8 @@ export function tick(t, force = false) {
       return;
     }
     let d = '';
-    for (let i = 0; i < 46; i++) {
+    const drops = Math.round(46 * density);
+    for (let i = 0; i < drops; i++) {
       const speed = 150 + 90 * random(i, 1), len = 10 + 9 * random(i, 2);
       const fall = still ? random(i, 3) : mod1(t * speed / (wh + 40) + random(i, 3));
       const y = wy - 20 + fall * (wh + 40);

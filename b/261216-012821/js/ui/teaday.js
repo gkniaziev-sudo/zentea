@@ -1,11 +1,8 @@
-// The tea of the day as still pictures, one per step, on a dark close-up of a wooden tea table (the first
-// brew's style and parts, js/ui/brew.js). Nothing moves (the user's call: the animated version looked
-// clumsy); each picture fades in over the last: the tea on its wooden board, a pinch of leaves in the
-// player's own vessel, the water poured and the leaves open, the tea in the first cup, the clay toad
-// wet and shining.
+// One illustration per tap. Only the liquid and vessel move during the short pour.
+import { TEAPOT_TIPS } from '../art/teapots.js';
 import * as A from '../art/art.js';
 import { JAR_BOTTOM } from '../art/teaart.js';
-import { colors, surface, teaSurface, gaiwan, teapot } from './brew.js';
+import { kettle, SPOUT, colors, surface, teaSurface, gaiwan, teapot } from './brew.js';
 
 export const VIEWBOX = '0 -40 390 430';
 const TOP = 330;   // where things stand on the table
@@ -181,7 +178,7 @@ function board(tea, cx, cy, w, heapN) {
 }
 
 function steam(xs, y0, o = 0.4) {
-  return `<path d="${xs.map((x) => `M${x} ${f(y0)} q-8 -14 0 -26 q8 -12 0 -24`).join(' ')}" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity="${o}"/>`;
+  return `<path class="infusion-steam" d="${xs.map((x) => `M${x} ${f(y0)} q-8 -14 0 -26 q8 -12 0 -24`).join(' ')}" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity="${o}"/>`;
 }
 
 /** The tea of the day: its package, and a heap of its dry leaves on the board in front. */
@@ -200,32 +197,55 @@ function leaves(tea, vessel) {
   return shadow(195, 96) + v.body + pile + v.lid + board(tea, vessel.art.teapot ? 318 : 62, TOP + 34, 96, 30);
 }
 
-/** The water poured: the leaves opened on the tea, steam rising. */
+// Two expanding rings, drawn once. The CSS clock also handles interrupted pours.
+function stream([x,y], [cx,cy], color, radius) {
+  const bend = x < cx-10 ? 22 : 6;
+  const d = `M${x} ${y} Q${cx+bend} ${y+22} ${cx} ${cy}`;
+  return `<g class="tea-stream" fill="none" stroke-linecap="round">
+    <path d="${d}" stroke="${color}" stroke-width="5.2" opacity=".92"/>
+    <path d="${d}" stroke="#fff9cd" stroke-width="1.45" stroke-dasharray="16 7 28 9" class="flow-light"/>
+    <g transform="translate(${cx} ${cy})">
+      <ellipse class="tea-wave" rx="${radius}" ry="${radius*.195}" stroke="#fff6cd" stroke-width="1.45"/>
+      <ellipse class="tea-wave echo" rx="${radius*.83}" ry="${radius*.17}" stroke="#fff9df" stroke-width="1.2"/>
+    </g></g>`;
+}
 function water(tea, vessel) {
   const v = vesselOpen(vessel);
   const surf = surface(vessel);
-  return shadow(195, 96) + v.body + teaSurface(tea, surf, 10, 0, true, 'tdLiquor') + v.lid + steam([156, 196, 236], surf[1] - 18);
+  return shadow(195,96) + `<g class="tea-kettle">${kettle(1)}</g>` + v.body
+    + teaSurface(tea,surf,10,0,true,'tdLiquor') + v.lid
+    + steam([156,196,236],surf[1]-18)
+    + stream(SPOUT,surf,'#a8e0f6',surf[2]*.73);
 }
 
 /** The vessel with its lid on, standing, smaller, at the left. */
-function closed(vessel) {
+function closed(vessel, origin) {
+  const lift = art => `<g class="tea-tilt" style="${origin}">${art}</g>`;
   if (vessel.art.teapot) {
     const s = 2.3, w = 80 * s, h = 64 * s;
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(vessel.art.clay.slice(i, i + 2), 16));
     const clay = 0.3 * r + 0.59 * g + 0.11 * b < 70 ? A.mix(vessel.art.clay, '#8E7E72', 0.32) : vessel.art.clay;   // dark clay lifted, as in the first brew
-    return A.place(A.teapotSVG(vessel.art.teapot, clay, 80), 14, f(TOP - 60 * s), w, h);
+    return lift(A.place(A.teapotSVG(vessel.art.teapot, clay, 80), 14, f(TOP - 60 * s), w, h));
   }
   const g = gaiwan(vessel.art.icon === 'dragongaiwan' || vessel.id === 'dragonGaiwan');
   const s = 0.62;
-  return `<g transform="translate(118 ${TOP}) scale(${s}) translate(-195 -318)">${g.body}${g.closedLid}</g>`;
+  const group = art => `<g transform="translate(118 ${TOP}) scale(${s}) translate(-195 -318)">${art}</g>`;
+  return group(g.saucer) + lift(group(g.bowl + g.closedLid));
 }
 
 /** The tea in the first cup, large, with steam; the vessel beside it. */
 function cup(tea, vessel, cupItem) {
   const cs = 160, cx = 196, cy = TOP - cs * 0.82;
   const liquor = A.liquorOf(tea);
-  return shadow(118, 66) + closed(vessel) + shadow(cx + cs / 2, 54)
-    + A.place(A.cupSVG(cupItem, { liquor }, 60), cx, cy, cs, cs) + steam([cx + cs / 2 - 14, cx + cs / 2 + 14], cy + cs * 0.36);
+  const tip = TEAPOT_TIPS[vessel.art.teapot];
+  const px = tip ? 14 + tip[0]*2.3 : 118 + (53-30)*4.1*.62;
+  const py = tip ? TOP + (tip[1]-60)*2.3 : TOP + (101 + 27*4.1 - 318)*.62;
+  const [,rim,rx] = A.CUP_OUTLINE[cupItem.shape];
+  const surfaceY = cy + (rim+.5)*cs/60;
+  const origin = `transform-origin:${px}px ${py}px;--lift-x:${236-px}px;--lift-y:${149-py}px`;
+  return shadow(118,66) + closed(vessel,origin) + shadow(276,54)
+    + A.place(A.cupSVG(cupItem,{liquor},60),cx,cy,cs,cs)
+    + steam([262,290],surfaceY-6) + stream([236,149],[276,surfaceY],liquor,rx*1.95);
 }
 
 /** The clay toad, a money toad with a coin in its mouth, front on; darker and glossier with patina, shining when wet. */
@@ -255,7 +275,7 @@ export function toad(patina, wet = 0) {
 function toadStep(tea, cupItem, nextPatina) {
   const liquor = A.liquorOf(tea);
   const tz = [170, TOP - 2];
-  const drops = [[-10, -44], [14, -40], [-30, -28], [30, -24]].map(([x, y]) => `<path d="M${f(tz[0] + x * 1.8)} ${f(tz[1] + y * 1.8 - 4)} q3 4.5 0 6 q-3 -1.5 0 -6z" fill="${liquor}" opacity="0.9"/><circle cx="${f(tz[0] + x * 1.8 - 0.8)}" cy="${f(tz[1] + y * 1.8)}" r="0.9" fill="#fff" opacity="0.8"/>`).join('');
+  const drops = [[-10, -44], [14, -40], [-30, -28], [30, -24]].map(([x, y]) => `<g class="last-drop"><path d="M${f(tz[0] + x * 1.8)} ${f(tz[1] + y * 1.8 - 4)} q3 4.5 0 6 q-3 -1.5 0 -6z" fill="${liquor}" opacity="0.9"/><circle cx="${f(tz[0] + x * 1.8 - 0.8)}" cy="${f(tz[1] + y * 1.8)}" r="0.9" fill="#fff" opacity="0.8"/></g>`).join('');
   const cs = 110, cx = 282;
   return `<g transform="translate(${tz[0]} ${tz[1]}) scale(1.8)">${toad(nextPatina, 1)}</g>${drops}`
     + shadow(cx + cs / 2, 38) + A.place(A.cupSVG(cupItem, { liquor: null }, 60), cx, TOP - cs * 0.82, cs, cs);

@@ -1,0 +1,109 @@
+/* Motion for the art (flames, lanterns), shared by the game and art.html. */
+.flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flicker 1.9s ease-in-out infinite; }
+.flame.g1 { animation-duration: 2.3s; } .flame.g2 { animation-duration: 1.6s; } .flame.g3 { animation-duration: 2.7s; }
+@keyframes flicker { 0%, 100% { transform: scale(1, 1) skewX(0deg); } 30% { transform: scale(0.96, 1.12) skewX(3deg); } 55% { transform: scale(1.02, 0.9) skewX(-2deg); } 80% { transform: scale(0.98, 1.06) skewX(1deg); } }
+.flame-glow { animation: glowbreath 4.2s ease-in-out infinite; }
+@keyframes glowbreath { 0%, 100% { opacity: 0.8; } 50% { opacity: 1; } }
+.lantern { animation: lanternsway 6.5s ease-in-out infinite; }
+@keyframes lanternsway { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+.lantern-light { animation: glowbreath 2.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .flame, .lantern { animation: none; }
+}
+
+/* Temple terrace. Glints fade independently, mist and fireflies drift only with motion enabled. */
+@keyframes valley-shine { 0%,100% {opacity:.08} 44% {opacity:.4} 60% {opacity:1} 78% {opacity:.28} }
+@keyframes valley-shimmer { 0%,100% {opacity:.3} 55% {opacity:1} }
+@keyframes glowbug { 0%,100%,74% {opacity:0} 32% {opacity:.92} 53% {opacity:.36} }
+@keyframes hoverfly { 0% {transform:translate(0,0)} 50% {transform:translate(var(--dx),var(--dy))} 100% {transform:translate(1px,-24px)} }
+@keyframes valley-fog { from {transform:translateX(-22px)} to {transform:translateX(26px)} }
+@media (prefers-reduced-motion:no-preference) {
+  .valley-mist { animation:valley-fog 19s ease-in-out infinite alternate; }
+  .valley-mist.slow { animation-duration:26s; animation-direction:alternate-reverse; }
+  .pine-light { animation-name:hoverfly; animation-timing-function:ease-in-out; animation-iteration-count:infinite; animation-direction:alternate; }
+}
+.is-day .scene.night *, .is-night .scene.day * { animation-play-state:paused; }
+
+/* The temple cat sits on a small mat on the rail until he moves to the altar. */
+:is(.place-terrace,.place-hongKong) #catLayer .cat-awake { transform-origin:62px 548px; transform:translateY(-3px) scale(1.115); }
+:is(.place-terrace,.place-hongKong) #catLayer .cat-asleep { transform:translateY(-3px); }
+.is-night #bunBody { filter:brightness(.93); }
+@keyframes temple-thread { from { transform:rotate(-5deg); } to { transform:rotate(5deg); } }
+@media (prefers-reduced-motion:no-preference) {
+  .tassel { transform-origin:0 29px; animation:temple-thread 2.63s ease-in-out infinite alternate; }
+}
+
+.place-hongKong .prop.vine svg { transform:scale(.69); transform-origin:20% top; }
+@keyframes harbour-water { from { opacity:.48; } to { opacity:1; transform:translate(1px,1.5px); } }
+@media (prefers-reduced-motion:no-preference) {
+  .place-hongKong .hk-water { animation:harbour-water 3s ease-in-out infinite alternate; }
+}
+@keyframes quay-traffic { to { stroke-dashoffset:-50; } }
+@media (prefers-reduced-motion:no-preference) {
+  .place-hongKong .hk-cars { animation:quay-traffic 4s linear infinite; }
+}
+
+.sheet-settings .lang-seg.graphics-seg {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.stage-covered #stage *, .stage-covered #stage { animation-play-state:paused !important; }
+:is([data-graphics="standard"],[data-graphics="eco"]) #stage :is(.floor-glow,.light-lamps,.pine-light:nth-child(even),.hk-win:nth-child(even)) {
+  animation:none !important;
+}
+:is([data-graphics="standard"],[data-graphics="eco"]) .light-floor g[filter] { display:none; }
+[data-graphics="eco"] :is(.level-card,.zen-card,.place-pill) {
+  -webkit-backdrop-filter:none; backdrop-filter:none; background:#271a16ed;
+}
+[data-graphics="eco"] #stage :is(.place-box,#catLayer,#guardLayer,#altarMini,#seatLayer,#plantSpot,#lip,#tableLayer,#guestLayer) { filter:none; }
+[data-graphics="eco"] #stage :is(.hk-win,.hk-water,.tw,.night-stars *,.tassel,.valley-mist,.lantern-light) { animation:none !important; }
+[data-graphics="eco"] #stage :is(.pine-light,.light-floor) { display:none; }
+
+/* Only visiting animals move. The little clay likenesses stay still. */
+@keyframes tea-blink { 0%,42%,46%,100% { transform:scaleY(1); } 44% { transform:scaleY(.08); } }
+@keyframes tea-wing { 0%,68%,85%,100% { transform:rotate(0); } 74%,81% { transform:rotate(9deg); } 78% { transform:rotate(3deg); } }
+@keyframes tea-nod { 0%,84%,100% { transform:rotate(0); } 91% { transform:rotate(-3deg); } }
+@keyframes tea-frog { 0%,80%,100% { transform:scale(1); } 89% { transform:scale(1.035,.95); } }
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-graphics="eco"]) .guest-bob .visitor-eyes {
+    transform-box:fill-box; transform-origin:center; animation:tea-blink 5.2s ease-in-out infinite;
+  }
+  html:not([data-graphics="eco"]) .guest-bob .visitor-wing {
+    transform-box:fill-box; transform-origin:94% 15%; animation:tea-wing 6.8s ease-in-out infinite;
+  }
+  html:not([data-graphics="eco"]) .guest-bob.visitor-panda { animation:tea-nod 7.3s ease-in-out infinite; }
+  html:not([data-graphics="eco"]) .guest-bob.visitor-frog { animation:tea-frog 4.8s ease-in-out infinite; }
+  .guest-bob.contented .visitor-eyes { animation-delay:-2s; }
+}
+
+/* Only the outer tea illustration fills its panel. Keep nested SVG coordinates. */
+#brewStage > svg svg { width:revert; height:revert; animation:none; }
+.tea-stream, .tea-kettle { opacity:0; }
+.tea-tilt .pot-contact { display:none; }
+@keyframes tea-flow { 0%,100% { opacity:0 } 14%,84% { opacity:1 } }
+@keyframes tea-reflect { to { stroke-dashoffset:-60; } }
+@keyframes tea-ripple { from { transform:scale(.14);opacity:1 } to { transform:scale(1);opacity:0 } }
+@keyframes tea-lift {
+  0%,67% { transform:translate(var(--lift-x),var(--lift-y)) rotate(36deg); }
+  100% { transform:translate(0,0) rotate(0deg); }
+}
+@keyframes tea-fill { from { opacity:0;transform:scale(.35,.15) } to { opacity:1;transform:scale(1) } }
+@keyframes last-splash { 0% { opacity:0;transform:translateY(-28px) } 60% {opacity:1} 100% {transform:translateY(0)} }
+@keyframes tea-vapour { 0% { opacity:.06 } 50% {opacity:.48;transform:translate(4px,-12px)} 100% {opacity:.32;transform:translateY(-6px)} }
+@keyframes sip-surface { to { transform:scale(.7,.18); } }
+@media (prefers-reduced-motion:no-preference) {
+  .tea-stream { animation:tea-flow 1.65s both; }
+  .tea-kettle { animation:tea-flow 1.92s both; }
+  .tea-wave { transform-origin:0 0; animation:tea-ripple .7s ease-out 2 both; }
+  .tea-wave.echo { animation-delay:.27s; }
+  .flow-light { animation:tea-reflect .54s linear 3; }
+  .tea-tilt { animation:tea-lift 1.75s ease-in-out both; }
+  [data-step="cup"] .tea-stream { animation-duration:1.13s; }
+  [data-step="cup"] .liquor { transform-box:fill-box;transform-origin:center;animation:tea-fill .85s .1s both; }
+  .infusion-steam { animation:tea-vapour 3.4s ease-in-out both; }
+  .last-drop { animation:last-splash .33s ease-in both; }
+  .last-drop:nth-of-type(even) { animation-delay:.3s; }
+  .tea-sip { transform-box:fill-box;transform-origin:center;animation:sip-surface .8s ease-in forwards; }
+  [data-graphics="eco"] :is(.flow-light,.tea-wave.echo,.infusion-steam,.last-drop) { animation:none; }
+  [data-graphics="eco"] .tea-wave.echo { display:none; }
+}
+[data-graphics="eco"] #steamLayer .wisp:nth-child(even) { display:none; }
