@@ -38,3 +38,22 @@
 @media (prefers-reduced-motion:no-preference) {
   .place-hongKong .hk-water { animation:harbour-water 3s ease-in-out infinite alternate; }
 }
+@keyframes quay-traffic { to { stroke-dashoffset:-50; } }
+@media (prefers-reduced-motion:no-preference) {
+  .place-hongKong .hk-cars { animation:quay-traffic 4s linear infinite; }
+}
+
+.sheet-settings .lang-seg.graphics-seg {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.stage-covered #stage *, .stage-covered #stage { animation-play-state:paused !important; }
+:is([data-graphics="standard"],[data-graphics="eco"]) #stage :is(.floor-glow,.light-lamps,.pine-light:nth-child(even),.hk-win:nth-child(even)) {
+  animation:none !important;
+}
+:is([data-graphics="standard"],[data-graphics="eco"]) .light-floor g[filter] { display:none; }
+[data-graphics="eco"] :is(.level-card,.zen-card,.place-pill) {
+  -webkit-backdrop-filter:none; backdrop-filter:none; background:#271a16ed;
+}
+[data-graphics="eco"] #stage :is(.place-box,#catLayer,#guardLayer,#altarMini,#seatLayer,#plantSpot,#lip,#tableLayer,#guestLayer) { filter:none; }
+[data-graphics="eco"] #stage :is(.hk-win,.hk-water,.tw,.night-stars *,.tassel,.valley-mist,.lantern-light) { animation:none !important; }
+[data-graphics="eco"] #stage :is(.pine-light,.light-floor) { display:none; }

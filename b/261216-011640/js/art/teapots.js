@@ -200,6 +200,7 @@ const POTS = {
 /** The handle as a tube: dark under, the clay, a lit stripe; nodes for bamboo. */
 function handleArt([d, w], col, lo, hi, nodes) {
   let g = S(d, lo, w + 0.9) + S(d, col, w * 0.78) + S(d, hi, w * 0.24, { o: 0.55 });
+  g+=`<g transform="translate(-.45 -.83)">${S(d,'#ffe0ab',.55,{o:.37})}</g>`;
   if (nodes) g += S('M7.4 37.6 h3.6 M7.2 45 h3.6', lo, 1.1) + S('M7.6 37 h3.2 M7.4 44.4 h3.2', hi, 0.5, { o: 0.6 });
   return g;
 }
@@ -241,9 +242,11 @@ export function knobArt(kind, y, grad, col, lo, hi, gold) {
 export function teapotShapes(shape, catalogueClay, { lid = true, lidOnly = false, clay: forced = null, plain = false, paint = '', raw = false } = {}) {
   const base = POTS[shape] || POTS.xishi;
   const pot = plain ? { ...base, glaze: false, lidDeco: false, deco: shape === 'lotus' || shape === 'bamboo' ? base.deco : null } : base;
-  const clay = raw ? mix(forced || base.clay || catalogueClay, '#E8DCC8', 0.22) : forced || pot.clay || catalogueClay;
+  const palette={xishi:'#894354',shipiao:'#bc4d2d',fanggu:'#cf9652',panhu:'#433336',bamboo:'#739554',lotus:'#bc5e47',dragon:'#36232b',celadon:'#91c3c4'};
+  const tint = forced || palette[shape] || base.clay || catalogueClay;
+  const clay = raw ? mix(tint, '#E8DCC8', 0.22) : tint;
   const dark = luma(clay) < 70;
-  const hi = mix(clay, '#ffffff', dark ? 0.28 : 0.3), lo = shade(clay, dark ? 0.55 : 0.62), deep = shade(clay, 0.45);
+  const hi = mix(clay, pot.glaze?'#f9fffa':'#ffce94', dark ? .36 : .52), lo = mix(clay,'#251422',.56), deep = mix(clay,'#1c0c14',.74);
   const n = ++uid, body = `tpb${n}`, spout = `tps${n}`, sheen = `tph${n}`, clip = `tpc${n}`, goldG = `tpg${n}`;
   const [ox, oy, orx, ory] = pot.open;
   let defs = `<radialGradient id="${body}" cx="0.36" cy="0.3" r="0.82" fx="0.3" fy="0.24"><stop offset="0" stop-color="${hi}"/><stop offset="0.42" stop-color="${clay}"/><stop offset="0.85" stop-color="${lo}"/><stop offset="1" stop-color="${deep}"/></radialGradient>`
@@ -251,6 +254,10 @@ export function teapotShapes(shape, catalogueClay, { lid = true, lidOnly = false
     + `<radialGradient id="${sheen}"><stop offset="0" stop-color="#fff" stop-opacity="${pot.glaze ? 0.65 : dark ? 0.3 : 0.38}"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>`
     + `<clipPath id="${clip}"><path d="${pot.body}"/></clipPath>`;
   if (pot.knobGold) defs += `<radialGradient id="${goldG}" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="${GOLD_HI}"/><stop offset="0.6" stop-color="${GOLD}"/><stop offset="1" stop-color="${GOLD_LO}"/></radialGradient>`;
+  defs += `<linearGradient id="edge${n}" x2="0.14" y2="1">
+    <stop stop-color="#ffdeb1" stop-opacity=".24"/><stop offset=".43" stop-color="#fadfb8" stop-opacity="0"/>
+    <stop offset=".83" stop-color="#311026" stop-opacity=".22"/><stop offset="1" stop-color="#ffae55" stop-opacity=".43"/></linearGradient>
+    <linearGradient id="lip${n}"><stop stop-color="#ffd18c"/><stop offset=".52" stop-color="#f8a972" stop-opacity=".12"/><stop offset="1" stop-color="#faaf5f"/></linearGradient>`;
   const G = `url(#${body})`;
 
   const head = `<defs>${defs}</defs>`;
@@ -259,9 +266,11 @@ export function teapotShapes(shape, catalogueClay, { lid = true, lidOnly = false
   // handle and spout behind the body, so the body's edge joins them
   g += handleArt(pot.handle, clay, lo, hi, pot.handleNodes);
   g += P(pot.spout, `url(#${spout})`) + S(pot.spout, deep, 0.5, { o: 0.5 });
+  const reflection = {xishi:'M60 36Q66 34 69 28',shipiao:'M54 38.6L66.9 31.4',fanggu:'M65 40Q69 38 71.4 33.6',panhu:'M59 32L67 25.8',bamboo:'M60 40L70 28',lotus:'M60 37Q65 35 68.5 29',dragon:'M61 35.6Q67 33 70 27',celadon:'M59 36.7Q65 34 68 27'};
+  g+=S(reflection[shape] || reflection.xishi,'#ffda9d',1.45,{o:.28})+S(reflection[shape] || reflection.xishi,'#ffefd0',.46,{o:.67});
   if (pot.spoutNodes) g += S('M62.6 37.6 l2.6 2.2 M67.8 31.6 l2.4 2', lo, 1.1) + S('M62.4 37 l2.4 2 M67.6 31 l2.2 1.8', hi, 0.45, { o: 0.6 });
   const [tx, ty, trx, try_, tr] = pot.tip;
-  g += `<g transform="rotate(${tr} ${tx} ${ty})">${E(tx, ty, trx, try_, lo)}${E(tx, ty + 0.15, trx * 0.66, try_ * 0.6, '#1A120E', 0.85)}</g>`;
+  g += `<g transform="rotate(${tr} ${tx} ${ty})">${E(tx, ty, trx, try_, hi)}${E(tx, ty + 0.15, trx * 0.66, try_ * 0.6, '#1A120E', 0.85)}</g>`;
   // the foot ring
   const [frx, fh] = pot.foot, fy = 59.4 - fh;
   g += P(`M${38 - frx} ${num(fy - 1)} V${num(fy + fh - 0.6)} A${frx} 1.6 0 0 0 ${38 + frx} ${num(fy + fh - 0.6)} V${num(fy - 1)}Z`, lo);
@@ -273,15 +282,22 @@ export function teapotShapes(shape, catalogueClay, { lid = true, lidOnly = false
   if (!pot.glaze) {
     const r = rng(shape.length * 97 + 13);
     let a = '', b = '';
-    for (let i = 0; i < 90; i++) {
+    for (let i = 0; i < 125; i++) {
       const x = 12 + r() * 54, y = 22 + r() * 38, rr = 0.18 + r() * 0.28;
       (r() < 0.55 ? (a += `M${num(x)} ${num(y)}h${num(rr)}`) : (b += `M${num(x)} ${num(y)}h${num(rr)}`));
     }
-    inside += S(a, dark ? '#000' : deep, 0.45, { o: dark ? 0.4 : 0.3 }) + S(b, '#fff', 0.4, { o: dark ? 0.07 : 0.2 });
+    inside += S(a, dark ? '#000' : deep, 0.45, { o: dark ? 0.4 : 0.3 }) + S(b, '#fff', 0.4, { o: dark ? 0.16 : 0.29 });
   }
   if (pot.deco) inside += pot.deco(clay, lo, hi);
   inside += paint;
-  if (!raw) inside += E(29, 33, 11, 7, `url(#${sheen})`) + E(27.2, 31.4, 3.2, 1.6, '#fff', pot.glaze ? 0.55 : dark ? 0.22 : 0.32);
+  inside += P(pot.body,`url(#edge${n})`);
+  inside += E(ox,oy+1,orx+1,ory+2,deep,.27);
+  const gleam = {shipiao:'M27 30L22 39',fanggu:'M24 33Q17 35 15 42',bamboo:'M22 32L22 39',panhu:'M30 27Q23 30 21 37',celadon:'M31 29Q23 31 21 39'}[shape] || 'M29 29Q22 31 20 38';
+  inside += S(gleam,'#fff2c6',3.8,{o:pot.glaze?.28:.12})+S(gleam,'#fff8df',1.25,{o:pot.glaze?.72:.29});
+  inside += S(pot.body,`url(#lip${n})`,1.4,{o:.51});
+  if(shape==='celadon') inside+=S('M26 30Q21 34 21 37M20 40v1','#fff',1.05)+E(53,42,1.1,4,'#e1fff6',.4);
+  if(shape==='bamboo') inside+=S('M26 32v9m0 5v9M45 32v6m4 8v9M51 34v5','#c1cc74',.5,{o:.52});
+  if(shape==='dragon') inside+=S('M32 30Q38 31.5 44 30M29 54Q40 57 48 53','#f5b647',.55,{o:.85});
   // the lower right in shadow, under the light
   inside += P(`M${38} 60 C55 60 64 52 62 38 C60 50 52 57 38 58Z`, deep, 0.18);
   g += `<g clip-path="url(#${clip})">${inside}</g>`;
@@ -302,6 +318,7 @@ export function teapotShapes(shape, catalogueClay, { lid = true, lidOnly = false
     ? `M${ox - lrx} ${num(fl)} L${num(ox - 4.4)} ${num(top)} H${num(ox + 4.4)} L${ox + lrx} ${num(fl)} A${lrx} ${ory} 0 0 1 ${ox - lrx} ${num(fl)}Z`
     : `M${ox - lrx} ${num(fl)} C${num(ox - lrx * 0.9)} ${num(top)} ${num(ox + lrx * 0.9)} ${num(top)} ${ox + lrx} ${num(fl)} A${lrx} ${ory} 0 0 1 ${ox - lrx} ${num(fl)}Z`;
   g += P(dome, G) + S(`M${ox - lrx} ${num(fl)} A${lrx} ${ory} 0 0 0 ${ox + lrx} ${num(fl)}`, deep, 0.6, { o: 0.6 });
+  g+=S(`M${ox-lrx} ${fl}Q${ox} ${fl+ory*1.95} ${ox+lrx} ${fl}`,`url(#lip${n})`,.68,{o:.89});
   if (pot.glaze) g += S(`M${ox - lrx} ${num(fl)} A${lrx} ${ory} 0 0 0 ${ox + lrx} ${num(fl)}`, RU_RIM, 0.7, { o: 0.9 });
   g += S(`M${num(ox - lrx * 0.7)} ${num(fl - pot.lid * 0.45)} Q${num(ox - lrx * 0.3)} ${num(top + 0.4)} ${num(ox + 1)} ${num(top + 0.3)}`, '#fff', 0.7, { o: pot.glaze ? 0.5 : 0.28 });
   if (pot.scallop) {

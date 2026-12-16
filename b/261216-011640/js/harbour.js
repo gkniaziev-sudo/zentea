@@ -18,9 +18,9 @@ function flowers(x,y,k,flip) {
 function pavilion(svg, night) {
   const writing = svg.match(/<text[^>]+>[^<]+<\/text>/g).join('');
   const side = `
-    ${bar(9,99,26,507,ink)}${bar(10,99,24,500,'url(#hkColumn)')}
-    ${[195,451,564].map(y=>bar(9,y,26,8,ink)+bar(9,y,26,6,brass)+bar(9,y,26,1.4,gold)).join('')}
-    <rect x="10" y="291" width="24" height="106" rx="3" fill="#291b1c" stroke="#cd8547" stroke-width="1.6"/>
+    ${bar(2,99,41,507,ink)}${bar(3,99,39,500,'url(#hkColumn)')}
+    ${[195,451,564].map(y=>bar(2,y,41,8,ink)+bar(2,y,41,6,brass)+bar(2,y,41,1.4,gold)).join('')}
+    <rect x="6" y="291" width="32" height="106" rx="3" fill="#291b1c" stroke="#cd8547" stroke-width="1.6"/>
     <path d="M13 301Q18 301 18 296H26Q26 301 31 301V387Q26 387 26 392H18Q18 387 13 387Z" fill="none" stroke="#d69452" stroke-width=".6"/>
     <path d="M31 175 Q36 132 112 106H30Z" fill="#51221c" stroke="#281514" stroke-width="3"/>
     <path d="M35 157 Q49 124 98 110H35Z" fill="#20544a" stroke="#d79248" stroke-width="2"/>
@@ -57,16 +57,67 @@ function pavilion(svg, night) {
     </g></svg>`;
 }
 
+// Looking north from the Peak. Lights share paths by colour and pulse phase.
+function skyline(night) {
+  let seed = 891;
+  const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+
+  const stroke = (d,c,w=1) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
+  const bands = ['#ffc985','#fff1c4','#9dd6f4','#ffb277'];
+  function glass(id,colors) {
+    return `<linearGradient id="${id}">${colors.map((c,i)=>`<stop offset="${i/(colors.length-1)}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+  }
+  // Lit floors are drawn in long runs, broken by the vertical mullions.
+  function floors(x,y,w,h,spacing=5) {
+    const bins=['','','',''];
+    let panes='';
+    const tone=rand()<.52?0:2;
+    for(let j=2;j<h-1;j+=spacing) {
+      if(rand()<.24) continue;
+      const span=(.34+rand()*.57)*w;
+      const left=x+1+rand()*(w-span-2);
+      bins[rand()<.65?tone:Math.floor(rand()*4)]+=`M${left.toFixed(1)} ${y+j}h${span.toFixed(1)}`;
+    }
+    if(w>12) for(let m=4;m<w-1;m+=5) panes+='M'+(x+m)+' '+y+'v'+h;
+    return `<g stroke-linecap="round" opacity="${night?.82:.61}">${bins.map((d,i)=>`<path d="${d}" stroke="${bands[i]}" stroke-width="${spacing*(i%2?.28:.43)}" ${i%2?'class="hk-win" style="animation-duration:'+ (8+i)+'s"':''}/>`).join('')}${stroke(panes,'#1c274b99',1.25)}</g>`;
+  }
+  let far=`<defs>
+    ${glass('hkMiddle',night?['#172043','#33416a','#232448']:['#37335d','#635177','#343454'])}
+  </defs>`;
+  far+=`<path d="M111 470L115 313H121V306H139V316H144L147 470Z" fill="url(#hkMiddle)"/>
+    ${stroke('M113 436L116 314H122V308H138V317H143L145 445','#96daff',1.4)}
+    ${bar(118,321,24,3,'#9bdbeb')}
+    ${floors(118,327,23,105,5)}
+    ${stroke('M123 326V429M137 326V432','#191d4199',2)}`;
+  let near=`<defs>
+    ${glass('hkGlass',['#14203f','#3a6690','#243f60','#132345'])}
+  </defs>`;
+  // Two IFC
+  near+=`<path d="M61 550V365Q61 339 76 320H96Q111 338 111 365V550Z" fill="url(#hkGlass)"/>
+    ${floors(65,362,42,158,5)}
+    ${stroke('M62 517V363Q62 341 76 320M110 515V363Q110 341 96 320M71 357Q71 331 80 319M101 357Q101 331 92 319M80 356L84 317M92 356L88 317','#9ce6fa',1.5)}
+    ${stroke('M62 357H110M62 361H110M62 411H110M62 463H110','#b1ecff',1.5)}
+    ${stroke('M71 362V517M81 362V517M91 362V517M101 362V517','#1d3255aa',2)}
+    ${stroke('M73 362V517M99 362V517','#9adbf077',1.1)}`;
+  return [far,near];
+}
+
 export function harbour(art, night) {
   const front = [...art.FRONT];
+  const [icc,ifc]=skyline(night);
+  front[0] = front[0].replace(/<path d="M123 304 v-8"[^>]+><\/path>|<circle cx="123" cy="296"[^>]+><\/circle>|<path d="M116 318 l7 -14 l7 14z"[^>]+><\/path>/g,'').replace('</svg>',icc+'</svg>');
+  front[2] = front[2].replace('</svg>',ifc+'</svg>');
   // Follow the curved crown and vertical ribs of Central Plaza.
   front[2] = front[2].replace('</svg>', `<g fill="none" stroke="#ffcd84" stroke-width=".85">
-    <path d="M253 380Q255 370 259 367L266 353L273 367Q277 370 279 380ZM266 353V380M258 371H274M123 304L117 318H129Z"/>
+    <path d="M253 380Q255 370 259 367L266 353L273 367Q277 370 279 380ZM266 353V380M258 371H274"/>
     <path d="M256 380V546M276 380V546" opacity=".54"/>
     <path stroke="#90d5ff" opacity=".55" d="M197 420L227 420M200 472H229M215 421V543"/>
     </g><path fill="#ffda92" opacity=".8" d="${repeat(34,i=>`M${258+(i*7%5)*3} ${386+i*4.5}h2v1.6h-2Z`)}"/>
     <g class="hk-water" fill="#ff7a66"><circle cx="266" cy="340" r="1.5"/><circle cx="266" cy="340" r="5" opacity=".22"/></g></svg>`);
   front[4] = pavilion(front[4],night);
   const wake = '<path d="M-19 6h38M-14 8h19M9 8h5M-6 10h14" stroke="#ffda98" opacity=".64"/>';
-  return {...art, FRONT:front, DATA:{...art.DATA, junk:wake+art.DATA.junk,ferry:wake+art.DATA.ferry}};
+  const lantern = '<circle cx="11" cy="-2" r="4" fill="#ffae4d" opacity=".29"/><circle cx="11" cy="-2" r="1.5" fill="#ffdc84"/>';
+  const junk = wake+art.DATA.junk.replaceAll('#70271F','#ad3425')+lantern;
+  const ferry = wake+art.DATA.ferry.replace('#8F816D','#ffe699');
+  return {...art, FRONT:front, DATA:{...art.DATA, junk, ferry}};
 }
